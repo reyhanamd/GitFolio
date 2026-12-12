@@ -1,0 +1,874 @@
+import {
+  AiReadmeOutput,
+  DeveloperProfile,
+  ReadmeCustomization,
+  VisualShowcaseTemplateId,
+  isVisualShowcaseTemplate,
+} from './schemas';
+import { getVisualAssetDir } from './pixel-studio.assets';
+import { THEME_PASTE_CONFIGS } from './visual-themes.svg';
+
+function escapeMdTableCell(text: string): string {
+  return text.replace(/\|/g, '\\|').replace(/\n+/g, ' ').trim();
+}
+
+function isDecorative(customization: ReadmeCustomization): boolean {
+  return (
+    customization.templateId === 'genz-creative' ||
+    customization.templateId === 'creative-developer' ||
+    customization.decorationStyle === 'genz'
+  );
+}
+
+function getSectionHeading(
+  key: 'about' | 'focus' | 'skills' | 'projects' | 'stats' | 'orgs' | 'links',
+  customization: ReadmeCustomization
+): string {
+  if (customization.templateId === 'terminal-inspired') {
+    const termMap = {
+      about: '## $ cat about.md',
+      focus: '## $ git log --focus',
+      skills: '## $ tech-stack --verified',
+      projects: '## ./featured-projects',
+      stats: '## $ gh-metrics --public',
+      orgs: '## $ gh orgs --public',
+      links: '## $ whois --links',
+    };
+    return termMap[key];
+  }
+
+  if (isDecorative(customization) && customization.decorationStyle !== 'minimal') {
+    const creativeMap = {
+      about: '## ✦ About Me',
+      focus: '## ⚡ Current Focus & Craft',
+      skills: '## 🛠️ Languages & Tech Stickers',
+      projects: '## 🚀 Featured Builds',
+      stats: '## 📊 Verified GitHub Snapshot',
+      orgs: '## 🌐 Public Organizations',
+      links: '## 🤝 Connect',
+    };
+    return creativeMap[key];
+  }
+
+  const standardMap = {
+    about: '## About',
+    focus: '## Focus & Technical Interests',
+    skills: '## Technical Stack',
+    projects: '## Featured Projects',
+    stats: '## GitHub Activity & Language Distribution',
+    orgs: '## Public Organizations',
+    links: '## Connect',
+  };
+  return standardMap[key];
+}
+
+function renderProjectsSection(
+  output: AiReadmeOutput,
+  profile: DeveloperProfile,
+  customization: ReadmeCustomization
+): string {
+  const projects = output.featured_project_descriptions.slice(0, customization.maxFeaturedProjects);
+  if (projects.length === 0) return '';
+
+  const repoByName = new Map(
+    profile.featured_projects.map((p) => [p.name.toLowerCase(), p])
+  );
+  const heading = getSectionHeading('projects', customization);
+
+  if (
+    customization.templateId === 'data-driven' ||
+    customization.templateId === 'open-source-developer'
+  ) {
+    const lines = [
+      heading,
+      '',
+      '| Repository | Category | Stack | Stars | Status |',
+      '| --- | --- | --- | ---: | --- |',
+    ];
+    for (const p of projects) {
+      const meta = repoByName.get(p.name.toLowerCase());
+      const stack = p.tech_highlights.slice(0, 3).join(', ') || meta?.primary_language || '—';
+      const stars = meta ? String(meta.stargazers_count) : '0';
+      const status = meta?.archived
+        ? 'Archived'
+        : meta?.fork
+        ? 'Fork'
+        : meta?.license
+        ? meta.license
+        : 'Active';
+      lines.push(
+        `| [${escapeMdTableCell(p.name)}](${p.html_url}) | ${escapeMdTableCell(meta?.category || 'Project')} | ${escapeMdTableCell(stack)} | ${stars} | ${escapeMdTableCell(status)} |`
+      );
+    }
+    lines.push('');
+    for (const p of projects) {
+      lines.push(`- **[${p.name}](${p.html_url})** — ${p.summary}`);
+    }
+    return lines.join('\n');
+  }
+
+  const lines = [heading, ''];
+  for (const p of projects) {
+    const meta = repoByName.get(p.name.toLowerCase());
+    const metaBits: string[] = [];
+    if (meta?.primary_language) metaBits.push(meta.primary_language);
+    if (meta && meta.stargazers_count > 0) metaBits.push(`${meta.stargazers_count} stars`);
+    if (meta?.fork) metaBits.push('Fork');
+    if (meta?.archived) metaBits.push('Archived');
+
+    const suffix = metaBits.length > 0 ? ` *(${metaBits.join(' · ')})*` : '';
+    const stackLine =
+      p.tech_highlights.length > 0 ? `  \n  Stack: \`${p.tech_highlights.join('` · `')}\`` : '';
+    const bulletPrefix = customization.templateId === 'genz-creative' ? '▸' : '-';
+    lines.push(`${bulletPrefix} **[${p.name}](${p.html_url})**${suffix} — ${p.summary}${stackLine}`);
+  }
+  return lines.join('\n');
+}
+
+function renderSkillsSection(output: AiReadmeOutput, customization: ReadmeCustomization): string {
+  const s = output.technical_skills_section;
+  const hasAny =
+    s.primary_languages.length > 0 ||
+    s.secondary_languages.length > 0 ||
+    s.frameworks_and_libraries.length > 0 ||
+    s.tools_and_platforms.length > 0;
+  if (!hasAny) return '';
+
+  const heading = getSectionHeading('skills', customization);
+
+  const uniqueStackNames = Array.from(
+    new Set([
+      ...s.primary_languages,
+      ...s.secondary_languages,
+      ...s.frameworks_and_libraries,
+      ...s.tools_and_platforms,
+    ])
+  ).filter(Boolean);
+  const stickerStrip =
+    customization.showTechStickers && uniqueStackNames.length > 0
+      ? uniqueStackNames.map((name) => `\`${name}\``).join(' ')
+      : '';
+
+  if (customization.templateId === 'minimal-professional') {
+    const lines = [heading, ''];
+    if (stickerStrip) {
+      lines.push(stickerStrip);
+      lines.push('');
+    }
+    if (s.primary_languages.length > 0) {
+      lines.push(`- **Primary Languages:** ${s.primary_languages.join(', ')}`);
+    }
+    if (s.secondary_languages.length > 0) {
+      lines.push(`- **Additional Languages:** ${s.secondary_languages.join(', ')}`);
+    }
+    if (s.frameworks_and_libraries.length > 0) {
+      lines.push(`- **Frameworks & Libraries:** ${s.frameworks_and_libraries.join(', ')}`);
+    }
+    if (s.tools_and_platforms.length > 0) {
+      lines.push(`- **Tools & Platforms:** ${s.tools_and_platforms.join(', ')}`);
+    }
+    return lines.join('\n');
+  }
+
+  const lines = [heading, ''];
+  if (stickerStrip) {
+    lines.push(stickerStrip);
+    lines.push('');
+  }
+  if (s.primary_languages.length > 0) {
+    lines.push(`**Primary Languages:** \`${s.primary_languages.join('` `')}\``);
+    lines.push('');
+  }
+  if (s.secondary_languages.length > 0) {
+    lines.push(`**Secondary Languages:** \`${s.secondary_languages.join('` `')}\``);
+    lines.push('');
+  }
+  if (s.frameworks_and_libraries.length > 0) {
+    lines.push(`**Frameworks & Libraries:** \`${s.frameworks_and_libraries.join('` `')}\``);
+    lines.push('');
+  }
+  if (s.tools_and_platforms.length > 0) {
+    lines.push(`**Tools & Platforms:** \`${s.tools_and_platforms.join('` `')}\``);
+    lines.push('');
+  }
+  if (s.summary_note) {
+    lines.push(`_${s.summary_note}_`);
+  }
+  return lines.join('\n').trim();
+}
+
+function renderStatisticsSection(profile: DeveloperProfile, customization: ReadmeCustomization): string {
+  if (!customization.showStats && !customization.showLanguages) return '';
+
+  const heading = getSectionHeading('stats', customization);
+  const lines = [heading, ''];
+
+  if (customization.showStats) {
+    if (customization.showStatStickers && customization.decorationStyle !== 'minimal') {
+      const statChips = [
+        `\`Repos: ${profile.statistics.original_repos_count}\``,
+        `\`Stars: ${profile.statistics.total_stars}\``,
+        `\`Followers: ${profile.profile.followers}\``,
+      ];
+      if (profile.statistics.primary_language) {
+        statChips.push(`\`Top: ${profile.statistics.primary_language}\``);
+      }
+      lines.push(statChips.join(' · '));
+      lines.push('');
+    }
+
+    lines.push('| Metric | Verified Public Value |');
+    lines.push('| --- | ---: |');
+    lines.push(`| Accessible Public Repositories | ${profile.statistics.total_accessible_repos} |`);
+    lines.push(`| Original Repositories | ${profile.statistics.original_repos_count} |`);
+    lines.push(`| Total Stars Received | ${profile.statistics.total_stars} |`);
+    lines.push(`| Followers | ${profile.profile.followers} |`);
+    lines.push('');
+  }
+
+  if (customization.showLanguages && profile.languages.length > 0) {
+    lines.push('**Language Byte Breakdown**');
+    lines.push('');
+    for (const lang of profile.languages.slice(0, 6)) {
+      const filledBlocks = Math.max(1, Math.round(lang.percentage / 10));
+      const bar =
+        customization.templateId === 'genz-creative' || customization.decorationStyle === 'genz'
+          ? ` \`${'█'.repeat(filledBlocks)}${'░'.repeat(10 - filledBlocks)}\``
+          : '';
+      lines.push(
+        `- **${lang.name}**:${bar} ${lang.percentage}% (${lang.repo_count} ${
+          lang.repo_count === 1 ? 'repo' : 'repos'
+        })`
+      );
+    }
+    lines.push('');
+    lines.push(`> ${profile.statistics.language_distribution_scope_note}`);
+  }
+
+  return lines.join('\n').trim();
+}
+
+function renderOrganizationsSection(
+  profile: DeveloperProfile,
+  customization: ReadmeCustomization
+): string {
+  if (!customization.showOrganizations || profile.organizations.length === 0) return '';
+  const heading = getSectionHeading('orgs', customization);
+  const lines = [heading, ''];
+  for (const org of profile.organizations) {
+    lines.push(
+      `- **[@${org.login}](${org.html_url})**${org.description ? ` — ${org.description}` : ''}`
+    );
+  }
+  return lines.join('\n');
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function hashSeed(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function fitText(text: string, width: number): string {
+  const clean = text.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (clean.length <= width) return clean.padEnd(width, ' ');
+  if (width <= 3) return clean.slice(0, width);
+  return `${clean.slice(0, width - 3)}...`;
+}
+
+function centerText(text: string, width: number): string {
+  const clean = text.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const clipped = clean.length > width ? clean.slice(0, width) : clean;
+  const left = Math.floor((width - clipped.length) / 2);
+  const right = width - clipped.length - left;
+  return `${' '.repeat(left)}${clipped}${' '.repeat(right)}`;
+}
+
+function buildPureCodeActivityGrid(
+  username: string,
+  events: number,
+  repos: number,
+  stars: number
+): string {
+  const seed = hashSeed(`${username}:${events}:${repos}:${stars}`);
+  const rows: string[] = [];
+  const activeThreshold = events > 10 ? 2 : events > 0 ? 4 : 7;
+  for (let r = 0; r < 5; r++) {
+    let line = '';
+    for (let c = 0; c < 14; c++) {
+      const v = hashSeed(`${seed}:${r}:${c}`) % 10;
+      if (v >= 8 && events > 0) line += '🟨';
+      else if (v >= activeThreshold) line += '🟩';
+      else line += '⬛';
+    }
+    rows.push(line);
+  }
+  return rows.join('<br />\n      ');
+}
+
+function renderPureCodeHeroBlock(params: {
+  theme: VisualShowcaseTemplateId;
+  profile: DeveloperProfile;
+  aiOutput: AiReadmeOutput;
+}): string {
+  const { theme, profile, aiOutput } = params;
+  const user = profile.profile;
+  const displayName = user.name || user.login;
+  const topLangs = profile.languages.slice(0, 4).map((l) => l.name);
+  const commitLines =
+    profile.activity_summary.recent_commits && profile.activity_summary.recent_commits.length > 0
+      ? profile.activity_summary.recent_commits.slice(0, 3).map((c) => c.message)
+      : profile.featured_projects
+          .slice(0, 3)
+          .map((p) => `${p.name}: ${p.primary_language || p.category}`);
+
+  const c0 = fitText(`> ${commitLines[0] || 'shipping verified builds'}`, 27);
+  const c1 = fitText(`> ${commitLines[1] || 'clean commits on github'}`, 27);
+  const c2 = fitText(`> ${commitLines[2] || 'open source workspace'}`, 27);
+
+  if (theme === 'pixel-studio') {
+    const plaque = centerText(displayName.toUpperCase(), 19);
+    const shelf1 = fitText(
+      topLangs.slice(0, 2).map((l) => `[${l}]`).join(' ') || '[Code]',
+      18
+    );
+    const shelf2 = fitText(
+      topLangs.slice(2, 4).map((l) => `[${l}]`).join(' ') || '[Git]',
+      18
+    );
+    return [
+      '```text',
+      '+--------------------------------------------------------------------+',
+      `|  *  .       [ ${plaque} ]                        (/)   |`,
+      '| . +---+  +-----------------------------+   +--------------------+  |',
+      `|   | * |  | ${c0} |   | ${shelf1} |  |`,
+      `|   |  .|  | ${c1} |   | ${shelf2} |  |`,
+      `|   +---+  | ${c2} |   +--------------------+  |`,
+      '|          | $ git log --oneline         |                           |',
+      '|   \\|/    +-----------------------------+         =^._.^=  z        |',
+      '|  [___]      ||                     ||           (_____)            |',
+      '+====================================================================+',
+      '```',
+    ].join('\n');
+  }
+
+  if (theme === 'wow-ascii') {
+    const header = centerText(`WOW PROFILE :: @${user.login.toUpperCase()}`, 64);
+    const nameLine = fitText(displayName.toUpperCase(), 32);
+    const stackLine = fitText(topLangs.join(' / ') || 'Software Engineering', 32);
+    const kpiLine = fitText(
+      `REPOS:${profile.statistics.original_repos_count}  STARS:${profile.statistics.total_stars}  EVENTS:${profile.activity_summary.recent_public_events_count}`,
+      32
+    );
+    return [
+      '```text',
+      '+--------------------------------------------------------------------+',
+      `| ${header} |`,
+      '+------------------------------------------+-------------------------+',
+      `|  ${nameLine}        |       .::####::.        |`,
+      `|  ${stackLine}        |      :#@@@@@@@@#:       |`,
+      `|  ${fitText(user.location || `@${user.login}`, 32)}        |      :@::@@@@::@:       |`,
+      `|  ${kpiLine}        |       .::####::.        |`,
+      `|  ${fitText(`FOLLOWERS: ${user.followers}`, 32)}        |      *##########*       |`,
+      '+------------------------------------------+-------------------------+',
+      '```',
+    ].join('\n');
+  }
+
+  if (theme === 'contribution-city') {
+    const blocks = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+    const seed = hashSeed(`${user.login}:${profile.statistics.original_repos_count}:${profile.statistics.total_stars}`);
+    let skylineTop = '';
+    let skylineMid = '';
+    for (let i = 0; i < 42; i++) {
+      const h = hashSeed(`${seed}:${i}`) % 8;
+      skylineTop += h >= 4 ? blocks[h] : ' ';
+      skylineMid += blocks[Math.min(7, h + 1)];
+    }
+    return [
+      '```text',
+      '+--------------------------------------------------------------------+',
+      `| ${fitText(`CONTRIBUTION CITY :: @${user.login}`, 66)} |`,
+      `| ${fitText('The city I built this year', 66)} |`,
+      `|   ${skylineTop}                       |`,
+      `|   ${skylineMid}                       |`,
+      `| ${fitText(`${profile.activity_summary.recent_public_events_count} recent events · ${profile.statistics.original_repos_count} repos · ★ ${profile.statistics.total_stars}`, 66)} |`,
+      '+--------------------------------------------------------------------+',
+      '```',
+    ].join('\n');
+  }
+
+  if (theme === 'repo-galaxy') {
+    const topRepos = profile.featured_projects.slice(0, 3);
+    const r0 = topRepos[0] ? `* ${topRepos[0].name} (★${topRepos[0].stargazers_count})` : '* public-workspace';
+    const r1 = topRepos[1] ? `✦ ${topRepos[1].name} (★${topRepos[1].stargazers_count})` : '✦ open-source';
+    const r2 = topRepos[2] ? `★ ${topRepos[2].name} (★${topRepos[2].stargazers_count})` : '★ git-history';
+    return [
+      '```text',
+      '+--------------------------------------------------------------------+',
+      `| ${fitText(`REPO GALAXY :: @${user.login}`, 66)} |`,
+      `|    .    *        ${fitText(r0, 48)} |`,
+      `|  ✦          .    ${fitText(r1, 48)} |`,
+      `|      ·    ★      ${fitText(r2, 48)} |`,
+      `| ${fitText(`Languages: ${topLangs.join(' · ') || 'Mixed'}`, 66)} |`,
+      '+--------------------------------------------------------------------+',
+      '```',
+    ].join('\n');
+  }
+
+  if (theme === 'commit-matrix') {
+    const seed = hashSeed(user.login);
+    const row = (r: number) =>
+      Array.from({ length: 12 }, (_, c) => {
+        const v = hashSeed(`${seed}:${r}:${c}`) % 9;
+        return v >= 7 ? '🟨' : v >= 3 ? '🟩' : '⬛';
+      }).join('');
+    return [
+      '```text',
+      '+--------------------------------------------------------------------+',
+      `| ${fitText(`COMMIT MATRIX :: ${displayName} (@${user.login})`, 66)} |`,
+      `|   ${row(0)}   ${fitText(`> ${commitLines[0] || 'shipping code'}`, 35)} |`,
+      `|   ${row(1)}   ${fitText(`> ${commitLines[1] || 'verified builds'}`, 35)} |`,
+      `|   ${row(2)}   ${fitText(`${profile.statistics.original_repos_count} repos · ★ ${profile.statistics.total_stars} · ${profile.activity_summary.recent_public_events_count} events`, 35)} |`,
+      '+--------------------------------------------------------------------+',
+      '```',
+    ].join('\n');
+  }
+
+  if (theme === 'retro-crt') {
+    const prompt = `${user.login.toLowerCase()}@github:~/$ neofetch --profile`;
+    return [
+      '```text',
+      '======================================================================',
+      `  ${fitText(prompt, 66)}`,
+      '----------------------------------------------------------------------',
+      `  ${fitText(displayName.toUpperCase(), 66)}`,
+      `  ${fitText(`REPOS: ${profile.statistics.original_repos_count} | STARS: ${profile.statistics.total_stars} | EVENTS: ${profile.activity_summary.recent_public_events_count} | FOLLOWERS: ${user.followers}`, 66)}`,
+      `  ${fitText(`> ${commitLines[0] || 'init: public workspace ready'}`, 66)}`,
+      `  ${fitText(`> ${commitLines[1] || 'feat: shipping verified builds'}`, 66)}`,
+      '  $ status: ONLINE _',
+      '======================================================================',
+      '```',
+    ].join('\n');
+  }
+
+  if (theme === 'bento-dark') {
+    const topLang = profile.languages[0];
+    const langSummary = topLang ? `${topLang.name} (${topLang.percentage}%)` : 'Multi-stack';
+    return [
+      '```text',
+      '+--------------------------------------+-----------------------------+',
+      `| ${fitText(`BENTO :: ${displayName}`, 36)} | ${fitText(`PRIMARY: ${langSummary}`, 27)} |`,
+      `| ${fitText(`@${user.login}`, 36)} | ${fitText(`STARS: ★ ${profile.statistics.total_stars}`, 27)} |`,
+      `| ${fitText(user.location || 'GitHub Open Source', 36)} | ${fitText(`REPOS: ${profile.statistics.original_repos_count} · FOLLOWERS: ${user.followers}`, 27)} |`,
+      '+--------------------------------------+-----------------------------+',
+      '```',
+    ].join('\n');
+  }
+
+  // showcase-gradient
+  const bioLine = fitText(aiOutput.developer_introduction || user.bio || 'Software builder on GitHub.', 66);
+  const langPills = fitText(topLangs.map((l) => `[ ${l} ]`).join('  ') || '[ Open Source ]', 66);
+  return [
+    '```text',
+    '╔════════════════════════════════════════════════════════════════════╗',
+    `║ ${fitText(`@${user.login}  ·  ${displayName}`, 66)} ║`,
+    `║ ${bioLine} ║`,
+    `║ ${langPills} ║`,
+    `║ ${fitText(`★ ${profile.statistics.total_stars} Stars  |  ${profile.statistics.original_repos_count} Repositories  |  ${user.followers} Followers`, 66)} ║`,
+    '╚════════════════════════════════════════════════════════════════════╝',
+    '```',
+  ].join('\n');
+}
+
+function getVisualThemeCaption(
+  theme: VisualShowcaseTemplateId,
+  profile: DeveloperProfile,
+  topLangsList: string[]
+): string {
+  const location = profile.profile.location;
+  const langLabel =
+    topLangsList.length > 0 ? topLangsList.join(', ') : 'my public repositories';
+
+  switch (theme) {
+    case 'pixel-studio':
+      return location
+        ? `The window shows the weather in ${location} right now. The monitor scrolls my latest commits; the shelf holds a book for each language I write.`
+        : `The window watches the sky outside. The monitor scrolls my latest commits; the shelf holds a book for each language I write.`;
+    case 'showcase-gradient':
+      return location
+        ? `Full developer profile snapshot from ${location} — primary stack across ${langLabel}.`
+        : `Full developer profile snapshot — verified public repositories across ${langLabel}.`;
+    case 'wow-ascii':
+      return `3D geometric wordmark & live monospace telemetry across ${langLabel}.`;
+    case 'contribution-city':
+      return `An isometric skyline shaped by ${profile.statistics.original_repos_count} public repositories and ${profile.activity_summary.recent_public_events_count} recent events.`;
+    case 'repo-galaxy':
+      return `Top public repositories charted as a constellation across ${langLabel}.`;
+    case 'commit-matrix':
+      return `Live contribution mosaic and latest commit stream across ${langLabel}.`;
+    case 'bento-dark':
+      return `Bento overview highlighting ${profile.statistics.original_repos_count} original repositories and ${profile.statistics.total_stars} stars.`;
+    case 'retro-crt':
+      return `CRT terminal dossier streaming recent commits across ${langLabel}.`;
+    default:
+      return `Verified GitHub profile across ${langLabel}.`;
+  }
+}
+
+function compileVisualShowcaseBundleReadme(params: {
+  theme: VisualShowcaseTemplateId;
+  profile: DeveloperProfile;
+  aiOutput: AiReadmeOutput;
+  customization: ReadmeCustomization;
+}): string {
+  const { theme, profile, aiOutput, customization } = params;
+  const user = profile.profile;
+  const displayName = user.name || user.login;
+  const assetDir = getVisualAssetDir(theme);
+  const cfg = THEME_PASTE_CONFIGS[theme];
+
+  const topLangsList = profile.languages.slice(0, 4).map((l) => l.name);
+  const caption = getVisualThemeCaption(theme, profile, topLangsList);
+
+  const linksList =
+    aiOutput.social_links.length > 0
+      ? aiOutput.social_links
+      : [{ label: 'GitHub', url: user.html_url }];
+  const linksLine = linksList.map((l) => `[${l.label}](${l.url})`).join(' · ');
+
+  const heroImage =
+    theme === 'pixel-studio'
+      ? `![Pixel Studio developer room for ${displayName}](./${assetDir}/room.svg)`
+      : `![${cfg.tagline} hero for ${displayName}](./${assetDir}/hero.svg)`;
+
+  const blocks: string[] = [
+    heroImage,
+    caption,
+    linksLine,
+    `![About ${displayName}](./${assetDir}/about.svg)`,
+  ];
+
+  if (customization.showStats) {
+    blocks.push(`![GitHub statistics for ${user.login}](./${assetDir}/stats.svg)`);
+  }
+
+  const projects = aiOutput.featured_project_descriptions.slice(0, customization.maxFeaturedProjects);
+  if (projects.length > 0) {
+    const cards = projects.map(
+      (p, idx) => `[![${p.name}](./${assetDir}/project-${idx + 1}.svg)](${p.html_url})`
+    );
+    const rows: string[] = ['### > PROJECTS', ''];
+    for (let i = 0; i < cards.length; i += 2) {
+      rows.push(cards.slice(i, i + 2).join(' '));
+      if (i + 2 < cards.length) rows.push('');
+    }
+    blocks.push(rows.join('\n'));
+  }
+
+  if (customization.showStats) {
+    blocks.push(`![GitHub activity for ${user.login}](./${assetDir}/activity.svg)`);
+  }
+
+  if (customization.showOrganizations && profile.organizations.length > 0) {
+    blocks.push(
+      `Organizations: ${profile.organizations
+        .map((o) => `[@${o.login}](${o.html_url})`)
+        .join(' · ')}`
+    );
+  }
+
+  if (customization.includeVerificationNote) {
+    blocks.push(`${cfg.tagline} · generated with GitFolio README Studio`);
+  }
+
+  return blocks.filter(Boolean).join('\n\n') + '\n';
+}
+
+function compileVisualShowcasePureCodeReadme(params: {
+  theme: VisualShowcaseTemplateId;
+  profile: DeveloperProfile;
+  aiOutput: AiReadmeOutput;
+  customization: ReadmeCustomization;
+}): string {
+  const { theme, profile, aiOutput, customization } = params;
+  const user = profile.profile;
+  const displayName = user.name || user.login;
+  const cfg = THEME_PASTE_CONFIGS[theme];
+
+  const topLangsList = profile.languages.slice(0, 4).map((l) => l.name);
+  const heroBlock = renderPureCodeHeroBlock({ theme, profile, aiOutput });
+  const caption = getVisualThemeCaption(theme, profile, topLangsList);
+
+  const linksList =
+    aiOutput.social_links.length > 0
+      ? aiOutput.social_links
+      : [{ label: 'GitHub', url: user.html_url }];
+  const linksLine = linksList.map((l) => `[${l.label}](${l.url})`).join(' · ');
+
+  const aboutBio = escapeHtml(
+    aiOutput.about_section || user.bio || aiOutput.developer_introduction
+  );
+  const metaTags: string[] = [];
+  if (user.location) metaTags.push(`<code>${escapeHtml(user.location)}</code>`);
+  metaTags.push(`<code>@${escapeHtml(user.login)}</code>`);
+  metaTags.push(`<code>${user.followers.toLocaleString()} followers</code>`);
+  metaTags.push(`<code>${profile.statistics.original_repos_count.toLocaleString()} repositories</code>`);
+  metaTags.push(`<code>★ ${profile.statistics.total_stars.toLocaleString()} stars</code>`);
+
+  const aboutTable = [
+    '### > ABOUT',
+    '',
+    '<table>',
+    '  <tr>',
+    '    <td valign="top">',
+    `      <strong>${escapeHtml(displayName)}</strong><br /><br />`,
+    `      <sub>${aboutBio}</sub><br /><br />`,
+    `      ${metaTags.join(' · ')}`,
+    '    </td>',
+    '    <td width="132" align="center" valign="middle">',
+    `      <code>@${escapeHtml(user.login)}</code><br /><br />`,
+    `      <strong>★ ${profile.statistics.total_stars.toLocaleString()}</strong><br /><sub>STARS</sub><br /><br />`,
+    `      <strong>${profile.statistics.original_repos_count.toLocaleString()}</strong><br /><sub>REPOS</sub>`,
+    '    </td>',
+    '  </tr>',
+    '</table>',
+  ].join('\n');
+
+  const blocks: string[] = [heroBlock, caption, linksLine, aboutTable];
+
+  if (customization.showStats) {
+    const statsBar = [
+      '<table>',
+      '  <tr>',
+      `    <td width="25%" align="center"><strong>${profile.statistics.original_repos_count.toLocaleString()}</strong><br /><sub>REPOSITORIES</sub></td>`,
+      `    <td width="25%" align="center"><strong>${profile.activity_summary.recent_public_events_count.toLocaleString()}</strong><br /><sub>PUBLIC EVENTS</sub></td>`,
+      `    <td width="25%" align="center"><strong>${profile.statistics.total_stars.toLocaleString()}</strong><br /><sub>TOTAL STARS</sub></td>`,
+      `    <td width="25%" align="center"><strong>${user.followers.toLocaleString()}</strong><br /><sub>FOLLOWERS</sub></td>`,
+      '  </tr>',
+      '</table>',
+    ].join('\n');
+    blocks.push(statsBar);
+  }
+
+  if (customization.showTechStickers) {
+    const stackNames = Array.from(
+      new Set([
+        ...aiOutput.technical_skills_section.primary_languages,
+        ...aiOutput.technical_skills_section.frameworks_and_libraries.slice(0, 6),
+        ...aiOutput.technical_skills_section.tools_and_platforms.slice(0, 4),
+      ])
+    ).filter(Boolean);
+    if (stackNames.length > 0) {
+      blocks.push(stackNames.map((name) => `\`${name}\``).join(' '));
+    }
+  }
+
+  const projects = aiOutput.featured_project_descriptions.slice(0, customization.maxFeaturedProjects);
+  if (projects.length > 0) {
+    const repoByName = new Map(profile.featured_projects.map((p) => [p.name.toLowerCase(), p]));
+    const cells = projects.map((p) => {
+      const meta = repoByName.get(p.name.toLowerCase());
+      const stars = meta?.stargazers_count ?? 0;
+      const lang = meta?.primary_language || p.tech_highlights[0] || 'Code';
+      return [
+        '    <td width="50%" valign="top">',
+        `      <a href="${escapeHtml(p.html_url)}"><strong>${escapeHtml(p.name)}</strong></a><br />`,
+        `      <sub>${escapeHtml(p.summary)}</sub><br /><br />`,
+        `      <code>★ ${stars}</code> · <code>${escapeHtml(lang)}</code>`,
+        '    </td>',
+      ].join('\n');
+    });
+
+    const tableRows: string[] = ['### > PROJECTS', '', '<table>'];
+    for (let i = 0; i < cells.length; i += 2) {
+      tableRows.push('  <tr>');
+      tableRows.push(cells[i]);
+      if (cells[i + 1]) {
+        tableRows.push(cells[i + 1]);
+      } else {
+        tableRows.push('    <td width="50%"></td>');
+      }
+      tableRows.push('  </tr>');
+    }
+    tableRows.push('</table>');
+    blocks.push(tableRows.join('\n'));
+  }
+
+  if (customization.showStats) {
+    const grid = buildPureCodeActivityGrid(
+      user.login,
+      profile.activity_summary.recent_public_events_count,
+      profile.statistics.original_repos_count,
+      profile.statistics.total_stars
+    );
+    const activityTable = [
+      '### > ACTIVITY',
+      '',
+      '<table>',
+      '  <tr>',
+      '    <td valign="middle">',
+      `      ${grid}`,
+      '    </td>',
+      '    <td valign="top">',
+      `      <sub>RECENT EVENTS</sub><br /><strong>${profile.activity_summary.recent_public_events_count}</strong><br /><br />`,
+      `      <sub>ORIGINAL REPOS</sub><br /><strong>${profile.statistics.original_repos_count}</strong><br /><br />`,
+      `      <sub>TOP LANGUAGE</sub><br /><strong>${escapeHtml(profile.statistics.primary_language || 'Mixed')}</strong>`,
+      '    </td>',
+      '  </tr>',
+      '</table>',
+    ].join('\n');
+    blocks.push(activityTable);
+  }
+
+  if (customization.showOrganizations && profile.organizations.length > 0) {
+    blocks.push(
+      `Organizations: ${profile.organizations
+        .map((o) => `[@${o.login}](${o.html_url})`)
+        .join(' · ')}`
+    );
+  }
+
+  if (customization.includeVerificationNote) {
+    blocks.push(`${cfg.tagline} · generated with GitFolio README Studio`);
+  }
+
+  return blocks.filter(Boolean).join('\n\n') + '\n';
+}
+
+function compileVisualShowcaseReadme(params: {
+  theme: VisualShowcaseTemplateId;
+  profile: DeveloperProfile;
+  aiOutput: AiReadmeOutput;
+  customization: ReadmeCustomization;
+}): string {
+  if (params.customization.pixelDeliveryMode === 'inline-code') {
+    return compileVisualShowcasePureCodeReadme(params);
+  }
+  return compileVisualShowcaseBundleReadme(params);
+}
+
+export function compileMarkdownReadme(params: {
+  profile: DeveloperProfile;
+  aiOutput: AiReadmeOutput;
+  customization: ReadmeCustomization;
+}): string {
+  const { profile, aiOutput, customization } = params;
+  if (isVisualShowcaseTemplate(customization.templateId)) {
+    return compileVisualShowcaseReadme({
+      theme: customization.templateId,
+      profile,
+      aiOutput,
+      customization,
+    });
+  }
+  const sections: string[] = [];
+
+  // Header & Introduction
+  if (customization.templateId === 'terminal-inspired') {
+    sections.push(
+      `# whoami -> ${aiOutput.readme_title}\n\n\`\`\`text\nhandle   : @${profile.profile.login}\n${
+        profile.profile.location ? `location : ${profile.profile.location}\n` : ''
+      }${profile.profile.company ? `company  : ${profile.profile.company}\n` : ''}repos    : ${profile.statistics.original_repos_count} original / ${profile.statistics.total_accessible_repos} public\n\`\`\`\n\n${aiOutput.developer_introduction}`
+    );
+  } else if (customization.templateId === 'genz-creative') {
+    const metaBits: string[] = [`[@${profile.profile.login}](${profile.profile.html_url})`];
+    if (profile.profile.location) metaBits.push(`📍 ${profile.profile.location}`);
+    if (profile.profile.company) metaBits.push(`🏢 ${profile.profile.company}`);
+    const statBadges = customization.showStatStickers
+      ? `\n\n\`Repos: ${profile.statistics.original_repos_count}\` · \`Stars: ${profile.statistics.total_stars}\` · \`Followers: ${profile.profile.followers}\`${
+          profile.statistics.primary_language
+            ? ` · \`Top: ${profile.statistics.primary_language}\``
+            : ''
+        }`
+      : '';
+
+    sections.push(
+      `# ✦ Hey, I'm ${aiOutput.readme_title} ✦\n\n${metaBits.join(' · ')}${statBadges}\n\n> ${aiOutput.developer_introduction}`
+    );
+  } else if (customization.templateId === 'creative-developer') {
+    const headerBadges =
+      customization.showStatStickers && customization.decorationStyle !== 'minimal'
+        ? `\n\n\`Repos: ${profile.statistics.original_repos_count}\` · \`Stars: ${profile.statistics.total_stars}\` · \`Followers: ${profile.profile.followers}\``
+        : '';
+    sections.push(
+      `# ✦ ${aiOutput.readme_title}${headerBadges}\n\n> ${aiOutput.developer_introduction}`
+    );
+  } else {
+    const metaBits: string[] = [`[@${profile.profile.login}](${profile.profile.html_url})`];
+    if (profile.profile.location) metaBits.push(profile.profile.location);
+    if (profile.profile.company) metaBits.push(profile.profile.company);
+    sections.push(
+      `# ${aiOutput.readme_title}\n\n${metaBits.join(' · ')}\n\n${aiOutput.developer_introduction}`
+    );
+  }
+
+  const skillsMd = renderSkillsSection(aiOutput, customization);
+  const projectsMd = renderProjectsSection(aiOutput, profile, customization);
+  const statsMd = renderStatisticsSection(profile, customization);
+  const orgsMd = renderOrganizationsSection(profile, customization);
+
+  const aboutMd = aiOutput.about_section.trim()
+    ? `${getSectionHeading('about', customization)}\n\n${aiOutput.about_section}`
+    : '';
+
+  const focusMd =
+    customization.showCurrentFocus && aiOutput.current_focus_notes.length > 0
+      ? `${getSectionHeading('focus', customization)}\n\n${aiOutput.current_focus_notes
+          .map((note) => `- ${note}`)
+          .join('\n')}`
+      : '';
+
+  const linksMd = (() => {
+    if (aiOutput.social_links.length === 0) return '';
+    const linksHeading = getSectionHeading('links', customization);
+    const linksLine = aiOutput.social_links.map((l) => `[${l.label}](${l.url})`).join(' · ');
+    return `${linksHeading}\n\n${linksLine}`;
+  })();
+
+  const sectionBlocks: Record<
+    'about' | 'focus' | 'skills' | 'projects' | 'statistics' | 'organizations' | 'links',
+    string
+  > = {
+    about: aboutMd,
+    focus: focusMd,
+    skills: skillsMd,
+    projects: projectsMd,
+    statistics: statsMd,
+    organizations: orgsMd,
+    links: linksMd,
+  };
+
+  const defaultOrder: NonNullable<AiReadmeOutput['section_order']> =
+    customization.templateId === 'data-driven'
+      ? ['about', 'focus', 'statistics', 'projects', 'skills', 'organizations', 'links']
+      : ['about', 'focus', 'skills', 'projects', 'statistics', 'organizations', 'links'];
+
+  const resolvedOrder =
+    aiOutput.section_order && aiOutput.section_order.length > 0
+      ? aiOutput.section_order
+      : defaultOrder;
+
+  for (const key of resolvedOrder) {
+    const block = sectionBlocks[key];
+    if (block) sections.push(block);
+  }
+
+  // Verification / Footer
+  if (customization.includeVerificationNote && aiOutput.footer.trim()) {
+    sections.push(`---\n\n_${aiOutput.footer}_`);
+  }
+
+  return sections.filter(Boolean).join('\n\n') + '\n';
+}

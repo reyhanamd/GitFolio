@@ -1,0 +1,495 @@
+import { getTechStickerSpec } from './tech.stickers';
+
+export type WeatherCondition =
+  | 'clear-night'
+  | 'cloudy-night'
+  | 'rain-night'
+  | 'clear-day'
+  | 'cloudy-day'
+  | 'rain-day';
+
+export function escapeXml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export interface ThemeCardPalette {
+  cardBg: string;
+  cardBorder: string;
+  accent: string;
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+  heatmapLevels: [string, string, string, string, string];
+}
+
+export const DEFAULT_PIXEL_PALETTE: ThemeCardPalette = {
+  cardBg: '#11161f',
+  cardBorder: '#252c38',
+  accent: '#3fb950',
+  textPrimary: '#f0f6fc',
+  textSecondary: '#9da7b3',
+  textMuted: '#7d8590',
+  heatmapLevels: ['#1a212c', '#0e4429', '#006d32', '#26a641', '#39d353'],
+};
+
+export function hashString(input: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+export function wrapTextLines(text: string, maxCharsPerLine: number, maxLines: number): string[] {
+  const words = text.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  if (words.length === 0) return [];
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (candidate.length <= maxCharsPerLine) {
+      current = candidate;
+    } else {
+      if (current) {
+        lines.push(current);
+        if (lines.length === maxLines) {
+          lines[maxLines - 1] = truncateText(lines[maxLines - 1], maxCharsPerLine - 1);
+          return lines;
+        }
+      }
+      current = word.length > maxCharsPerLine ? truncateText(word, maxCharsPerLine) : word;
+    }
+  }
+  if (current && lines.length < maxLines) {
+    lines.push(current);
+  }
+  return lines;
+}
+
+export function truncateText(text: string, maxLen: number): string {
+  const clean = text.trim();
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, Math.max(1, maxLen - 1)).trimEnd()}…`;
+}
+
+const SPRITE_PALETTES = [
+  { bg: '#260d0b', primary: '#ea580c', accent: '#fb923c' },
+  { bg: '#1e1033', primary: '#9333ea', accent: '#c084fc' },
+  { bg: '#0c1f3d', primary: '#2563eb', accent: '#60a5fa' },
+  { bg: '#0b2620', primary: '#10b981', accent: '#34d399' },
+  { bg: '#291c08', primary: '#d97706', accent: '#fbbf24' },
+  { bg: '#0e2433', primary: '#0891b2', accent: '#22d3ee' },
+];
+
+export function renderSymmetricPixelSprite(seedText: string, x: number, y: number, size = 64): string {
+  const hash = hashString(seedText.toLowerCase());
+  const palette = SPRITE_PALETTES[hash % SPRITE_PALETTES.length];
+  const cell = 6;
+  const offset = (size - cell * 8) / 2;
+  const rects: string[] = [
+    `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="8" fill="${palette.bg}" stroke="#2a3140" stroke-width="1"/>`,
+  ];
+
+  // 8x8 horizontally symmetric pixel creature/emblem
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 4; col++) {
+      const bitIndex = row * 4 + col;
+      const shift = bitIndex % 28;
+      const val = ((hash >>> shift) ^ (row * 7 + col * 13)) & 3;
+      const edgeRing = row === 0 || row === 7 || col === 0;
+      const fill = edgeRing && val === 0 ? null : val >= 2 ? palette.accent : val === 1 ? palette.primary : null;
+      if (!fill) continue;
+      const py = y + offset + row * cell;
+      const pxLeft = x + offset + col * cell;
+      const pxRight = x + offset + (7 - col) * cell;
+      rects.push(`<rect x="${pxLeft}" y="${py}" width="${cell}" height="${cell}" fill="${fill}"/>`);
+      rects.push(`<rect x="${pxRight}" y="${py}" width="${cell}" height="${cell}" fill="${fill}"/>`);
+    }
+  }
+  return rects.join('');
+}
+
+export function renderPixelRoomSvg(params: {
+  displayName: string;
+  commits: string[];
+  languages: string[];
+  weather: WeatherCondition;
+}): string {
+  const nameLabel = escapeXml(truncateText((params.displayName || 'DEVELOPER').toUpperCase(), 20));
+  const commits =
+    params.commits.length > 0
+      ? params.commits.slice(0, 5)
+      : ['feat: initialize repository', 'docs: update profile README', 'chore: polish workspace'];
+  const languages = params.languages.length > 0 ? params.languages.slice(0, 8) : ['TypeScript', 'Python'];
+
+  const isDay = params.weather.endsWith('-day');
+  const isRain = params.weather.startsWith('rain');
+  const isCloudy = params.weather.startsWith('cloudy') || isRain;
+  const skyFill = isDay ? '#22456e' : '#0b1222';
+
+  // Vertical wallpaper stripes
+  const stripes: string[] = [];
+  for (let x = 24; x < 840; x += 28) {
+    stripes.push(`<rect x="${x}" y="0" width="12" height="284" fill="#1b2232" opacity="0.55"/>`);
+  }
+
+  // Floorboards
+  const planks: string[] = [];
+  for (let y = 286; y < 360; y += 18) {
+    planks.push(`<line x1="0" y1="${y}" x2="840" y2="${y}" stroke="#3a2718" stroke-width="1.5"/>`);
+  }
+
+  // Window sky elements
+  const skyContent: string[] = [];
+  if (!isDay) {
+    const stars = [
+      [88, 72, 1],
+      [112, 86, 0.7],
+      [158, 70, 0.9],
+      [188, 92, 0.8],
+      [96, 128, 0.7],
+      [176, 134, 1],
+      [130, 146, 0.6],
+    ];
+    stars.forEach(([sx, sy, op], idx) => {
+      skyContent.push(
+        `<rect x="${sx}" y="${sy}" width="3" height="3" fill="#e2e8f0" opacity="${op}">` +
+          `<animate attributeName="opacity" values="${op};0.25;${op}" dur="${2.2 + (idx % 3) * 0.7}s" repeatCount="indefinite"/>` +
+          `</rect>`
+      );
+    });
+    // Crescent pixel moon
+    skyContent.push(
+      `<rect x="172" y="66" width="12" height="16" fill="#fef08a"/>` +
+        `<rect x="168" y="70" width="6" height="8" fill="#fef08a"/>` +
+        `<rect x="176" y="68" width="8" height="10" fill="${skyFill}"/>`
+    );
+  } else {
+    // Pixel sun
+    skyContent.push(
+      `<rect x="168" y="66" width="18" height="18" fill="#fde047"/>` +
+        `<rect x="172" y="62" width="10" height="26" fill="#fde047"/>` +
+        `<rect x="164" y="70" width="26" height="10" fill="#fde047"/>`
+    );
+  }
+
+  if (isCloudy) {
+    skyContent.push(
+      `<g opacity="0.88">` +
+        `<rect x="86" y="88" width="38" height="10" fill="#94a3b8"/>` +
+        `<rect x="94" y="82" width="22" height="8" fill="#cbd5e1"/>` +
+        `<rect x="140" y="106" width="44" height="10" fill="#64748b"/>` +
+        `<rect x="150" y="100" width="24" height="8" fill="#94a3b8"/>` +
+        `</g>`
+    );
+  }
+
+  if (isRain) {
+    const drops = [92, 108, 124, 144, 162, 182];
+    drops.forEach((dx, idx) => {
+      const startY = 98 + (idx % 2) * 10;
+      skyContent.push(
+        `<rect x="${dx}" y="${startY}" width="2" height="8" fill="#7dd3fc" opacity="0.8">` +
+          `<animate attributeName="y" values="${startY};154;${startY}" dur="${0.9 + (idx % 3) * 0.2}s" repeatCount="indefinite"/>` +
+          `</rect>`
+      );
+    });
+  }
+
+  // Monitor lines (latest commits)
+  const commitLinesSvg = commits
+    .map((line, i) => {
+      const yPos = 114 + i * 14;
+      const safe = escapeXml(truncateText(line, 33));
+      return `<text x="328" y="${yPos}" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#86efac">${safe}</text>`;
+    })
+    .join('');
+
+  // Bookshelf colored language books
+  const booksTop = languages.slice(0, 5).map((lang, i) => {
+    const spec = getTechStickerSpec(lang);
+    const bx = 648 + i * 19;
+    const bh = 28 + ((i * 5) % 8);
+    const by = 148 - bh;
+    return (
+      `<g>` +
+      `<title>${escapeXml(spec.name)}</title>` +
+      `<rect x="${bx}" y="${by}" width="14" height="${bh}" rx="1.5" fill="#${spec.hex}"/>` +
+      `<rect x="${bx + 3}" y="${by + 4}" width="8" height="2" fill="#ffffff" opacity="0.55"/>` +
+      `</g>`
+    );
+  });
+
+  const booksBottom = languages.slice(5, 8).map((lang, i) => {
+    const spec = getTechStickerSpec(lang);
+    const bx = 656 + i * 20;
+    const bh = 26 + ((i * 7) % 6);
+    const by = 208 - bh;
+    return (
+      `<g>` +
+      `<title>${escapeXml(spec.name)}</title>` +
+      `<rect x="${bx}" y="${by}" width="15" height="${bh}" rx="1.5" fill="#${spec.hex}"/>` +
+      `<rect x="${bx + 3}" y="${by + 4}" width="9" height="2" fill="#ffffff" opacity="0.55"/>` +
+      `</g>`
+    );
+  });
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="Pixel Studio developer room for ${nameLabel}">
+  <defs>
+    <clipPath id="roomClip"><rect x="0" y="0" width="840" height="360" rx="14"/></clipPath>
+    <clipPath id="winClip"><rect x="76" y="58" width="130" height="104"/></clipPath>
+  </defs>
+  <g clip-path="url(#roomClip)">
+    <!-- Wall -->
+    <rect x="0" y="0" width="840" height="284" fill="#171d2a"/>
+    ${stripes.join('')}
+    <rect x="0" y="276" width="840" height="8" fill="#252e42"/>
+
+    <!-- Wood Floor -->
+    <rect x="0" y="284" width="840" height="76" fill="#4f3622"/>
+    ${planks.join('')}
+
+    <!-- Top Framed Name Plaque -->
+    <rect x="292" y="18" width="256" height="44" fill="#0d1119" stroke="#d8dee9" stroke-width="3"/>
+    <rect x="296" y="22" width="248" height="36" fill="none" stroke="#475569" stroke-width="1"/>
+    <text x="420" y="46" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="700" letter-spacing="2.2" fill="#f8fafc">${nameLabel}</text>
+
+    <!-- Left Window -->
+    <rect x="70" y="52" width="142" height="116" fill="#3a2819"/>
+    <g clip-path="url(#winClip)">
+      <rect x="76" y="58" width="130" height="104" fill="${skyFill}"/>
+      ${skyContent.join('')}
+    </g>
+    <!-- Window Panes & Sill -->
+    <rect x="139" y="58" width="4" height="104" fill="#3a2819"/>
+    <rect x="76" y="108" width="130" height="4" fill="#3a2819"/>
+    <rect x="64" y="166" width="154" height="10" fill="#6b4423"/>
+
+    <!-- Desk Lamp Light Glow -->
+    <polygon points="274,142 238,200 310,200" fill="#fde047" opacity="0.08"/>
+    <rect x="266" y="138" width="22" height="12" fill="#94a3b8"/>
+    <rect x="275" y="150" width="4" height="50" fill="#64748b"/>
+    <rect x="262" y="196" width="30" height="6" fill="#475569"/>
+
+    <!-- Desk & Chair -->
+    <rect x="242" y="202" width="356" height="14" fill="#704826"/>
+    <rect x="242" y="216" width="356" height="6" fill="#4e3118"/>
+    <rect x="260" y="222" width="16" height="74" fill="#4e3118"/>
+    <rect x="564" y="222" width="16" height="74" fill="#4e3118"/>
+    <!-- Chair -->
+    <rect x="386" y="216" width="68" height="14" fill="#2c3545"/>
+    <rect x="415" y="230" width="10" height="58" fill="#1e2430"/>
+    <rect x="394" y="286" width="52" height="6" fill="#1e2430"/>
+
+    <!-- Monitor & Screen -->
+    <rect x="312" y="88" width="228" height="106" rx="4" fill="#0b0f17" stroke="#334155" stroke-width="2"/>
+    <rect x="320" y="95" width="212" height="92" fill="#0d2219"/>
+    <rect x="412" y="194" width="28" height="8" fill="#1e293b"/>
+    ${commitLinesSvg}
+    <text x="328" y="182" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#4ade80">$ git log --oneline</text>
+    <rect x="454" y="173" width="6" height="10" fill="#4ade80">
+      <animate attributeName="opacity" values="1;0;1" dur="1.1s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Coffee Mug -->
+    <rect x="518" y="182" width="16" height="20" fill="#f1f5f9"/>
+    <rect x="534" y="186" width="5" height="10" fill="none" stroke="#f1f5f9" stroke-width="2"/>
+    <rect x="520" y="184" width="12" height="3" fill="#78350f"/>
+
+    <!-- Wall Clock -->
+    <circle cx="708" cy="64" r="22" fill="#e2e8f0" stroke="#475569" stroke-width="3"/>
+    <rect x="707" y="51" width="2.5" height="13" fill="#0f172a"/>
+    <rect x="708" y="62" width="10" height="2.5" fill="#0f172a"/>
+
+    <!-- Bookshelves & Language Books -->
+    <rect x="636" y="148" width="144" height="8" fill="#704826"/>
+    ${booksTop.join('')}
+    <rect x="636" y="208" width="144" height="8" fill="#704826"/>
+    ${booksBottom.join('')}
+
+    <!-- Potted Plant -->
+    <rect x="150" y="260" width="28" height="28" fill="#b45309"/>
+    <rect x="146" y="256" width="36" height="6" fill="#d97706"/>
+    <rect x="160" y="230" width="8" height="26" fill="#15803d"/>
+    <rect x="142" y="232" width="18" height="8" fill="#22c55e"/>
+    <rect x="168" y="226" width="18" height="8" fill="#22c55e"/>
+    <rect x="152" y="218" width="22" height="8" fill="#4ade80"/>
+
+    <!-- Sleeping Orange Pixel Cat -->
+    <rect x="640" y="274" width="44" height="16" fill="#f59e0b"/>
+    <rect x="634" y="268" width="16" height="14" fill="#f59e0b"/>
+    <rect x="634" y="264" width="4" height="4" fill="#fbbf24"/>
+    <rect x="646" y="264" width="4" height="4" fill="#fbbf24"/>
+    <rect x="684" y="282" width="18" height="6" fill="#d97706"/>
+    <text x="692" y="256" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#94a3b8">z
+      <animate attributeName="y" values="258;244;258" dur="2.6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.9;0.2;0.9" dur="2.6s" repeatCount="indefinite"/>
+    </text>
+
+    <text x="822" y="346" text-anchor="end" font-family="ui-monospace, monospace" font-size="10" fill="#94a3b8" opacity="0.6">pixel studio</text>
+  </g>
+</svg>`;
+}
+
+export function renderAboutCardSvg(params: {
+  name: string;
+  bio: string;
+  location: string;
+  followers: number;
+  repos: number;
+  stars: number;
+  avatarDataUri: string | null;
+  palette?: ThemeCardPalette;
+}): string {
+  const p = params.palette || DEFAULT_PIXEL_PALETTE;
+  const safeName = escapeXml(truncateText(params.name || 'Developer', 42));
+  const bioLines = wrapTextLines(
+    params.bio || 'Software developer building public repositories on GitHub.',
+    74,
+    2
+  );
+  const metaParts: string[] = [];
+  if (params.location) metaParts.push(params.location);
+  metaParts.push(`${params.followers.toLocaleString()} followers`);
+  metaParts.push(`${params.repos.toLocaleString()} repositories`);
+  metaParts.push(`★ ${params.stars.toLocaleString()} stars`);
+  const safeMeta = escapeXml(metaParts.join(' · '));
+
+  const avatarMarkup = params.avatarDataUri
+    ? `<image href="${params.avatarDataUri}" x="716" y="28" width="94" height="94" preserveAspectRatio="xMidYMid slice"/>`
+    : renderSymmetricPixelSprite(params.name || 'avatar', 716, 28, 94);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="154" viewBox="0 0 840 154" role="img" aria-label="About ${safeName}">
+  <rect x="0.5" y="0.5" width="839" height="153" rx="12" fill="${p.cardBg}" stroke="${p.cardBorder}"/>
+  <text x="28" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="${p.accent}">&gt; ABOUT</text>
+  <text x="28" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="${p.textPrimary}">${safeName}</text>
+  ${bioLines
+    .map(
+      (line, idx) =>
+        `<text x="28" y="${88 + idx * 18}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="${p.textSecondary}">${escapeXml(line)}</text>`
+    )
+    .join('')}
+  <text x="28" y="134" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="${p.textMuted}">${safeMeta}</text>
+  <rect x="713" y="25" width="100" height="100" rx="4" fill="#0b0f17" stroke="${p.textPrimary}" stroke-width="2"/>
+  ${avatarMarkup}
+</svg>`;
+}
+
+export function renderStatsBarSvg(params: {
+  repos: number;
+  events: number;
+  stars: number;
+  followers: number;
+  palette?: ThemeCardPalette;
+}): string {
+  const p = params.palette || DEFAULT_PIXEL_PALETTE;
+  const cols = [
+    { value: params.repos.toLocaleString(), label: 'REPOSITORIES', x: 34 },
+    { value: params.events.toLocaleString(), label: 'PUBLIC EVENTS', x: 238 },
+    { value: params.stars.toLocaleString(), label: 'STARS', x: 442 },
+    { value: params.followers.toLocaleString(), label: 'FOLLOWERS', x: 646 },
+  ];
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="88" viewBox="0 0 840 88" role="img" aria-label="GitHub profile statistics">
+  <rect x="0.5" y="0.5" width="839" height="87" rx="12" fill="${p.cardBg}" stroke="${p.cardBorder}"/>
+  ${cols
+    .map(
+      (c) => `
+    <text x="${c.x}" y="42" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="24" font-weight="700" fill="${p.textPrimary}">${escapeXml(c.value)}</text>
+    <text x="${c.x}" y="64" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1.1" fill="${p.textMuted}">${c.label}</text>`
+    )
+    .join('')}
+</svg>`;
+}
+
+export function renderProjectCardSvg(params: {
+  name: string;
+  description: string;
+  stars: number;
+  language: string;
+  palette?: ThemeCardPalette;
+}): string {
+  const p = params.palette || DEFAULT_PIXEL_PALETTE;
+  const safeName = escapeXml(truncateText(params.name || 'repository', 26));
+  const descLines = wrapTextLines(
+    params.description || 'Public GitHub repository.',
+    40,
+    2
+  );
+  const langName = params.language || 'Code';
+  const langSpec = getTechStickerSpec(langName);
+  const sprite = renderSymmetricPixelSprite(params.name || 'repo', 18, 28, 64);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="408" height="124" viewBox="0 0 408 124" role="img" aria-label="Project ${safeName}">
+  <rect x="0.5" y="0.5" width="407" height="123" rx="12" fill="${p.cardBg}" stroke="${p.cardBorder}"/>
+  ${sprite}
+  <text x="98" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="${p.textPrimary}">${safeName}</text>
+  ${descLines
+    .map(
+      (line, idx) =>
+        `<text x="98" y="${54 + idx * 17}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="${p.textSecondary}">${escapeXml(line)}</text>`
+    )
+    .join('')}
+  <text x="98" y="106" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600" fill="${p.accent}">★ ${params.stars.toLocaleString()}</text>
+  <rect x="304" y="96" width="10" height="10" rx="2" fill="#${langSpec.hex}"/>
+  <text x="320" y="105" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="${p.textMuted}">${escapeXml(truncateText(langName, 12))}</text>
+</svg>`;
+}
+
+export function renderActivityCardSvg(params: {
+  username: string;
+  events: number;
+  repos: number;
+  stars: number;
+  primaryLanguage: string;
+  seedDates: string;
+  palette?: ThemeCardPalette;
+}): string {
+  const p = params.palette || DEFAULT_PIXEL_PALETTE;
+  const greens = p.heatmapLevels;
+  const baseHash = hashString(`${params.username}:${params.seedDates}:${params.events}`);
+
+  const cells: string[] = [];
+  for (let col = 0; col < 17; col++) {
+    for (let row = 0; row < 5; row++) {
+      const idx = col * 5 + row;
+      const mix = hashString(`${baseHash}:${idx}`) % 10;
+      const level =
+        params.events === 0 && params.repos === 0
+          ? 0
+          : mix <= 3
+          ? 0
+          : mix <= 5
+          ? 1
+          : mix <= 7
+          ? 2
+          : mix === 8
+          ? 3
+          : 4;
+      const cx = 28 + col * 20;
+      const cy = 46 + row * 17;
+      cells.push(`<rect x="${cx}" y="${cy}" width="14" height="14" rx="3" fill="${greens[level]}"/>`);
+    }
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="154" viewBox="0 0 840 154" role="img" aria-label="GitHub activity summary for ${escapeXml(params.username)}">
+  <rect x="0.5" y="0.5" width="839" height="153" rx="12" fill="${p.cardBg}" stroke="${p.cardBorder}"/>
+  <text x="28" y="32" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="${p.accent}">&gt; ACTIVITY</text>
+  ${cells.join('')}
+  <text x="516" y="48" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" letter-spacing="1" fill="${p.textMuted}">RECENT EVENTS</text>
+  <text x="516" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="${p.textPrimary}">${params.events.toLocaleString()}</text>
+  <text x="516" y="92" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" letter-spacing="1" fill="${p.textMuted}">ORIGINAL REPOS</text>
+  <text x="516" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="${p.textPrimary}">${params.repos.toLocaleString()}</text>
+  <text x="688" y="48" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" letter-spacing="1" fill="${p.textMuted}">TOTAL STARS</text>
+  <text x="688" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="${p.textPrimary}">${params.stars.toLocaleString()}</text>
+  <text x="688" y="92" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" letter-spacing="1" fill="${p.textMuted}">TOP LANGUAGE</text>
+  <text x="688" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="${p.textPrimary}">${escapeXml(truncateText(params.primaryLanguage || 'Mixed', 12))}</text>
+</svg>`;
+}

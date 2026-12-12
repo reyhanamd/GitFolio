@@ -1,0 +1,9 @@
+node_modules
+.next
+.env
+.env.local
+.data
+.playwright-cli
+out
+build
+next-env.d.ts

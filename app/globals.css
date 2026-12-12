@@ -1,0 +1,250 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --font-display: var(--font-bricolage), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+/* GitHub-flavored Markdown Preview Styles */
+.github-markdown {
+  color: #1f2328;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  word-wrap: break-word;
+}
+
+.github-markdown h1,
+.github-markdown h2,
+.github-markdown h3,
+.github-markdown h4 {
+  margin-top: 1.25em;
+  margin-bottom: 0.6em;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #0f172a;
+}
+
+.github-markdown h1 {
+  font-size: 1.65em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid #d1d9e0;
+  margin-top: 0;
+}
+
+.github-markdown h2 {
+  font-size: 1.25em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid #d1d9e0;
+}
+
+.github-markdown h3 {
+  font-size: 1.05em;
+}
+
+.github-markdown p {
+  margin-top: 0;
+  margin-bottom: 0.9em;
+}
+
+.github-markdown ul,
+.github-markdown ol {
+  margin-top: 0;
+  margin-bottom: 0.9em;
+  padding-left: 1.6em;
+}
+
+.github-markdown ul {
+  list-style-type: disc;
+}
+
+.github-markdown ol {
+  list-style-type: decimal;
+}
+
+.github-markdown li + li {
+  margin-top: 0.25em;
+}
+
+.github-markdown a {
+  color: #0969da;
+  text-decoration: none;
+}
+
+.github-markdown a:hover {
+  text-decoration: underline;
+}
+
+.github-markdown code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  padding: 0.18em 0.4em;
+  background-color: rgba(175, 184, 193, 0.22);
+  border-radius: 5px;
+}
+
+.github-markdown pre {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  line-height: 1.5;
+  padding: 12px 14px;
+  margin-top: 0;
+  margin-bottom: 1em;
+  overflow-x: auto;
+  background-color: #f6f8fa;
+  border: 1px solid #d1d9e0;
+  border-radius: 6px;
+}
+
+.github-markdown pre code {
+  padding: 0;
+  background: transparent;
+  font-size: 100%;
+}
+
+.github-markdown blockquote {
+  margin: 0 0 1em 0;
+  padding: 0 1em;
+  color: #59636e;
+  border-left: 0.25em solid #d1d9e0;
+}
+
+.github-markdown table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-bottom: 1em;
+  display: block;
+  overflow-x: auto;
+}
+
+.github-markdown table th,
+.github-markdown table td {
+  padding: 6px 12px;
+  border: 1px solid #d1d9e0;
+  text-align: left;
+}
+
+.github-markdown table th {
+  font-weight: 600;
+  background-color: #f6f8fa;
+}
+
+.github-markdown hr {
+  height: 0.2em;
+  padding: 0;
+  margin: 1.5em 0;
+  background-color: #d1d9e0;
+  border: 0;
+}
+
+.github-markdown img {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: 100%;
+  height: auto;
+  margin: 2px 5px 4px 0;
+  border-radius: 4px;
+}
+
+.github-markdown img[src*="pixel-card"] {
+  margin: 0;
+  border-radius: 10px;
+}
+
+.github-markdown p:has(> a > img[src*="type=project"]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.github-markdown p:has(> a > img[src*="type=project"]) > a {
+  display: block;
+}
+
+.github-markdown p:has(> a > img[src*="type=project"]) > a > img {
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+
+/* GitHub Dark Mode Preview for Pixel Studio */
+.github-markdown.github-markdown-dark {
+  background-color: #0d1117;
+  color: #e6edf3;
+}
+
+.github-markdown.github-markdown-dark h1,
+.github-markdown.github-markdown-dark h2,
+.github-markdown.github-markdown-dark h4 {
+  color: #f0f6fc;
+  border-bottom-color: #21262d;
+}
+
+.github-markdown.github-markdown-dark h3 {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  letter-spacing: 0.08em;
+  color: #3fb950;
+  margin-top: 1.4em;
+  margin-bottom: 0.7em;
+}
+
+.github-markdown.github-markdown-dark a {
+  color: #4493f8;
+}
+
+.github-markdown.github-markdown-dark p {
+  color: #e6edf3;
+}
+
+.github-markdown.github-markdown-dark blockquote {
+  color: #8b949e;
+  border-left-color: #30363d;
+}
+
+.github-markdown.github-markdown-dark code {
+  background-color: rgba(110, 118, 129, 0.25);
+  color: #e6edf3;
+}
+
+.github-markdown.github-markdown-dark pre {
+  background-color: #161b22;
+  border-color: #30363d;
+  color: #e6edf3;
+}
+
+.github-markdown.github-markdown-dark table {
+  border-collapse: separate;
+  border-spacing: 8px;
+  margin-left: -8px;
+  margin-right: -8px;
+  width: calc(100% + 16px);
+}
+
+.github-markdown.github-markdown-dark table th,
+.github-markdown.github-markdown-dark table td {
+  background-color: #11161f;
+  border: 1px solid #252c38;
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: #e6edf3;
+}
+
+.github-markdown.github-markdown-dark table th {
+  color: #f0f6fc;
+}
+
+.github-markdown.github-markdown-dark hr {
+  background-color: #21262d;
+}
+
+
