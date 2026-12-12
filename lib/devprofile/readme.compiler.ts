@@ -5,7 +5,7 @@ import {
   VisualShowcaseTemplateId,
   isVisualShowcaseTemplate,
 } from './schemas';
-import { getVisualAssetDir } from './pixel-studio.assets';
+import { buildVisualAboutRowHtml, getVisualAssetDir } from './pixel-studio.assets';
 import { THEME_PASTE_CONFIGS } from './visual-themes.svg';
 
 function escapeMdTableCell(text: string): string {
@@ -202,13 +202,19 @@ function renderStatisticsSection(profile: DeveloperProfile, customization: Readm
 
   const heading = getSectionHeading('stats', customization);
   const lines = [heading, ''];
+  const act = profile.activity_summary;
 
   if (customization.showStats) {
     if (customization.showStatStickers && customization.decorationStyle !== 'minimal') {
       const statChips = [
+        typeof act.total_contributions_last_year === 'number'
+          ? `\`Contributions (1Y): ${act.total_contributions_last_year.toLocaleString()}\``
+          : `\`Public Events: ${act.recent_public_events_count}\``,
         `\`Repos: ${profile.statistics.original_repos_count}\``,
         `\`Stars: ${profile.statistics.total_stars}\``,
-        `\`Followers: ${profile.profile.followers}\``,
+        typeof act.best_streak_days === 'number'
+          ? `\`Best Streak: ${act.best_streak_days}d\``
+          : `\`Followers: ${profile.profile.followers}\``,
       ];
       if (profile.statistics.primary_language) {
         statChips.push(`\`Top: ${profile.statistics.primary_language}\``);
@@ -219,17 +225,43 @@ function renderStatisticsSection(profile: DeveloperProfile, customization: Readm
 
     lines.push('| Metric | Verified Public Value |');
     lines.push('| --- | ---: |');
+    if (typeof act.total_contributions_last_year === 'number') {
+      lines.push(
+        `| Contributions (Last 12 Months) | ${act.total_contributions_last_year.toLocaleString()} |`
+      );
+    }
+    if (typeof act.current_streak_days === 'number') {
+      lines.push(`| Current Contribution Streak | ${act.current_streak_days} days |`);
+    }
+    if (typeof act.best_streak_days === 'number') {
+      lines.push(`| Best Contribution Streak | ${act.best_streak_days} days |`);
+    }
     lines.push(`| Accessible Public Repositories | ${profile.statistics.total_accessible_repos} |`);
     lines.push(`| Original Repositories | ${profile.statistics.original_repos_count} |`);
     lines.push(`| Total Stars Received | ${profile.statistics.total_stars} |`);
     lines.push(`| Followers | ${profile.profile.followers} |`);
+    if (typeof act.pull_requests_count === 'number' && act.pull_requests_count > 0) {
+      lines.push(`| Recent Public Pull Requests | ${act.pull_requests_count} |`);
+    }
     lines.push('');
+
+    if (act.recent_commits && act.recent_commits.length > 0) {
+      lines.push('**Latest Public Commits**');
+      lines.push('');
+      for (const commit of act.recent_commits.slice(0, 5)) {
+        const repoShort = commit.repo.includes('/')
+          ? commit.repo.split('/').slice(1).join('/')
+          : commit.repo;
+        lines.push(`- \`${repoShort}\`: ${commit.message}`);
+      }
+      lines.push('');
+    }
   }
 
   if (customization.showLanguages && profile.languages.length > 0) {
     lines.push('**Language Byte Breakdown**');
     lines.push('');
-    for (const lang of profile.languages.slice(0, 6)) {
+    for (const lang of profile.languages.slice(0, 8)) {
       const filledBlocks = Math.max(1, Math.round(lang.percentage / 10));
       const bar =
         customization.templateId === 'genz-creative' || customization.decorationStyle === 'genz'
@@ -295,16 +327,32 @@ function centerText(text: string, width: number): string {
   return `${' '.repeat(left)}${clipped}${' '.repeat(right)}`;
 }
 
-function buildPureCodeActivityGrid(
-  username: string,
-  events: number,
-  repos: number,
-  stars: number
-): string {
+function buildPureCodeActivityGrid(profile: DeveloperProfile): string {
+  const weeks = profile.activity_summary.contribution_weeks;
+  if (weeks && weeks.length > 0) {
+    const sliceWeeks = weeks.slice(-17);
+    const rows: string[] = [];
+    for (let day = 0; day < 7; day++) {
+      let line = '';
+      for (const week of sliceWeeks) {
+        const lvl = week[day] ?? 0;
+        if (lvl >= 3) line += '🟨';
+        else if (lvl >= 1) line += '🟩';
+        else line += '⬛';
+      }
+      rows.push(line);
+    }
+    return rows.join('<br />\n      ');
+  }
+
+  const username = profile.profile.login;
+  const events = profile.activity_summary.recent_public_events_count;
+  const repos = profile.statistics.original_repos_count;
+  const stars = profile.statistics.total_stars;
   const seed = hashSeed(`${username}:${events}:${repos}:${stars}`);
   const rows: string[] = [];
   const activeThreshold = events > 10 ? 2 : events > 0 ? 4 : 7;
-  for (let r = 0; r < 5; r++) {
+  for (let r = 0; r < 7; r++) {
     let line = '';
     for (let c = 0; c < 14; c++) {
       const v = hashSeed(`${seed}:${r}:${c}`) % 10;
@@ -326,9 +374,18 @@ function renderPureCodeHeroBlock(params: {
   const user = profile.profile;
   const displayName = user.name || user.login;
   const topLangs = profile.languages.slice(0, 4).map((l) => l.name);
+  const act = profile.activity_summary;
+  const yearlyContributions = act.total_contributions_last_year;
+  const contribMetricLabel =
+    typeof yearlyContributions === 'number'
+      ? `${yearlyContributions} contribs`
+      : `${act.recent_public_events_count} events`;
   const commitLines =
-    profile.activity_summary.recent_commits && profile.activity_summary.recent_commits.length > 0
-      ? profile.activity_summary.recent_commits.slice(0, 3).map((c) => c.message)
+    act.recent_commits && act.recent_commits.length > 0
+      ? act.recent_commits.slice(0, 3).map((c) => {
+          const shortRepo = c.repo.includes('/') ? c.repo.split('/').slice(1).join('/') : c.repo;
+          return `${shortRepo}: ${c.message}`;
+        })
       : profile.featured_projects
           .slice(0, 3)
           .map((p) => `${p.name}: ${p.primary_language || p.category}`);
@@ -368,7 +425,9 @@ function renderPureCodeHeroBlock(params: {
     const nameLine = fitText(displayName.toUpperCase(), 32);
     const stackLine = fitText(topLangs.join(' / ') || 'Software Engineering', 32);
     const kpiLine = fitText(
-      `REPOS:${profile.statistics.original_repos_count}  STARS:${profile.statistics.total_stars}  EVENTS:${profile.activity_summary.recent_public_events_count}`,
+      typeof yearlyContributions === 'number'
+        ? `CONTRIBS:${yearlyContributions}  REPOS:${profile.statistics.original_repos_count}  STARS:${profile.statistics.total_stars}`
+        : `REPOS:${profile.statistics.original_repos_count}  STARS:${profile.statistics.total_stars}  EVENTS:${act.recent_public_events_count}`,
       32
     );
     return [
@@ -380,7 +439,7 @@ function renderPureCodeHeroBlock(params: {
       `|  ${stackLine}        |      :#@@@@@@@@#:       |`,
       `|  ${fitText(user.location || `@${user.login}`, 32)}        |      :@::@@@@::@:       |`,
       `|  ${kpiLine}        |       .::####::.        |`,
-      `|  ${fitText(`FOLLOWERS: ${user.followers}`, 32)}        |      *##########*       |`,
+      `|  ${fitText(`FOLLOWERS: ${user.followers} · STREAK: ${act.best_streak_days ?? 0}d`, 32)}        |      *##########*       |`,
       '+------------------------------------------+-------------------------+',
       '```',
     ].join('\n');
@@ -388,13 +447,27 @@ function renderPureCodeHeroBlock(params: {
 
   if (theme === 'contribution-city') {
     const blocks = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
-    const seed = hashSeed(`${user.login}:${profile.statistics.original_repos_count}:${profile.statistics.total_stars}`);
+    const weeks = act.contribution_weeks;
     let skylineTop = '';
     let skylineMid = '';
-    for (let i = 0; i < 42; i++) {
-      const h = hashSeed(`${seed}:${i}`) % 8;
-      skylineTop += h >= 4 ? blocks[h] : ' ';
-      skylineMid += blocks[Math.min(7, h + 1)];
+    if (weeks && weeks.length > 0) {
+      const cols = Array.from({ length: 42 }, (_, idx) => {
+        const wk = weeks[idx % weeks.length] || [];
+        return wk.reduce((sum, lvl) => sum + lvl, 0);
+      });
+      const maxCol = Math.max(1, ...cols);
+      for (const total of cols) {
+        const h = Math.min(7, Math.max(0, Math.round((total / maxCol) * 7)));
+        skylineTop += h >= 4 ? blocks[h] : ' ';
+        skylineMid += blocks[Math.min(7, h + 1)];
+      }
+    } else {
+      const seed = hashSeed(`${user.login}:${profile.statistics.original_repos_count}:${profile.statistics.total_stars}`);
+      for (let i = 0; i < 42; i++) {
+        const h = hashSeed(`${seed}:${i}`) % 8;
+        skylineTop += h >= 4 ? blocks[h] : ' ';
+        skylineMid += blocks[Math.min(7, h + 1)];
+      }
     }
     return [
       '```text',
@@ -403,7 +476,7 @@ function renderPureCodeHeroBlock(params: {
       `| ${fitText('The city I built this year', 66)} |`,
       `|   ${skylineTop}                       |`,
       `|   ${skylineMid}                       |`,
-      `| ${fitText(`${profile.activity_summary.recent_public_events_count} recent events · ${profile.statistics.original_repos_count} repos · ★ ${profile.statistics.total_stars}`, 66)} |`,
+      `| ${fitText(`${contribMetricLabel} · ${profile.statistics.original_repos_count} repos · ★ ${profile.statistics.total_stars} · best ${act.best_streak_days ?? 0}d streak`, 66)} |`,
       '+--------------------------------------------------------------------+',
       '```',
     ].join('\n');
@@ -428,9 +501,15 @@ function renderPureCodeHeroBlock(params: {
   }
 
   if (theme === 'commit-matrix') {
+    const weeks = act.contribution_weeks;
+    const sliceWeeks = weeks && weeks.length > 0 ? weeks.slice(-12) : null;
     const seed = hashSeed(user.login);
     const row = (r: number) =>
       Array.from({ length: 12 }, (_, c) => {
+        if (sliceWeeks && sliceWeeks[c]) {
+          const lvl = sliceWeeks[c][r] ?? 0;
+          return lvl >= 3 ? '🟨' : lvl >= 1 ? '🟩' : '⬛';
+        }
         const v = hashSeed(`${seed}:${r}:${c}`) % 9;
         return v >= 7 ? '🟨' : v >= 3 ? '🟩' : '⬛';
       }).join('');
@@ -438,9 +517,9 @@ function renderPureCodeHeroBlock(params: {
       '```text',
       '+--------------------------------------------------------------------+',
       `| ${fitText(`COMMIT MATRIX :: ${displayName} (@${user.login})`, 66)} |`,
-      `|   ${row(0)}   ${fitText(`> ${commitLines[0] || 'shipping code'}`, 35)} |`,
-      `|   ${row(1)}   ${fitText(`> ${commitLines[1] || 'verified builds'}`, 35)} |`,
-      `|   ${row(2)}   ${fitText(`${profile.statistics.original_repos_count} repos · ★ ${profile.statistics.total_stars} · ${profile.activity_summary.recent_public_events_count} events`, 35)} |`,
+      `|   ${row(1)}   ${fitText(`> ${commitLines[0] || 'shipping code'}`, 35)} |`,
+      `|   ${row(3)}   ${fitText(`> ${commitLines[1] || 'verified builds'}`, 35)} |`,
+      `|   ${row(5)}   ${fitText(`${contribMetricLabel} · ${profile.statistics.original_repos_count} repos · ★ ${profile.statistics.total_stars}`, 35)} |`,
       '+--------------------------------------------------------------------+',
       '```',
     ].join('\n');
@@ -454,7 +533,7 @@ function renderPureCodeHeroBlock(params: {
       `  ${fitText(prompt, 66)}`,
       '----------------------------------------------------------------------',
       `  ${fitText(displayName.toUpperCase(), 66)}`,
-      `  ${fitText(`REPOS: ${profile.statistics.original_repos_count} | STARS: ${profile.statistics.total_stars} | EVENTS: ${profile.activity_summary.recent_public_events_count} | FOLLOWERS: ${user.followers}`, 66)}`,
+      `  ${fitText(`${contribMetricLabel.toUpperCase()} | REPOS: ${profile.statistics.original_repos_count} | STARS: ${profile.statistics.total_stars} | FOLLOWERS: ${user.followers}`, 66)}`,
       `  ${fitText(`> ${commitLines[0] || 'init: public workspace ready'}`, 66)}`,
       `  ${fitText(`> ${commitLines[1] || 'feat: shipping verified builds'}`, 66)}`,
       '  $ status: ONLINE _',
@@ -470,8 +549,8 @@ function renderPureCodeHeroBlock(params: {
       '```text',
       '+--------------------------------------+-----------------------------+',
       `| ${fitText(`BENTO :: ${displayName}`, 36)} | ${fitText(`PRIMARY: ${langSummary}`, 27)} |`,
-      `| ${fitText(`@${user.login}`, 36)} | ${fitText(`STARS: ★ ${profile.statistics.total_stars}`, 27)} |`,
-      `| ${fitText(user.location || 'GitHub Open Source', 36)} | ${fitText(`REPOS: ${profile.statistics.original_repos_count} · FOLLOWERS: ${user.followers}`, 27)} |`,
+      `| ${fitText(`@${user.login} · ${contribMetricLabel}`, 36)} | ${fitText(`STARS: ★ ${profile.statistics.total_stars}`, 27)} |`,
+      `| ${fitText(user.location || 'GitHub Open Source', 36)} | ${fitText(`REPOS: ${profile.statistics.original_repos_count} · STREAK: ${act.best_streak_days ?? 0}d`, 27)} |`,
       '+--------------------------------------+-----------------------------+',
       '```',
     ].join('\n');
@@ -486,7 +565,7 @@ function renderPureCodeHeroBlock(params: {
     `║ ${fitText(`@${user.login}  ·  ${displayName}`, 66)} ║`,
     `║ ${bioLine} ║`,
     `║ ${langPills} ║`,
-    `║ ${fitText(`★ ${profile.statistics.total_stars} Stars  |  ${profile.statistics.original_repos_count} Repositories  |  ${user.followers} Followers`, 66)} ║`,
+    `║ ${fitText(`${contribMetricLabel}  |  ★ ${profile.statistics.total_stars} Stars  |  ${profile.statistics.original_repos_count} Repos  |  ${user.followers} Followers`, 66)} ║`,
     '╚════════════════════════════════════════════════════════════════════╝',
     '```',
   ].join('\n');
@@ -512,8 +591,14 @@ function getVisualThemeCaption(
         : `Full developer profile snapshot — verified public repositories across ${langLabel}.`;
     case 'wow-ascii':
       return `3D geometric wordmark & live monospace telemetry across ${langLabel}.`;
-    case 'contribution-city':
-      return `An isometric skyline shaped by ${profile.statistics.original_repos_count} public repositories and ${profile.activity_summary.recent_public_events_count} recent events.`;
+    case 'contribution-city': {
+      const yearly = profile.activity_summary.total_contributions_last_year;
+      return `An isometric skyline shaped by ${
+        typeof yearly === 'number'
+          ? `${yearly.toLocaleString()} contributions in the last year and `
+          : ''
+      }${profile.statistics.original_repos_count} public repositories.`;
+    }
     case 'repo-galaxy':
       return `Top public repositories charted as a constellation across ${langLabel}.`;
     case 'commit-matrix':
@@ -553,32 +638,50 @@ function compileVisualShowcaseBundleReadme(params: {
       ? `![Pixel Studio developer room for ${displayName}](./${assetDir}/room.svg)`
       : `![${cfg.tagline} hero for ${displayName}](./${assetDir}/hero.svg)`;
 
+  const aboutRow = buildVisualAboutRowHtml({
+    assetDir,
+    displayName,
+    login: user.login,
+    htmlUrl: user.html_url,
+    avatarUrl: user.avatar_url,
+  });
+
   const blocks: string[] = [
     heroImage,
     caption,
     linksLine,
-    `![About ${displayName}](./${assetDir}/about.svg)`,
+    aboutRow,
   ];
 
   if (customization.showStats) {
     blocks.push(`![GitHub statistics for ${user.login}](./${assetDir}/stats.svg)`);
   }
 
+  if (customization.showTechStickers || customization.showLanguages) {
+    blocks.push(`![Tech stack and languages for ${user.login}](./${assetDir}/stack.svg)`);
+  }
+
   const projects = aiOutput.featured_project_descriptions.slice(0, customization.maxFeaturedProjects);
   if (projects.length > 0) {
     const cards = projects.map(
-      (p, idx) => `[![${p.name}](./${assetDir}/project-${idx + 1}.svg)](${p.html_url})`
+      (p, idx) =>
+        `<a href="${escapeHtml(p.html_url)}"><img src="./${assetDir}/project-${idx + 1}.svg" width="48.5%" alt="${escapeHtml(p.name)}" /></a>`
     );
-    const rows: string[] = ['### > PROJECTS', ''];
+    const rows: string[] = ['## > PROJECTS', ''];
     for (let i = 0; i < cards.length; i += 2) {
-      rows.push(cards.slice(i, i + 2).join(' '));
-      if (i + 2 < cards.length) rows.push('');
+      rows.push(`<p>\n  ${cards.slice(i, i + 2).join('\n  ')}\n</p>`);
     }
-    blocks.push(rows.join('\n'));
+    blocks.push(rows.join('\n\n'));
   }
 
   if (customization.showStats) {
     blocks.push(`![GitHub activity for ${user.login}](./${assetDir}/activity.svg)`);
+  }
+
+  if (customization.showCurrentFocus && aiOutput.current_focus_notes.length > 0) {
+    blocks.push(
+      ['## > FOCUS', '', ...aiOutput.current_focus_notes.slice(0, 4).map((n) => `- ${n}`)].join('\n')
+    );
   }
 
   if (customization.showOrganizations && profile.organizations.length > 0) {
@@ -606,6 +709,7 @@ function compileVisualShowcasePureCodeReadme(params: {
   const user = profile.profile;
   const displayName = user.name || user.login;
   const cfg = THEME_PASTE_CONFIGS[theme];
+  const act = profile.activity_summary;
 
   const topLangsList = profile.languages.slice(0, 4).map((l) => l.name);
   const heroBlock = renderPureCodeHeroBlock({ theme, profile, aiOutput });
@@ -617,15 +721,35 @@ function compileVisualShowcasePureCodeReadme(params: {
       : [{ label: 'GitHub', url: user.html_url }];
   const linksLine = linksList.map((l) => `[${l.label}](${l.url})`).join(' · ');
 
-  const aboutBio = escapeHtml(
-    aiOutput.about_section || user.bio || aiOutput.developer_introduction
-  );
+  const cleanUserBio = user.bio
+    ? user.bio.trim().replace(/\s*\r?\n+\s*/g, ' · ').replace(/\s+/g, ' ').trim()
+    : '';
+  const cleanAiAbout = aiOutput.about_section
+    ? aiOutput.about_section.trim().replace(/\s*\r?\n+\s*/g, ' ').replace(/\s+/g, ' ').trim()
+    : '';
+  const cleanIntro = aiOutput.developer_introduction
+    ? aiOutput.developer_introduction.trim().replace(/\s*\r?\n+\s*/g, ' ').replace(/\s+/g, ' ').trim()
+    : '';
+  const aboutBio = escapeHtml(cleanUserBio || cleanAiAbout || cleanIntro);
+  const showSupplementalAbout =
+    Boolean(cleanUserBio) &&
+    Boolean(cleanAiAbout) &&
+    cleanAiAbout.toLowerCase() !== cleanUserBio.toLowerCase() &&
+    !cleanUserBio.toLowerCase().includes(cleanAiAbout.toLowerCase());
+  const supplementalAboutHtml = showSupplementalAbout
+    ? `\n      <br /><br />\n      <sub>${escapeHtml(cleanAiAbout)}</sub>`
+    : '';
+
   const metaTags: string[] = [];
   if (user.location) metaTags.push(`<code>${escapeHtml(user.location)}</code>`);
   metaTags.push(`<code>@${escapeHtml(user.login)}</code>`);
   metaTags.push(`<code>${user.followers.toLocaleString()} followers</code>`);
   metaTags.push(`<code>${profile.statistics.original_repos_count.toLocaleString()} repositories</code>`);
   metaTags.push(`<code>★ ${profile.statistics.total_stars.toLocaleString()} stars</code>`);
+
+  const safeAvatarUrl = /^https:\/\/avatars\.githubusercontent\.com\//i.test(user.avatar_url)
+    ? user.avatar_url
+    : `https://avatars.githubusercontent.com/${encodeURIComponent(user.login)}?s=120`;
 
   const aboutTable = [
     '### > ABOUT',
@@ -634,13 +758,12 @@ function compileVisualShowcasePureCodeReadme(params: {
     '  <tr>',
     '    <td valign="top">',
     `      <strong>${escapeHtml(displayName)}</strong><br /><br />`,
-    `      <sub>${aboutBio}</sub><br /><br />`,
+    `      <sub>${aboutBio}</sub>${supplementalAboutHtml}<br /><br />`,
     `      ${metaTags.join(' · ')}`,
     '    </td>',
     '    <td width="132" align="center" valign="middle">',
-    `      <code>@${escapeHtml(user.login)}</code><br /><br />`,
-    `      <strong>★ ${profile.statistics.total_stars.toLocaleString()}</strong><br /><sub>STARS</sub><br /><br />`,
-    `      <strong>${profile.statistics.original_repos_count.toLocaleString()}</strong><br /><sub>REPOS</sub>`,
+    `      <img src="${escapeHtml(safeAvatarUrl)}" width="96" height="96" alt="${escapeHtml(displayName)}" /><br />`,
+    `      <sub><code>@${escapeHtml(user.login)}</code></sub>`,
     '    </td>',
     '  </tr>',
     '</table>',
@@ -649,29 +772,61 @@ function compileVisualShowcasePureCodeReadme(params: {
   const blocks: string[] = [heroBlock, caption, linksLine, aboutTable];
 
   if (customization.showStats) {
+    const firstVal =
+      typeof act.total_contributions_last_year === 'number'
+        ? act.total_contributions_last_year.toLocaleString()
+        : act.recent_public_events_count.toLocaleString();
+    const firstLabel =
+      typeof act.total_contributions_last_year === 'number' ? 'CONTRIBUTIONS (1Y)' : 'PUBLIC EVENTS';
+    const fourthVal =
+      typeof act.best_streak_days === 'number'
+        ? `${act.best_streak_days}D`
+        : user.followers.toLocaleString();
+    const fourthLabel = typeof act.best_streak_days === 'number' ? 'BEST STREAK' : 'FOLLOWERS';
+
     const statsBar = [
       '<table>',
       '  <tr>',
+      `    <td width="25%" align="center"><strong>${firstVal}</strong><br /><sub>${firstLabel}</sub></td>`,
       `    <td width="25%" align="center"><strong>${profile.statistics.original_repos_count.toLocaleString()}</strong><br /><sub>REPOSITORIES</sub></td>`,
-      `    <td width="25%" align="center"><strong>${profile.activity_summary.recent_public_events_count.toLocaleString()}</strong><br /><sub>PUBLIC EVENTS</sub></td>`,
       `    <td width="25%" align="center"><strong>${profile.statistics.total_stars.toLocaleString()}</strong><br /><sub>TOTAL STARS</sub></td>`,
-      `    <td width="25%" align="center"><strong>${user.followers.toLocaleString()}</strong><br /><sub>FOLLOWERS</sub></td>`,
+      `    <td width="25%" align="center"><strong>${fourthVal}</strong><br /><sub>${fourthLabel}</sub></td>`,
       '  </tr>',
       '</table>',
     ].join('\n');
     blocks.push(statsBar);
   }
 
-  if (customization.showTechStickers) {
-    const stackNames = Array.from(
-      new Set([
-        ...aiOutput.technical_skills_section.primary_languages,
-        ...aiOutput.technical_skills_section.frameworks_and_libraries.slice(0, 6),
-        ...aiOutput.technical_skills_section.tools_and_platforms.slice(0, 4),
-      ])
-    ).filter(Boolean);
-    if (stackNames.length > 0) {
-      blocks.push(stackNames.map((name) => `\`${name}\``).join(' '));
+  if (customization.showTechStickers || customization.showLanguages) {
+    const stackLines: string[] = ['### > TECH STACK', ''];
+    if (profile.languages.length > 0) {
+      stackLines.push(
+        `**Languages:** ${profile.languages
+          .slice(0, 6)
+          .map((l) => `\`${l.name} (${l.percentage}%)\``)
+          .join(' · ')}`
+      );
+    }
+    const frameworks = aiOutput.technical_skills_section.frameworks_and_libraries;
+    const tools = aiOutput.technical_skills_section.tools_and_platforms;
+    if (frameworks.length > 0) {
+      stackLines.push(
+        `**Frameworks & Libraries:** ${frameworks
+          .slice(0, 10)
+          .map((f) => `\`${f}\``)
+          .join(' ')}`
+      );
+    }
+    if (tools.length > 0) {
+      stackLines.push(
+        `**Tools & Platforms:** ${tools
+          .slice(0, 10)
+          .map((t) => `\`${t}\``)
+          .join(' ')}`
+      );
+    }
+    if (stackLines.length > 2) {
+      blocks.push(stackLines.join('\n\n'));
     }
   }
 
@@ -707,12 +862,8 @@ function compileVisualShowcasePureCodeReadme(params: {
   }
 
   if (customization.showStats) {
-    const grid = buildPureCodeActivityGrid(
-      user.login,
-      profile.activity_summary.recent_public_events_count,
-      profile.statistics.original_repos_count,
-      profile.statistics.total_stars
-    );
+    const grid = buildPureCodeActivityGrid(profile);
+    const hasCal = typeof act.total_contributions_last_year === 'number';
     const activityTable = [
       '### > ACTIVITY',
       '',
@@ -722,14 +873,36 @@ function compileVisualShowcasePureCodeReadme(params: {
       `      ${grid}`,
       '    </td>',
       '    <td valign="top">',
-      `      <sub>RECENT EVENTS</sub><br /><strong>${profile.activity_summary.recent_public_events_count}</strong><br /><br />`,
-      `      <sub>ORIGINAL REPOS</sub><br /><strong>${profile.statistics.original_repos_count}</strong><br /><br />`,
-      `      <sub>TOP LANGUAGE</sub><br /><strong>${escapeHtml(profile.statistics.primary_language || 'Mixed')}</strong>`,
+      hasCal
+        ? `      <sub>CURRENT STREAK</sub><br /><strong>${act.current_streak_days ?? 0} days</strong><br /><br />`
+        : `      <sub>RECENT EVENTS</sub><br /><strong>${act.recent_public_events_count}</strong><br /><br />`,
+      hasCal
+        ? `      <sub>BEST STREAK</sub><br /><strong>${act.best_streak_days ?? 0} days</strong><br /><br />`
+        : `      <sub>ORIGINAL REPOS</sub><br /><strong>${profile.statistics.original_repos_count}</strong><br /><br />`,
+      hasCal
+        ? `      <sub>THIS YEAR</sub><br /><strong>${act.total_contributions_last_year?.toLocaleString()}</strong>`
+        : `      <sub>TOP LANGUAGE</sub><br /><strong>${escapeHtml(profile.statistics.primary_language || 'Mixed')}</strong>`,
       '    </td>',
       '  </tr>',
       '</table>',
     ].join('\n');
     blocks.push(activityTable);
+
+    if (act.recent_commits && act.recent_commits.length > 0) {
+      const commitBullets = act.recent_commits.slice(0, 3).map((c) => {
+        const shortRepo = c.repo.includes('/') ? c.repo.split('/').slice(1).join('/') : c.repo;
+        return `- \`${shortRepo}\` — ${c.message}`;
+      });
+      blocks.push(['**Latest Public Commits**', '', ...commitBullets].join('\n'));
+    }
+  }
+
+  if (customization.showCurrentFocus && aiOutput.current_focus_notes.length > 0) {
+    blocks.push(
+      ['### > FOCUS', '', ...aiOutput.current_focus_notes.slice(0, 4).map((n) => `- ${n}`)].join(
+        '\n'
+      )
+    );
   }
 
   if (customization.showOrganizations && profile.organizations.length > 0) {

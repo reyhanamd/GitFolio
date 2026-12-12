@@ -10,6 +10,8 @@ import {
   VisualShowcaseTemplateId,
 } from '@/lib/devprofile/schemas';
 
+import { encodeContributionWeeks } from '@/lib/devprofile/pixel-studio.assets';
+
 interface VisualThemeGalleryProps {
   profile: DeveloperProfile;
   selectedTemplateId: ReadmeTemplateId;
@@ -23,9 +25,10 @@ function buildHeroPreviewUrl(
 ): string {
   const user = profile.profile;
   const displayName = user.name || user.login;
+  const act = profile.activity_summary;
   const commitLines =
-    profile.activity_summary.recent_commits && profile.activity_summary.recent_commits.length > 0
-      ? profile.activity_summary.recent_commits.map((c) => c.message).slice(0, 4)
+    act.recent_commits && act.recent_commits.length > 0
+      ? act.recent_commits.map((c) => c.message).slice(0, 4)
       : profile.featured_projects
           .slice(0, 4)
           .map((p) => `${p.name}: ${p.primary_language || p.category}`);
@@ -49,13 +52,25 @@ function buildHeroPreviewUrl(
     sp.set('type', 'hero');
     sp.set('theme', theme);
     sp.set('user', user.login);
+    if (user.avatar_url) sp.set('avatar', user.avatar_url);
     sp.set('name', displayName);
     if (user.bio) sp.set('bio', user.bio);
     if (user.location) sp.set('loc', user.location);
     sp.set('repos', String(profile.statistics.original_repos_count));
     sp.set('stars', String(profile.statistics.total_stars));
-    sp.set('events', String(profile.activity_summary.recent_public_events_count));
+    sp.set('events', String(act.recent_public_events_count));
     sp.set('followers', String(user.followers));
+    if (typeof act.total_contributions_last_year === 'number') {
+      sp.set('contribs', String(act.total_contributions_last_year));
+    }
+    if (typeof act.current_streak_days === 'number') {
+      sp.set('streak', String(act.current_streak_days));
+    }
+    if (typeof act.best_streak_days === 'number') {
+      sp.set('bstreak', String(act.best_streak_days));
+    }
+    const weeksEncoded = encodeContributionWeeks(act.contribution_weeks);
+    if (weeksEncoded) sp.set('weeks', weeksEncoded);
     sp.set(
       'langs',
       profile.languages

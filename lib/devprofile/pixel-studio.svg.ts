@@ -116,6 +116,45 @@ export function renderSymmetricPixelSprite(seedText: string, x: number, y: numbe
   return rects.join('');
 }
 
+export function renderAvatarPixelGridSvg(
+  grid: string[][],
+  x: number,
+  y: number,
+  size = 94,
+  rx = 0
+): string {
+  const rows = grid.length;
+  const cols = grid[0]?.length || 0;
+  if (rows === 0 || cols === 0) return '';
+
+  const scaleX = (size / cols).toFixed(4);
+  const scaleY = (size / rows).toFixed(4);
+  const clipId = rx > 0 ? `avPx_${x}_${y}` : '';
+  const rowRects: string[] = [];
+
+  for (let gy = 0; gy < rows; gy++) {
+    const row = grid[gy] || [];
+    let gx = 0;
+    const lineParts: string[] = [];
+    while (gx < cols) {
+      const hex = row[gx] || '#0b0f17';
+      let span = 1;
+      while (gx + span < cols && row[gx + span] === hex) {
+        span++;
+      }
+      lineParts.push(
+        `<rect x="${gx}" y="${gy}" width="${(span + 0.04).toFixed(2)}" height="1.04" fill="${hex}"/>`
+      );
+      gx += span;
+    }
+    rowRects.push(lineParts.join(''));
+  }
+
+  const groupMarkup = `<g transform="translate(${x} ${y}) scale(${scaleX} ${scaleY})">\n    ${rowRects.join('\n    ')}\n  </g>`;
+  if (!clipId) return groupMarkup;
+  return `<defs><clipPath id="${clipId}"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${rx}"/></clipPath></defs><g clip-path="url(#${clipId})">${groupMarkup}</g>`;
+}
+
 export function renderPixelRoomSvg(params: {
   displayName: string;
   commits: string[];
@@ -346,15 +385,20 @@ export function renderAboutCardSvg(params: {
   repos: number;
   stars: number;
   avatarDataUri: string | null;
+  avatarPixelGrid?: string[][] | null;
   palette?: ThemeCardPalette;
 }): string {
   const p = params.palette || DEFAULT_PIXEL_PALETTE;
   const safeName = escapeXml(truncateText(params.name || 'Developer', 42));
-  const bioLines = wrapTextLines(
-    params.bio || 'Software developer building public repositories on GitHub.',
-    74,
-    2
+  const normalizedBio = (params.bio || 'Software developer building public repositories on GitHub.')
+    .trim()
+    .replace(/\s*\r?\n+\s*/g, ' · ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const hasAvatar = Boolean(
+    params.avatarDataUri || (params.avatarPixelGrid && params.avatarPixelGrid.length > 0)
   );
+  const bioLines = wrapTextLines(normalizedBio, hasAvatar ? 74 : 72, 2);
   const metaParts: string[] = [];
   if (params.location) metaParts.push(params.location);
   metaParts.push(`${params.followers.toLocaleString()} followers`);
@@ -362,8 +406,25 @@ export function renderAboutCardSvg(params: {
   metaParts.push(`★ ${params.stars.toLocaleString()} stars`);
   const safeMeta = escapeXml(metaParts.join(' · '));
 
+  if (!hasAvatar) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="680" height="154" viewBox="0 0 680 154" role="img" aria-label="About ${safeName}">
+  <rect x="0.5" y="0.5" width="679" height="153" rx="12" fill="${p.cardBg}" stroke="${p.cardBorder}"/>
+  <text x="28" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="${p.accent}">&gt; ABOUT</text>
+  <text x="28" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="${p.textPrimary}">${safeName}</text>
+  ${bioLines
+    .map(
+      (line, idx) =>
+        `<text x="28" y="${88 + idx * 18}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="${p.textSecondary}">${escapeXml(line)}</text>`
+    )
+    .join('\n  ')}
+  <text x="28" y="134" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="${p.textMuted}">${safeMeta}</text>
+</svg>`;
+  }
+
   const avatarMarkup = params.avatarDataUri
-    ? `<image href="${params.avatarDataUri}" x="716" y="28" width="94" height="94" preserveAspectRatio="xMidYMid slice"/>`
+    ? `<clipPath id="aboutAvatarClip"><rect x="716" y="28" width="94" height="94" rx="2"/></clipPath>\n  <image href="${params.avatarDataUri}" x="716" y="28" width="94" height="94" clip-path="url(#aboutAvatarClip)" preserveAspectRatio="xMidYMid slice"/>`
+    : params.avatarPixelGrid && params.avatarPixelGrid.length > 0
+    ? renderAvatarPixelGridSvg(params.avatarPixelGrid, 716, 28, 94)
     : renderSymmetricPixelSprite(params.name || 'avatar', 716, 28, 94);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="154" viewBox="0 0 840 154" role="img" aria-label="About ${safeName}">
@@ -375,7 +436,7 @@ export function renderAboutCardSvg(params: {
       (line, idx) =>
         `<text x="28" y="${88 + idx * 18}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="${p.textSecondary}">${escapeXml(line)}</text>`
     )
-    .join('')}
+    .join('\n  ')}
   <text x="28" y="134" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="${p.textMuted}">${safeMeta}</text>
   <rect x="713" y="25" width="100" height="100" rx="4" fill="#0b0f17" stroke="${p.textPrimary}" stroke-width="2"/>
   ${avatarMarkup}
@@ -387,15 +448,25 @@ export function renderStatsBarSvg(params: {
   events: number;
   stars: number;
   followers: number;
+  contributions?: number;
+  bestStreak?: number;
   palette?: ThemeCardPalette;
 }): string {
   const p = params.palette || DEFAULT_PIXEL_PALETTE;
-  const cols = [
-    { value: params.repos.toLocaleString(), label: 'REPOSITORIES', x: 34 },
-    { value: params.events.toLocaleString(), label: 'PUBLIC EVENTS', x: 238 },
-    { value: params.stars.toLocaleString(), label: 'STARS', x: 442 },
-    { value: params.followers.toLocaleString(), label: 'FOLLOWERS', x: 646 },
-  ];
+  const hasRealContrib = typeof params.contributions === 'number';
+  const cols = hasRealContrib
+    ? [
+        { value: (params.contributions ?? 0).toLocaleString(), label: 'CONTRIBUTIONS (1Y)', x: 34 },
+        { value: params.repos.toLocaleString(), label: 'ORIGINAL REPOS', x: 238 },
+        { value: params.stars.toLocaleString(), label: 'TOTAL STARS', x: 442 },
+        { value: `${params.bestStreak ?? 0}D`, label: 'BEST STREAK', x: 646 },
+      ]
+    : [
+        { value: params.repos.toLocaleString(), label: 'REPOSITORIES', x: 34 },
+        { value: params.events.toLocaleString(), label: 'PUBLIC EVENTS', x: 238 },
+        { value: params.stars.toLocaleString(), label: 'STARS', x: 442 },
+        { value: params.followers.toLocaleString(), label: 'FOLLOWERS', x: 646 },
+      ];
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="88" viewBox="0 0 840 88" role="img" aria-label="GitHub profile statistics">
   <rect x="0.5" y="0.5" width="839" height="87" rx="12" fill="${p.cardBg}" stroke="${p.cardBorder}"/>
@@ -424,7 +495,9 @@ export function renderProjectCardSvg(params: {
     2
   );
   const langName = params.language || 'Code';
+  const langDisplay = truncateText(langName, 12);
   const langSpec = getTechStickerSpec(langName);
+  const langBoxX = Math.max(248, Math.round(390 - langDisplay.length * 6.8 - 15));
   const sprite = renderSymmetricPixelSprite(params.name || 'repo', 18, 28, 64);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="408" height="124" viewBox="0 0 408 124" role="img" aria-label="Project ${safeName}">
@@ -437,9 +510,9 @@ export function renderProjectCardSvg(params: {
         `<text x="98" y="${54 + idx * 17}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="${p.textSecondary}">${escapeXml(line)}</text>`
     )
     .join('')}
-  <text x="98" y="106" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600" fill="${p.accent}">★ ${params.stars.toLocaleString()}</text>
-  <rect x="304" y="96" width="10" height="10" rx="2" fill="#${langSpec.hex}"/>
-  <text x="320" y="105" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="${p.textMuted}">${escapeXml(truncateText(langName, 12))}</text>
+  <text x="98" y="106" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="${p.accent}">★ ${params.stars.toLocaleString()}</text>
+  <rect x="${langBoxX}" y="96" width="10" height="10" rx="2" fill="#${langSpec.hex}"/>
+  <text x="390" y="105" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="${p.textMuted}">${escapeXml(langDisplay)}</text>
 </svg>`;
 }
 
@@ -450,46 +523,186 @@ export function renderActivityCardSvg(params: {
   stars: number;
   primaryLanguage: string;
   seedDates: string;
+  totalContributions?: number;
+  currentStreak?: number;
+  bestStreak?: number;
+  pullRequests?: number;
+  contributionWeeks?: number[][];
   palette?: ThemeCardPalette;
 }): string {
   const p = params.palette || DEFAULT_PIXEL_PALETTE;
   const greens = p.heatmapLevels;
-  const baseHash = hashString(`${params.username}:${params.seedDates}:${params.events}`);
+  const weeks =
+    params.contributionWeeks && params.contributionWeeks.length > 0
+      ? params.contributionWeeks.slice(-17)
+      : null;
 
   const cells: string[] = [];
-  for (let col = 0; col < 17; col++) {
-    for (let row = 0; row < 5; row++) {
-      const idx = col * 5 + row;
-      const mix = hashString(`${baseHash}:${idx}`) % 10;
-      const level =
-        params.events === 0 && params.repos === 0
-          ? 0
-          : mix <= 3
-          ? 0
-          : mix <= 5
-          ? 1
-          : mix <= 7
-          ? 2
-          : mix === 8
-          ? 3
-          : 4;
-      const cx = 28 + col * 20;
-      const cy = 46 + row * 17;
-      cells.push(`<rect x="${cx}" y="${cy}" width="14" height="14" rx="3" fill="${greens[level]}"/>`);
+  if (weeks) {
+    const colCount = weeks.length;
+    for (let col = 0; col < colCount; col++) {
+      const week = weeks[col] || [];
+      for (let row = 0; row < 7; row++) {
+        const level = Math.min(4, Math.max(0, week[row] ?? 0));
+        const cx = 28 + col * 19;
+        const cy = 44 + row * 15;
+        cells.push(`<rect x="${cx}" y="${cy}" width="12" height="12" rx="2.5" fill="${greens[level]}"/>`);
+      }
+    }
+  } else {
+    const baseHash = hashString(`${params.username}:${params.seedDates}:${params.events}`);
+    for (let col = 0; col < 17; col++) {
+      for (let row = 0; row < 7; row++) {
+        const idx = col * 7 + row;
+        const mix = hashString(`${baseHash}:${idx}`) % 10;
+        const level =
+          params.events === 0 && params.repos === 0
+            ? 0
+            : mix <= 4
+            ? 0
+            : mix <= 6
+            ? 1
+            : mix <= 8
+            ? 2
+            : 3;
+        const cx = 28 + col * 19;
+        const cy = 44 + row * 15;
+        cells.push(`<rect x="${cx}" y="${cy}" width="12" height="12" rx="2.5" fill="${greens[level]}"/>`);
+      }
     }
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="154" viewBox="0 0 840 154" role="img" aria-label="GitHub activity summary for ${escapeXml(params.username)}">
-  <rect x="0.5" y="0.5" width="839" height="153" rx="12" fill="${p.cardBg}" stroke="${p.cardBorder}"/>
-  <text x="28" y="32" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="${p.accent}">&gt; ACTIVITY</text>
+  const hasCalendar = typeof params.totalContributions === 'number';
+  const col1Label = hasCalendar ? 'CURRENT STREAK' : 'RECENT EVENTS';
+  const col1Val = hasCalendar
+    ? `${params.currentStreak ?? 0} ${(params.currentStreak ?? 0) === 1 ? 'day' : 'days'}`
+    : params.events.toLocaleString();
+  const col2Label = hasCalendar ? 'BEST STREAK' : 'ORIGINAL REPOS';
+  const col2Val = hasCalendar
+    ? `${params.bestStreak ?? 0} ${(params.bestStreak ?? 0) === 1 ? 'day' : 'days'}`
+    : params.repos.toLocaleString();
+  const col3Label = hasCalendar ? 'THIS YEAR' : 'TOTAL STARS';
+  const col3Val = hasCalendar
+    ? `${(params.totalContributions ?? 0).toLocaleString()} contribs`
+    : params.stars.toLocaleString();
+  const col4Label = 'RECENT FEED';
+  const col4Val = `${params.events.toLocaleString()} events · ${params.pullRequests ?? 0} PRs`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="168" viewBox="0 0 840 168" role="img" aria-label="GitHub activity summary for ${escapeXml(params.username)}">
+  <rect x="0.5" y="0.5" width="839" height="167" rx="12" fill="${p.cardBg}" stroke="${p.cardBorder}"/>
+  <text x="28" y="29" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="${p.accent}">&gt; ACTIVITY</text>
+  <text x="348" y="29" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" fill="${p.textMuted}">${hasCalendar ? 'LAST 17 WEEKS · LIVE' : 'RECENT SNAPSHOT'}</text>
   ${cells.join('')}
-  <text x="516" y="48" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" letter-spacing="1" fill="${p.textMuted}">RECENT EVENTS</text>
-  <text x="516" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="${p.textPrimary}">${params.events.toLocaleString()}</text>
-  <text x="516" y="92" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" letter-spacing="1" fill="${p.textMuted}">ORIGINAL REPOS</text>
-  <text x="516" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="${p.textPrimary}">${params.repos.toLocaleString()}</text>
-  <text x="688" y="48" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" letter-spacing="1" fill="${p.textMuted}">TOTAL STARS</text>
-  <text x="688" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="${p.textPrimary}">${params.stars.toLocaleString()}</text>
-  <text x="688" y="92" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" letter-spacing="1" fill="${p.textMuted}">TOP LANGUAGE</text>
-  <text x="688" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="${p.textPrimary}">${escapeXml(truncateText(params.primaryLanguage || 'Mixed', 12))}</text>
+  <line x1="376" y1="24" x2="376" y2="144" stroke="${p.cardBorder}"/>
+  <text x="404" y="48" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" letter-spacing="1" fill="${p.textMuted}">${col1Label}</text>
+  <text x="404" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="${p.textPrimary}">${escapeXml(col1Val)}</text>
+  <text x="404" y="106" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" letter-spacing="1" fill="${p.textMuted}">${col3Label}</text>
+  <text x="404" y="128" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="${p.textPrimary}">${escapeXml(col3Val)}</text>
+  <text x="614" y="48" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" letter-spacing="1" fill="${p.textMuted}">${col2Label}</text>
+  <text x="614" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="${p.textPrimary}">${escapeXml(col2Val)}</text>
+  <text x="614" y="106" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" letter-spacing="1" fill="${p.textMuted}">${col4Label}</text>
+  <text x="614" y="128" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="${p.textPrimary}">${escapeXml(col4Val)}</text>
+</svg>`;
+}
+
+export function renderTechStackCardSvg(params: {
+  username: string;
+  languages: Array<{ name: string; percentage: number }>;
+  stackItems: string[];
+  focusAreas: string[];
+  palette?: ThemeCardPalette;
+}): string {
+  const p = params.palette || DEFAULT_PIXEL_PALETTE;
+  const langs = params.languages.slice(0, 6);
+  const barWidth = 784;
+  const barX = 28;
+  const barY = 46;
+
+  // Stacked proportional bar of language percentages
+  let cursorX = barX;
+  const totalPct = langs.reduce((s, l) => s + Math.max(0.5, l.percentage), 0) || 100;
+  const barSegments = langs
+    .map((l, idx) => {
+      const spec = getTechStickerSpec(l.name);
+      const w =
+        idx === langs.length - 1
+          ? Math.max(4, barX + barWidth - cursorX)
+          : Math.max(6, Math.round((Math.max(0.5, l.percentage) / totalPct) * barWidth));
+      const seg = `<rect x="${cursorX}" y="${barY}" width="${w}" height="8" fill="#${spec.hex}"/>`;
+      cursorX += w;
+      return seg;
+    })
+    .join('');
+
+  // Language legend items
+  const langLegend = langs
+    .map((l, idx) => {
+      const spec = getTechStickerSpec(l.name);
+      const lx = 28 + idx * 130;
+      return `
+        <rect x="${lx}" y="66" width="8" height="8" rx="2" fill="#${spec.hex}"/>
+        <text x="${lx + 13}" y="74" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="${p.textSecondary}">${escapeXml(
+        truncateText(l.name, 10)
+      )} ${l.percentage}%</text>`;
+    })
+    .join('');
+
+  // Flow layout for verified frameworks, tools & stack chips (max 3 rows)
+  const uniqueChips = Array.from(
+    new Set([...langs.map((l) => l.name), ...params.stackItems])
+  )
+    .filter(Boolean)
+    .slice(0, 21);
+
+  const chipEls: string[] = [];
+  let chipX = 28;
+  let chipY = 92;
+  let rowCount = 1;
+  for (const rawName of uniqueChips) {
+    const spec = getTechStickerSpec(rawName);
+    const label = truncateText(spec.name, 16);
+    const chipW = Math.max(62, Math.round(label.length * 7 + 30));
+    if (chipX + chipW > 812) {
+      if (rowCount >= 3) break;
+      chipX = 28;
+      chipY += 30;
+      rowCount += 1;
+    }
+    chipEls.push(`
+      <rect x="${chipX}" y="${chipY}" width="${chipW}" height="24" rx="5" fill="#0b0f17" stroke="${p.cardBorder}"/>
+      <rect x="${chipX + 9}" y="${chipY + 8}" width="8" height="8" rx="2" fill="#${spec.hex}"/>
+      <text x="${chipX + 22}" y="${chipY + 16}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="${p.textPrimary}">${escapeXml(
+      label
+    )}</text>`);
+    chipX += chipW + 8;
+  }
+
+  const chipBottomY = chipY + 24;
+  const focusLine =
+    params.focusAreas.length > 0
+      ? params.focusAreas.slice(0, 3).map((f) => truncateText(f, 28)).join(' · ')
+      : '';
+  const totalHeight = focusLine ? chipBottomY + 42 : chipBottomY + 22;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="${totalHeight}" viewBox="0 0 840 ${totalHeight}" role="img" aria-label="Tech stack and languages for ${escapeXml(
+    params.username
+  )}">
+  <defs>
+    <clipPath id="langBarClip"><rect x="${barX}" y="${barY}" width="${barWidth}" height="8" rx="4"/></clipPath>
+  </defs>
+  <rect x="0.5" y="0.5" width="839" height="${totalHeight - 1}" rx="12" fill="${p.cardBg}" stroke="${p.cardBorder}"/>
+  <text x="28" y="30" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="${p.accent}">&gt; TECH STACK</text>
+  <text x="812" y="30" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="${p.textMuted}">${langs.length} LANGUAGES · ${uniqueChips.length} VERIFIED</text>
+  <rect x="${barX}" y="${barY}" width="${barWidth}" height="8" rx="4" fill="#1a212c"/>
+  <g clip-path="url(#langBarClip)">${barSegments}</g>
+  ${langLegend}
+  ${chipEls.join('')}
+  ${
+    focusLine
+      ? `<text x="28" y="${chipBottomY + 24}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="${p.textMuted}">FOCUS: <tspan fill="${p.textSecondary}">${escapeXml(
+          focusLine
+        )}</tspan></text>`
+      : ''
+  }
 </svg>`;
 }

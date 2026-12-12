@@ -104,12 +104,12 @@ export default function SetupStatusModal({ open, health, onClose }: SetupStatusM
                   Configured
                 </span>
               ) : (
-                <span className="font-medium text-slate-500">Optional</span>
+                <span className="font-medium text-amber-700">Setup Needed for 1-Tap</span>
               )}
             </div>
             <p className="mt-1.5 leading-relaxed text-slate-600">
-              Optional one-click commit to{' '}
-              <code className="font-mono">&lt;username&gt;/&lt;username&gt;/README.md</code> using{' '}
+              Enables direct one-tap publishing (README.md + all generated SVG cards in one atomic commit) to{' '}
+              <code className="font-mono">&lt;username&gt;/&lt;username&gt;</code> using server secrets{' '}
               <code className="font-mono">GITHUB_CLIENT_ID</code> and{' '}
               <code className="font-mono">GITHUB_CLIENT_SECRET</code>.
             </p>

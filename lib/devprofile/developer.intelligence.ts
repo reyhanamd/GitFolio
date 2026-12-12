@@ -1,4 +1,4 @@
-import { GitHubClient, InspectedRepoFiles } from './github.client';
+import { GitHubClient, InspectedRepoFiles, ParsedContributionCalendar } from './github.client';
 import { scoreAndAnalyzeRepository } from './repository.intelligence';
 import {
   AnalysisStageId,
@@ -90,6 +90,8 @@ export function buildDeveloperIntelligence(params: {
   inspectedMap: Map<string, InspectedRepoFiles>;
   organizations: RawGitHubOrg[];
   recentEvents: RawGitHubEvent[];
+  contributionCalendar?: ParsedContributionCalendar | null;
+  fetchedRepoCommits?: Array<{ repo: string; message: string; created_at: string }>;
   reposTruncated: boolean;
   rateLimit: RateLimitSnapshot | null;
 }): DeveloperProfile {
@@ -100,6 +102,8 @@ export function buildDeveloperIntelligence(params: {
     inspectedMap,
     organizations,
     recentEvents,
+    contributionCalendar = null,
+    fetchedRepoCommits = [],
     reposTruncated,
     rateLimit,
   } = params;
@@ -262,14 +266,8 @@ export function buildDeveloperIntelligence(params: {
       html_url: `https://github.com/${o.login}`,
       description: o.description,
     })),
-    activity_summary: {
-      recent_public_events_count: recentEvents.length,
-      recent_events: recentEvents.slice(0, 10).map((e) => ({
-        type: e.type,
-        repo_name: e.repo?.name ?? '',
-        created_at: e.created_at,
-      })),
-      recent_commits: recentEvents
+    activity_summary: (() => {
+      const eventCommits = recentEvents
         .filter((e) => e.type === 'PushEvent' && Array.isArray(e.payload?.commits))
         .flatMap((e) =>
           (e.payload?.commits ?? []).map((c) => {
@@ -277,7 +275,7 @@ export function buildDeveloperIntelligence(params: {
             const cleanMsg = String(c.message ?? '')
               .split('\n')[0]
               .trim()
-              .slice(0, 48);
+              .slice(0, 52);
             return cleanMsg
               ? {
                   repo: repoShort,
@@ -287,12 +285,42 @@ export function buildDeveloperIntelligence(params: {
               : null;
           })
         )
-        .filter((item): item is { repo: string; message: string; created_at: string } => Boolean(item))
-        .slice(0, 8),
-      last_public_activity_at: recentEvents[0]?.created_at ?? null,
-      limitation_note:
-        'Public events reflect recent GitHub public feed events only and do not represent full commit history or private contributions.',
-    },
+        .filter((item): item is { repo: string; message: string; created_at: string } => Boolean(item));
+
+      const mergedCommits: Array<{ repo: string; message: string; created_at: string }> = [];
+      const seenMsg = new Set<string>();
+      for (const c of [...eventCommits, ...fetchedRepoCommits].sort((a, b) =>
+        b.created_at.localeCompare(a.created_at)
+      )) {
+        const key = c.message.toLowerCase();
+        if (seenMsg.has(key)) continue;
+        seenMsg.add(key);
+        mergedCommits.push(c);
+        if (mergedCommits.length >= 8) break;
+      }
+
+      const prCount = recentEvents.filter((e) => e.type === 'PullRequestEvent').length;
+
+      return {
+        recent_public_events_count: recentEvents.length,
+        recent_events: recentEvents.slice(0, 12).map((e) => ({
+          type: e.type,
+          repo_name: e.repo?.name ?? '',
+          created_at: e.created_at,
+        })),
+        recent_commits: mergedCommits,
+        last_public_activity_at:
+          recentEvents[0]?.created_at ?? contributionCalendar?.lastActiveDate ?? null,
+        total_contributions_last_year: contributionCalendar?.totalContributionsLastYear,
+        current_streak_days: contributionCalendar?.currentStreakDays,
+        best_streak_days: contributionCalendar?.bestStreakDays,
+        pull_requests_count: prCount,
+        contribution_weeks: contributionCalendar?.contributionWeeks,
+        limitation_note: contributionCalendar
+          ? 'Contribution calendar reflects the last 12 months of public GitHub contributions; recent events cover the latest public feed.'
+          : 'Public events reflect recent GitHub public feed events only and do not represent full commit history or private contributions.',
+      };
+    })(),
     evidence,
     limitations,
     collected_at: new Date().toISOString(),
@@ -320,17 +348,20 @@ export async function runFullGitHubAnalysis(params: {
   emit('validate_input', 'running', `Verifying GitHub handle "${username}"...`);
   emit('validate_input', 'completed', `Validated handle @${username}`);
 
-  // Stage 2: Fetch profile
-  emit('fetch_profile', 'running', `Requesting public profile for @${username}...`);
-  const [profile, organizations, recentEvents] = await Promise.all([
+  // Stage 2: Fetch profile, orgs, public events, and real contribution calendar
+  emit('fetch_profile', 'running', `Requesting public profile & contribution activity for @${username}...`);
+  const [profile, organizations, recentEvents, contributionCalendar] = await Promise.all([
     client.fetchUserProfile(username, signal),
     client.fetchUserOrganizations(username, signal),
     client.fetchRecentPublicEvents(username, signal),
+    client.fetchContributionCalendar(username, signal),
   ]);
   emit(
     'fetch_profile',
     'completed',
-    `Loaded @${profile.login} (${profile.public_repos} public repos)`
+    `Loaded @${profile.login} (${profile.public_repos} public repos${
+      contributionCalendar ? `, ${contributionCalendar.totalContributionsLastYear} yearly contributions` : ''
+    })`
   );
 
   // Stage 3: Fetch paginated repos
@@ -342,7 +373,7 @@ export async function runFullGitHubAnalysis(params: {
     `Collected ${repos.length} public repositories (${repos.filter((r) => !r.fork).length} original)`
   );
 
-  // Pre-select candidate repos to keep API usage bounded and fast (up to 12 for languages, up to 6 for deep manifest inspection)
+  // Pre-select candidate repos to keep API usage bounded and fast
   const loginLower = profile.login.toLowerCase();
   const nonProfile = repos.filter((r) => r.name.toLowerCase() !== loginLower);
   const pool = nonProfile.length > 0 ? nonProfile : repos;
@@ -367,26 +398,51 @@ export async function runFullGitHubAnalysis(params: {
   const langCandidates = heuristicSort.slice(0, hasServerToken ? 12 : 8);
   const inspectCandidates = heuristicSort.slice(0, hasServerToken ? 6 : 4);
 
-  // Stage 4: Language bytes
+  // Determine up to 3 active non-profile repos to fetch real latest commits if PushEvent omitted payload.commits
+  const recentPushRepos = Array.from(
+    new Set(
+      recentEvents
+        .filter((e) => e.type === 'PushEvent' && e.repo?.name)
+        .map((e) => e.repo.name)
+        .filter((full) => full.split('/').pop()?.toLowerCase() !== loginLower)
+    )
+  );
+  const pushedNonForkSorted = [...pool]
+    .filter((r) => !r.fork)
+    .sort((a, b) => Date.parse(b.pushed_at) - Date.parse(a.pushed_at))
+    .map((r) => r.full_name);
+  const commitCandidateRepos = Array.from(
+    new Set([...recentPushRepos, ...pushedNonForkSorted])
+  ).slice(0, 3);
+
+  // Stage 4: Language bytes & recent real commits
   emit(
     'fetch_languages',
     'running',
     `Analyzing language byte distributions across ${langCandidates.length} repositories...`
   );
   const repoLanguagesMap = new Map<string, Record<string, number>>();
-  const langResults = await Promise.all(
-    langCandidates.map(async (repo) => {
-      try {
-        const bytes = await client.fetchRepoLanguages(repo.full_name, signal);
-        return { fullName: repo.full_name, bytes };
-      } catch {
-        return { fullName: repo.full_name, bytes: repo.language ? { [repo.language]: 1 } : {} };
-      }
-    })
-  );
+  const [langResults, commitBatches] = await Promise.all([
+    Promise.all(
+      langCandidates.map(async (repo) => {
+        try {
+          const bytes = await client.fetchRepoLanguages(repo.full_name, signal);
+          return { fullName: repo.full_name, bytes };
+        } catch {
+          return { fullName: repo.full_name, bytes: repo.language ? { [repo.language]: 1 } : {} };
+        }
+      })
+    ),
+    Promise.all(
+      commitCandidateRepos.map((fullName) =>
+        client.fetchRecentRepoCommits(fullName, signal, 3).catch(() => [])
+      )
+    ),
+  ]);
   for (const item of langResults) {
     repoLanguagesMap.set(item.fullName, item.bytes);
   }
+  const fetchedRepoCommits = commitBatches.flat();
   emit('fetch_languages', 'completed', `Processed language metrics for ${langResults.length} repositories`);
 
   // Stage 5: Inspect README & dependency manifests
@@ -423,6 +479,8 @@ export async function runFullGitHubAnalysis(params: {
     inspectedMap,
     organizations,
     recentEvents,
+    contributionCalendar,
+    fetchedRepoCommits,
     reposTruncated: truncated,
     rateLimit: client.getRateLimitSnapshot(),
   });

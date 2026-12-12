@@ -5,8 +5,13 @@ import {
   renderPixelRoomSvg,
   renderProjectCardSvg,
   renderStatsBarSvg,
+  renderTechStackCardSvg,
 } from '@/lib/devprofile/pixel-studio.svg';
-import { resolveAvatarDataUri, resolveLiveWeather } from '@/lib/devprofile/pixel-studio.assets';
+import { decodeContributionWeeks } from '@/lib/devprofile/pixel-studio.assets';
+import {
+  resolveAvatarPixelGrid,
+  resolveLiveWeather,
+} from '@/lib/devprofile/pixel-studio.server';
 import { isVisualShowcaseTemplate, VisualShowcaseTemplateId } from '@/lib/devprofile/schemas';
 import { renderVisualThemeHeroSvg, THEME_CARD_PALETTES } from '@/lib/devprofile/visual-themes.svg';
 
@@ -15,6 +20,12 @@ export const dynamic = 'force-dynamic';
 function toInt(raw: string | null, fallback = 0): number {
   const n = Number(raw);
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
+}
+
+function toOptInt(raw: string | null): number | undefined {
+  if (raw === null || raw === '') return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : undefined;
 }
 
 function resolveTheme(raw: string | null): VisualShowcaseTemplateId {
@@ -75,8 +86,8 @@ export async function GET(req: NextRequest) {
       })
       .filter((p) => Boolean(p.name));
 
-    const avatarDataUri =
-      theme === 'showcase-gradient' ? await resolveAvatarDataUri(user) : null;
+    const avatarPixelGrid =
+      theme === 'showcase-gradient' ? await resolveAvatarPixelGrid(user) : null;
 
     svg = renderVisualThemeHeroSvg({
       theme,
@@ -88,10 +99,15 @@ export async function GET(req: NextRequest) {
       stars: toInt(sp.get('stars')),
       events: toInt(sp.get('events')),
       followers: toInt(sp.get('followers')),
+      totalContributions: toOptInt(sp.get('contribs')),
+      currentStreak: toOptInt(sp.get('streak')),
+      bestStreak: toOptInt(sp.get('bstreak')),
+      contributionWeeks: decodeContributionWeeks(sp.get('weeks')),
       languages: langs,
       commits,
       projects: projs,
-      avatarDataUri,
+      avatarDataUri: null,
+      avatarPixelGrid,
     });
   } else if (type === 'about') {
     const user = sp.get('user') || '';
@@ -101,7 +117,6 @@ export async function GET(req: NextRequest) {
     const followers = toInt(sp.get('followers'));
     const repos = toInt(sp.get('repos'));
     const stars = toInt(sp.get('stars'));
-    const avatarDataUri = await resolveAvatarDataUri(user);
     svg = renderAboutCardSvg({
       name,
       bio,
@@ -109,7 +124,8 @@ export async function GET(req: NextRequest) {
       followers,
       repos,
       stars,
-      avatarDataUri,
+      avatarDataUri: null,
+      avatarPixelGrid: null,
       palette,
     });
   } else if (type === 'stats') {
@@ -118,6 +134,31 @@ export async function GET(req: NextRequest) {
       events: toInt(sp.get('events')),
       stars: toInt(sp.get('stars')),
       followers: toInt(sp.get('followers')),
+      contributions: toOptInt(sp.get('contribs')),
+      bestStreak: toOptInt(sp.get('bstreak')),
+      palette,
+    });
+  } else if (type === 'stack') {
+    const langs = (sp.get('langs') || '')
+      .split(',')
+      .map((s) => {
+        const [lName, pct] = s.split(':');
+        return { name: (lName || '').trim(), percentage: Number(pct) || 0 };
+      })
+      .filter((l) => Boolean(l.name));
+    const items = (sp.get('items') || '')
+      .split('|')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const focus = (sp.get('focus') || '')
+      .split('|')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    svg = renderTechStackCardSvg({
+      username: sp.get('user') || 'developer',
+      languages: langs,
+      stackItems: items,
+      focusAreas: focus,
       palette,
     });
   } else if (type === 'project') {
@@ -136,6 +177,11 @@ export async function GET(req: NextRequest) {
       stars: toInt(sp.get('stars')),
       primaryLanguage: sp.get('lang') || 'Mixed',
       seedDates: sp.get('seed') || '',
+      totalContributions: toOptInt(sp.get('contribs')),
+      currentStreak: toOptInt(sp.get('streak')),
+      bestStreak: toOptInt(sp.get('bstreak')),
+      pullRequests: toOptInt(sp.get('prs')),
+      contributionWeeks: decodeContributionWeeks(sp.get('weeks')),
       palette,
     });
   } else {

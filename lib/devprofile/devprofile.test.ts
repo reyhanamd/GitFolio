@@ -12,6 +12,11 @@ import {
   scoreAndAnalyzeRepository,
 } from './repository.intelligence';
 import { buildDeveloperIntelligence } from './developer.intelligence';
+import zlib from 'node:zlib';
+import { parseContributionCalendarHtml } from './github.client';
+import { upgradeLegacyVisualAboutMarkdown } from './pixel-studio.assets';
+import { decodePngToPixelGrid, generatePixelStudioSvgAssets } from './pixel-studio.server';
+import { renderAboutCardSvg } from './pixel-studio.svg';
 import { validateAndGroundAiOutput } from './ai/response.parser';
 import { compileMarkdownReadme } from './readme.compiler';
 import {
@@ -137,6 +142,18 @@ function makeProfile() {
     ],
   ]);
 
+  const sampleCalendar = {
+    totalContributionsLastYear: 412,
+    currentStreakDays: 6,
+    bestStreakDays: 14,
+    lastActiveDate: '2026-12-11',
+    contributionWeeks: [
+      [0, 1, 2, 0, 3, 1, 0],
+      [1, 2, 4, 2, 1, 0, 0],
+      [0, 3, 2, 1, 2, 4, 1],
+    ],
+  };
+
   return buildDeveloperIntelligence({
     profile: {
       login: 'octocat',
@@ -159,7 +176,25 @@ function makeProfile() {
     repoLanguagesMap,
     inspectedMap,
     organizations: [],
-    recentEvents: [],
+    recentEvents: [
+      {
+        id: 'evt-1',
+        type: 'PushEvent',
+        repo: { name: 'octocat/devprofile-engine' },
+        created_at: '2026-12-11T12:00:00Z',
+        payload: {
+          commits: [{ message: 'feat: render verified contribution matrix' }],
+        },
+      },
+      {
+        id: 'evt-2',
+        type: 'PullRequestEvent',
+        repo: { name: 'octocat/fastapi-service' },
+        created_at: '2026-12-10T10:00:00Z',
+        payload: {},
+      },
+    ],
+    contributionCalendar: sampleCalendar,
     reposTruncated: false,
     rateLimit: null,
   });
@@ -358,7 +393,7 @@ test('SQLite history saves, lists, and deletes readme generations cleanly', () =
   assert.equal(after.some((item) => item.id === saved.id), false);
 });
 
-test('tech stickers map languages and frameworks to Shields.io icon badges cleanly', () => {
+test('tech stickers map languages and frameworks to Shields.io icon badges cleanly', async () => {
   const tsSpec = getTechStickerSpec('TypeScript');
   assert.equal(tsSpec.hex, '3178C6');
   assert.equal(tsSpec.logoSlug, 'typescript');
@@ -438,43 +473,79 @@ test('tech stickers map languages and frameworks to Shields.io icon badges clean
     assert.equal(md.includes('readme-typing-svg'), false, `${tpl.id} no typing-svg`);
     assert.equal(md.includes('img.shields.io'), false, `${tpl.id} no shields`);
     assert.equal(md.includes('ghchart.rshah.org'), false, `${tpl.id} no ghchart`);
-    assert.equal(md.includes('<img'), false, `${tpl.id} no img tag`);
+    const externalImgMatches = [...md.matchAll(/<img[^>]*src="(https?:\/\/[^"]+)"/gi)].map((m) => m[1]);
+    for (const src of externalImgMatches) {
+      assert.ok(
+        src.startsWith('https://avatars.githubusercontent.com/'),
+        `${tpl.id} should only reference verified GitHub avatar CDN, got ${src}`
+      );
+    }
   }
 
   const defaultPixelCustomization = ReadmeCustomizationSchema.parse({
     templateId: 'pixel-studio',
   });
-  assert.equal(defaultPixelCustomization.pixelDeliveryMode, 'inline-code');
+  assert.equal(defaultPixelCustomization.pixelDeliveryMode, 'svg-bundle');
 
   const legacyPasteCustomization = ReadmeCustomizationSchema.parse({
     templateId: 'pixel-studio',
     pixelDeliveryMode: 'github-paste',
   });
-  assert.equal(legacyPasteCustomization.pixelDeliveryMode, 'inline-code');
-
-  const pixelPureCodeMd = compileMarkdownReadme({
-    profile,
-    aiOutput,
-    customization: defaultPixelCustomization,
-  });
-  assert.ok(pixelPureCodeMd.includes('```text'));
-  assert.ok(pixelPureCodeMd.includes('### > ABOUT'));
-  assert.ok(pixelPureCodeMd.includes('### > PROJECTS'));
-  assert.ok(pixelPureCodeMd.includes('### > ACTIVITY'));
-  assert.equal(pixelPureCodeMd.includes('/api/readme/pixel-card'), false);
+  assert.equal(legacyPasteCustomization.pixelDeliveryMode, 'svg-bundle');
 
   const pixelBundleMd = compileMarkdownReadme({
     profile,
     aiOutput,
-    customization: ReadmeCustomizationSchema.parse({
-      templateId: 'pixel-studio',
-      pixelDeliveryMode: 'svg-bundle',
-    }),
+    customization: defaultPixelCustomization,
   });
   assert.ok(pixelBundleMd.includes('./pixel-studio/room.svg'));
   assert.ok(pixelBundleMd.includes('./pixel-studio/about.svg'));
-  assert.ok(pixelBundleMd.includes('### > PROJECTS'));
+  assert.ok(pixelBundleMd.includes('https://avatars.githubusercontent.com/'));
+  assert.ok(pixelBundleMd.includes('./pixel-studio/stack.svg'));
+  assert.ok(pixelBundleMd.includes('## > PROJECTS'));
+  assert.ok(pixelBundleMd.includes('width="48.5%"'));
   assert.ok(pixelBundleMd.includes('./pixel-studio/activity.svg'));
+
+  const bundleAssets = await generatePixelStudioSvgAssets({
+    profile,
+    aiOutput,
+    customization: defaultPixelCustomization,
+  });
+  const stackAsset = bundleAssets.find((a) => a.path === 'pixel-studio/stack.svg');
+  assert.ok(stackAsset, 'stack.svg should be generated in Pixel Studio bundle');
+  assert.ok(stackAsset.content.includes('TypeScript'));
+  assert.ok(stackAsset.content.includes('React'));
+
+  const statsAsset = bundleAssets.find((a) => a.path === 'pixel-studio/stats.svg');
+  assert.ok(statsAsset?.content.includes('412'));
+  assert.ok(statsAsset?.content.includes('14D'));
+
+  const aboutAsset = bundleAssets.find((a) => a.path === 'pixel-studio/about.svg');
+  assert.ok(aboutAsset, 'about.svg should be generated in Pixel Studio bundle');
+  assert.equal(aboutAsset.content.includes('data:image/'), false, 'about.svg must not embed large base64 blobs');
+  assert.ok(aboutAsset.content.length < 3000, 'about.svg should stay compact for mobile copy-paste');
+
+  const activityAsset = bundleAssets.find((a) => a.path === 'pixel-studio/activity.svg');
+  assert.ok(activityAsset?.content.includes('412'));
+  assert.ok(activityAsset?.content.includes('14 days'));
+
+  const pixelPureCodeMd = compileMarkdownReadme({
+    profile,
+    aiOutput,
+    customization: ReadmeCustomizationSchema.parse({
+      templateId: 'pixel-studio',
+      pixelDeliveryMode: 'inline-code',
+    }),
+  });
+  assert.ok(pixelPureCodeMd.includes('```text'));
+  assert.ok(pixelPureCodeMd.includes('### > ABOUT'));
+  assert.ok(pixelPureCodeMd.includes('### > TECH STACK'));
+  assert.ok(pixelPureCodeMd.includes('### > PROJECTS'));
+  assert.ok(pixelPureCodeMd.includes('### > ACTIVITY'));
+  assert.ok(pixelPureCodeMd.includes('412'));
+  assert.ok(pixelPureCodeMd.includes('14 days'));
+  assert.ok(pixelPureCodeMd.includes('feat: render verified contribution matrix'));
+  assert.equal(pixelPureCodeMd.includes('/api/readme/pixel-card'), false);
 
   for (const themeId of [
     'showcase-gradient',
@@ -494,7 +565,10 @@ test('tech stickers map languages and frameworks to Shields.io icon badges clean
       }),
     });
     assert.ok(pureCodeMd.includes('```text'), `${themeId} pure code hero`);
-    assert.equal(pureCodeMd.includes('<img'), false, `${themeId} no img tag`);
+    assert.ok(pureCodeMd.includes('### > TECH STACK'), `${themeId} pure code stack`);
+    assert.ok(pureCodeMd.includes('https://avatars.githubusercontent.com/'), `${themeId} uses real GitHub avatar`);
+    assert.equal(pureCodeMd.includes('img.shields.io'), false, `${themeId} no shields`);
+    assert.equal(pureCodeMd.includes('capsule-render'), false, `${themeId} no capsule-render`);
     assert.equal(validateCompiledMarkdown(pureCodeMd, profile).valid, true, `${themeId} pure code valid`);
 
     const bundleMd = compileMarkdownReadme({
@@ -507,6 +581,140 @@ test('tech stickers map languages and frameworks to Shields.io icon badges clean
     });
     assert.ok(bundleMd.includes('./studio-assets/hero.svg'), `${themeId} bundle hero`);
     assert.ok(bundleMd.includes('./studio-assets/about.svg'), `${themeId} bundle about`);
+    assert.ok(bundleMd.includes('./studio-assets/stack.svg'), `${themeId} bundle stack`);
+    assert.ok(bundleMd.includes('width="48.5%"'), `${themeId} 2-col project cards`);
     assert.equal(validateCompiledMarkdown(bundleMd, profile).valid, true, `${themeId} bundle valid`);
   }
 });
+
+test('parseContributionCalendarHtml extracts yearly total, streaks, and 17-week contribution grid', () => {
+  const sampleHtml = `
+    <h2>516 contributions in the last year</h2>
+    <table>
+      <tr>
+        <td data-date="2026-12-07" data-level="1"></td>
+        <td data-date="2026-12-08" data-level="2"></td>
+        <td data-date="2026-12-09" data-level="0"></td>
+        <td data-date="2026-12-10" data-level="3"></td>
+        <td data-date="2026-12-11" data-level="4"></td>
+        <td data-date="2026-12-12" data-level="2"></td>
+      </tr>
+    </table>
+  `;
+  const parsed = parseContributionCalendarHtml(sampleHtml);
+  assert.ok(parsed);
+  assert.equal(parsed.totalContributionsLastYear, 516);
+  assert.equal(parsed.bestStreakDays, 3);
+  assert.equal(parsed.currentStreakDays, 3);
+  assert.equal(parsed.lastActiveDate, '2026-12-12');
+  assert.ok(parsed.contributionWeeks.length >= 1);
+});
+
+function crc32(buf: Buffer): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) {
+      c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function makePngChunk(type: string, data: Buffer): Buffer {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const typeBuf = Buffer.from(type, 'ascii');
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([len, typeBuf, data, crcBuf]);
+}
+
+test('About section SVG renders pure-vector pixel mosaic and pure-code table normalizes CRLF bio lines', () => {
+  // Build a tiny synthetic 4x4 8-bit RGB PNG
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(4, 0);
+  ihdr.writeUInt32BE(4, 4);
+  ihdr[8] = 8; // bitDepth
+  ihdr[9] = 2; // RGB
+  const rawRows: Buffer[] = [];
+  for (let y = 0; y < 4; y++) {
+    const row = Buffer.alloc(1 + 4 * 3);
+    row[0] = 0; // filter none
+    for (let x = 0; x < 4; x++) {
+      row[1 + x * 3] = x < 2 ? 255 : 17;
+      row[1 + x * 3 + 1] = y < 2 ? 170 : 34;
+      row[1 + x * 3 + 2] = 68;
+    }
+    rawRows.push(row);
+  }
+  const pngBuf = Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    makePngChunk('IHDR', ihdr),
+    makePngChunk('IDAT', zlib.deflateSync(Buffer.concat(rawRows))),
+    makePngChunk('IEND', Buffer.alloc(0)),
+  ]);
+
+  const pixelGrid = decodePngToPixelGrid(pngBuf, 16);
+  assert.ok(pixelGrid);
+  assert.equal(pixelGrid.length, 16);
+  assert.equal(pixelGrid[0].length, 16);
+
+  const fakeDataUri = `data:image/png;base64,${pngBuf.toString('base64')}`;
+  const realPhotoAboutSvg = renderAboutCardSvg({
+    name: 'Rehan Ahmad',
+    bio: 'gave it everything I had\r\n"And man will have nothing"\r\n53:39\r\n',
+    location: 'New Delhi',
+    followers: 80,
+    repos: 69,
+    stars: 76,
+    avatarDataUri: fakeDataUri,
+    avatarPixelGrid: pixelGrid,
+  });
+  assert.ok(realPhotoAboutSvg.includes(`<image href="${fakeDataUri}"`));
+  assert.ok(realPhotoAboutSvg.includes('gave it everything I had · &quot;And man will have nothing&quot; · 53:39'));
+
+  const fallbackAboutSvg = renderAboutCardSvg({
+    name: 'Rehan Ahmad',
+    bio: 'gave it everything I had\r\n"And man will have nothing"\r\n53:39\r\n',
+    location: 'New Delhi',
+    followers: 80,
+    repos: 69,
+    stars: 76,
+    avatarDataUri: null,
+    avatarPixelGrid: pixelGrid,
+  });
+  assert.equal(fallbackAboutSvg.includes('<image'), false);
+  assert.ok(fallbackAboutSvg.includes('<rect'));
+
+  const profile = makeProfile();
+  profile.profile.bio = 'Line one\r\nLine two\r\n\r\nLine three\r\n';
+  const aiOutput = buildEvidenceOnlyAiShape(profile);
+  const inlineMd = compileMarkdownReadme({
+    profile,
+    aiOutput,
+    customization: ReadmeCustomizationSchema.parse({
+      templateId: 'pixel-studio',
+      pixelDeliveryMode: 'inline-code',
+    }),
+  });
+  const aboutSectionMatch = inlineMd.match(/### > ABOUT[\s\S]*?<\/table>/);
+  assert.ok(aboutSectionMatch);
+  assert.ok(aboutSectionMatch[0].includes('Line one · Line two · Line three'));
+  assert.ok(aboutSectionMatch[0].includes('https://avatars.githubusercontent.com/u/583231?v=4'));
+  assert.equal(/\r/.test(aboutSectionMatch[0]), false);
+
+  const legacyMd =
+    '![Pixel Studio](./pixel-studio/room.svg)\n\n![About The Octocat](./pixel-studio/about.svg)\n';
+  const upgraded = upgradeLegacyVisualAboutMarkdown({
+    markdown: legacyMd,
+    login: 'octocat',
+    displayName: 'The Octocat',
+    htmlUrl: 'https://github.com/octocat',
+    avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4',
+  });
+  assert.ok(upgraded.includes('<img src="./pixel-studio/about.svg" width="76%"'));
+  assert.ok(upgraded.includes('https://avatars.githubusercontent.com/u/583231?v=4'));
+  assert.equal(upgraded.includes('![About The Octocat]'), false);
+});
+

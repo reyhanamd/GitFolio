@@ -38,10 +38,42 @@ import {
   replaceMarkdownSection,
   validateCompiledMarkdown,
 } from '@/lib/devprofile/readme.validator';
-import { buildPixelStudioPreviewUrlMap } from '@/lib/devprofile/pixel-studio.assets';
+import {
+  buildPixelStudioPreviewUrlMap,
+  getVisualAssetDir,
+  upgradeLegacyVisualAboutMarkdown,
+} from '@/lib/devprofile/pixel-studio.assets';
 import type { StickerStyle } from '@/lib/devprofile/tech.stickers';
 import type { ReadmeGenerationRecord } from '@/lib/devprofile/db';
 import VisualThemeGallery from './VisualThemeGallery';
+
+async function copyTextSafely(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall back to execCommand below when iframe blocks navigator.clipboard
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    const copied = document.execCommand('copy');
+    textarea.remove();
+    return copied;
+  } catch {
+    return false;
+  }
+}
 
 const TEMPLATE_SWATCH_CLASS: Record<ReadmeTemplateId, string> = {
   'pixel-studio': 'bg-emerald-500',
@@ -251,9 +283,14 @@ export default function ReadmeWorkspace({
     defaultBranch: string;
     repoUrl: string;
     editUrl: string;
+    liveReadmeHasAvatar?: boolean;
+    liveReadmeUsesOldAbout?: boolean;
+    existingAssetPaths?: string[];
   } | null>(null);
   const [loadingRepoInfo, setLoadingRepoInfo] = useState(false);
   const [copiedForPublish, setCopiedForPublish] = useState(false);
+  const [copiedReadmeBundle, setCopiedReadmeBundle] = useState(false);
+  const [copiedPublishFilePath, setCopiedPublishFilePath] = useState<string | null>(null);
   const [publishCheck, setPublishCheck] = useState<{
     repoName: string;
     repoExists: boolean;
@@ -266,10 +303,14 @@ export default function ReadmeWorkspace({
   const [createRepoIfMissing, setCreateRepoIfMissing] = useState(true);
   const [commitMessage, setCommitMessage] = useState('Update GitHub profile README via GitFolio README Studio');
   const [publishing, setPublishing] = useState(false);
-  const [publishResult, setPublishResult] = useState<{ fileUrl: string } | null>(null);
+  const [publishResult, setPublishResult] = useState<{
+    fileUrl: string;
+    filesCommitted?: number;
+  } | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
 
   const pollTimerRef = useRef<number | null>(null);
+  const popupRef = useRef<Window | null>(null);
 
   const validation = useMemo(
     () => validateCompiledMarkdown(markdown, profile),
@@ -281,6 +322,7 @@ export default function ReadmeWorkspace({
       window.clearInterval(pollTimerRef.current);
       pollTimerRef.current = null;
     }
+    popupRef.current = null;
   };
 
   const refreshOAuthStatus = useCallback(async () => {
@@ -335,6 +377,7 @@ export default function ReadmeWorkspace({
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
+      if (popupRef.current && event.source !== popupRef.current) return;
       if (event.data?.type === 'OAUTH_AUTH_SUCCESS') {
         stopPolling();
         setConnectingOAuth(false);
@@ -353,12 +396,46 @@ export default function ReadmeWorkspace({
     };
   }, [refreshOAuthStatus, checkProfileRepoStatus]);
 
+  useEffect(() => {
+    if (!showSvgTabs) return;
+    if (
+      /!\[About [^\]]*\]\(\.\/(pixel-studio|studio-assets)\/about\.svg\)/.test(markdown) &&
+      !/avatars\.githubusercontent\.com/i.test(markdown)
+    ) {
+      const upgraded = upgradeLegacyVisualAboutMarkdown({
+        markdown,
+        login: profile.profile.login,
+        displayName: profile.profile.name || profile.profile.login,
+        htmlUrl: profile.profile.html_url,
+        avatarUrl: profile.profile.avatar_url,
+      });
+      if (upgraded !== markdown) {
+        onMarkdownChange(upgraded);
+      }
+    }
+  }, [
+    showSvgTabs,
+    markdown,
+    profile.profile.login,
+    profile.profile.name,
+    profile.profile.html_url,
+    profile.profile.avatar_url,
+    onMarkdownChange,
+  ]);
+
   const handleCopyMarkdown = async () => {
-    try {
-      await navigator.clipboard.writeText(markdown);
+    const ok = await copyTextSafely(markdown);
+    if (ok) {
       setCopied(true);
+      if (showSvgTabs) {
+        const dir =
+          customization.templateId === 'pixel-studio' ? 'pixel-studio/' : 'studio-assets/';
+        setSectionStatus(
+          `Copied README.md — also upload or add ${dir}*.svg (via Publish or Download .zip) so images display on GitHub.`
+        );
+      }
       setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } else {
       setSectionStatus('Clipboard write failed — copy directly from the editor.');
     }
   };
@@ -390,7 +467,9 @@ export default function ReadmeWorkspace({
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        setPublishError(err.error || 'Could not generate Pixel Studio bundle.');
+        const msg = err.error || 'Could not generate Pixel Studio bundle.';
+        setPublishError(msg);
+        setSectionStatus(msg);
         return;
       }
       const blob = await res.blob();
@@ -403,7 +482,9 @@ export default function ReadmeWorkspace({
       link.remove();
       URL.revokeObjectURL(url);
     } catch {
-      setPublishError('Network error generating Visual Showcase ZIP bundle.');
+      const msg = 'Network error generating Visual Showcase ZIP bundle.';
+      setPublishError(msg);
+      setSectionStatus(msg);
     } finally {
       setDownloadingZip(false);
     }
@@ -411,13 +492,32 @@ export default function ReadmeWorkspace({
 
   const handleCopyActiveFile = async () => {
     const content = activeSvgAsset ? activeSvgAsset.content : markdown;
-    try {
-      await navigator.clipboard.writeText(content);
+    const ok = await copyTextSafely(content);
+    if (ok) {
       setCopiedActiveFile(true);
       setTimeout(() => setCopiedActiveFile(false), 2000);
-    } catch {
+    } else {
       setSectionStatus('Clipboard write failed — copy directly from the editor.');
     }
+  };
+
+  const handleDownloadActiveFile = () => {
+    const content = activeSvgAsset ? activeSvgAsset.content : markdown;
+    const fileName = activeSvgAsset
+      ? activeSvgAsset.path.split('/').pop() || 'asset.svg'
+      : 'README.md';
+    const mimeType = activeSvgAsset
+      ? 'image/svg+xml;charset=utf-8'
+      : 'text/markdown;charset=utf-8';
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   const handleTemplateSelect = async (templateId: ReadmeTemplateId) => {
@@ -492,11 +592,18 @@ export default function ReadmeWorkspace({
     setPublishResult(null);
     setPublishError(null);
     setCopiedForPublish(false);
+    setCopiedReadmeBundle(false);
     setLoadingRepoInfo(true);
+
+    const activeAssetDir = isVisualShowcaseTemplate(customization.templateId)
+      ? getVisualAssetDir(customization.templateId)
+      : 'pixel-studio';
 
     try {
       const repoRes = await fetch(
-        `/api/github/publish/repo-info?username=${encodeURIComponent(profile.profile.login)}`
+        `/api/github/publish/repo-info?username=${encodeURIComponent(
+          profile.profile.login
+        )}&assetDir=${encodeURIComponent(activeAssetDir)}`
       );
       if (repoRes.ok) {
         setPublicRepoInfo(await repoRes.json());
@@ -534,7 +641,10 @@ export default function ReadmeWorkspace({
   const startOAuthPolling = () => {
     setConnectingOAuth(true);
     setPublishError(null);
-    stopPolling();
+    if (pollTimerRef.current !== null) {
+      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
     pollTimerRef.current = window.setInterval(async () => {
       try {
         const statusRes = await fetch('/api/auth/status', { credentials: 'include' });
@@ -546,18 +656,67 @@ export default function ReadmeWorkspace({
             setOauthLogin(status.login);
             setConnectingOAuth(false);
             await checkProfileRepoStatus();
+            return;
           }
+        }
+        if (popupRef.current && popupRef.current.closed) {
+          stopPolling();
+          setConnectingOAuth(false);
         }
       } catch {
         // Ignore polling error
       }
-    }, 1500);
+    }, 800);
+  };
+
+  const handleConnectGitHubPopup = async () => {
+    setPublishError(null);
+    let url = oauthUrl;
+    if (!url) {
+      try {
+        const res = await fetch('/api/auth/url', { credentials: 'include' });
+        const data = (await res.json()) as { url?: string; error?: string };
+        if (!res.ok || !data.url) {
+          setPublishError(data.error || 'Could not start GitHub authorization.');
+          return;
+        }
+        url = data.url;
+        setOauthUrl(url);
+      } catch {
+        setPublishError('Network error preparing GitHub authorization.');
+        return;
+      }
+    }
+
+    const popup = window.open(url, 'oauth_popup', 'width=600,height=700');
+    if (!popup) {
+      setPublishError(
+        'Popup blocked by your browser. Allow popups for this site or use the direct authorization link below.'
+      );
+      return;
+    }
+    popupRef.current = popup;
+    startOAuthPolling();
+  };
+
+  const handleCopyPublishAsset = async (path: string, content: string) => {
+    const ok = await copyTextSafely(content);
+    if (ok) {
+      setCopiedPublishFilePath(path);
+      if (path === 'README.md') {
+        setCopiedReadmeBundle(true);
+        setTimeout(() => setCopiedReadmeBundle(false), 3500);
+      }
+      setTimeout(() => setCopiedPublishFilePath(null), 2500);
+    } else {
+      setPublishError(`Clipboard access blocked while copying ${path}. Use Download instead.`);
+    }
   };
 
   const handleCopyForPublish = async () => {
-    try {
-      let textToCopy = markdown;
-      if (isVisualShowcase && customization.pixelDeliveryMode === 'svg-bundle') {
+    let textToCopy = markdown;
+    if (isVisualShowcase && customization.pixelDeliveryMode === 'svg-bundle') {
+      try {
         const res = await fetch('/api/readme/compile', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -571,11 +730,15 @@ export default function ReadmeWorkspace({
           const data = await res.json();
           if (data.markdown) textToCopy = data.markdown;
         }
+      } catch {
+        // Fall back to current markdown
       }
-      await navigator.clipboard.writeText(textToCopy);
+    }
+    const ok = await copyTextSafely(textToCopy);
+    if (ok) {
       setCopiedForPublish(true);
       setTimeout(() => setCopiedForPublish(false), 3500);
-    } catch {
+    } else {
       setPublishError('Clipboard access blocked — use Download below instead.');
     }
   };
@@ -628,7 +791,7 @@ export default function ReadmeWorkspace({
         setPublishError(data.error || 'Publishing failed.');
         return;
       }
-      setPublishResult({ fileUrl: data.fileUrl });
+      setPublishResult({ fileUrl: data.fileUrl, filesCommitted: data.filesCommitted });
       await checkProfileRepoStatus();
     } catch {
       setPublishError('Network error publishing README to GitHub.');
@@ -739,10 +902,10 @@ export default function ReadmeWorkspace({
             <button
               type="button"
               onClick={handleOpenPublishModal}
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:bg-slate-50"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700"
             >
               <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Publish</span>
+              <span>Publish to GitHub</span>
             </button>
           </div>
         </div>
@@ -841,17 +1004,6 @@ export default function ReadmeWorkspace({
                 <span className="font-medium text-slate-600">Code Mode:</span>
                 <button
                   type="button"
-                  onClick={() => handlePixelDeliveryChange('inline-code')}
-                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
-                    customization.pixelDeliveryMode === 'inline-code'
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  Single-File Pure Code (No Links)
-                </button>
-                <button
-                  type="button"
                   onClick={() => handlePixelDeliveryChange('svg-bundle')}
                   className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
                     customization.pixelDeliveryMode !== 'inline-code'
@@ -859,15 +1011,26 @@ export default function ReadmeWorkspace({
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
-                  Full SVG Artwork + Code (.zip)
+                  SVG Artwork + README.md (Exact Visual)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handlePixelDeliveryChange('inline-code')}
+                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                    customization.pixelDeliveryMode === 'inline-code'
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  Single-File ASCII (Paste Only)
                 </button>
               </div>
               <span className="text-[11px] text-slate-500">
                 {customization.pixelDeliveryMode === 'inline-code'
-                  ? '100% pure Markdown & ASCII code — zero image links or external URLs; paste README.md directly into GitHub.'
+                  ? '100% single-file Markdown & ASCII code — paste README.md directly into GitHub with no extra files.'
                   : `All ${
                       customization.templateId === 'pixel-studio' ? 'pixel-studio/' : 'studio-assets/'
-                    } SVG files are generated by code in the tabs below and bundled in the .zip.`}
+                    } SVG artwork files are generated in code below (zero external links). Upload them with README.md so every card renders on GitHub.`}
               </span>
             </div>
           )}
@@ -1197,7 +1360,7 @@ export default function ReadmeWorkspace({
 
       {/* Unified Clean Split Editor & Live Preview */}
       <div className="mt-5 grid overflow-hidden rounded-xl border border-slate-200 bg-white lg:grid-cols-2 lg:divide-x lg:divide-slate-200">
-        <div className={`${mobileTab === 'editor' ? 'block' : 'hidden'} lg:block`}>
+        <div className={`min-w-0 ${mobileTab === 'editor' ? 'block' : 'hidden'} lg:block`}>
           <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-4 py-2">
             <div className="flex items-center gap-2">
               <span className="font-mono text-xs font-medium text-slate-700">
@@ -1207,7 +1370,7 @@ export default function ReadmeWorkspace({
                 <Loader2 className="h-3 w-3 animate-spin text-slate-400" aria-hidden="true" />
               )}
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleCopyActiveFile}
@@ -1220,8 +1383,17 @@ export default function ReadmeWorkspace({
                 )}
                 <span>{copiedActiveFile ? 'Copied' : 'Copy File'}</span>
               </button>
+              <button
+                type="button"
+                onClick={handleDownloadActiveFile}
+                title={`Download ${activeSvgAsset ? activeSvgAsset.path.split('/').pop() : 'README.md'}`}
+                className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+              >
+                <Download className="h-3 w-3" aria-hidden="true" />
+                <span className="hidden sm:inline">Download</span>
+              </button>
               <span className="text-[11px] text-slate-400">
-                {activeSvgAsset ? 'Generated SVG Code' : 'Markdown'}
+                {activeSvgAsset ? 'SVG' : 'Markdown'}
               </span>
             </div>
           </div>
@@ -1264,7 +1436,7 @@ export default function ReadmeWorkspace({
               value={activeSvgAsset ? activeSvgAsset.content : markdown}
               height="580px"
               editable={!activeSvgAsset}
-              extensions={[markdownLang(), EditorView.lineWrapping]}
+              extensions={activeSvgAsset ? [] : [markdownLang(), EditorView.lineWrapping]}
               onChange={(value) => {
                 if (!activeSvgAsset) {
                   onMarkdownChange(value);
@@ -1279,7 +1451,7 @@ export default function ReadmeWorkspace({
           </div>
         </div>
 
-        <div className={`${mobileTab === 'preview' ? 'block' : 'hidden'} lg:block`}>
+        <div className={`min-w-0 ${mobileTab === 'preview' ? 'block' : 'hidden'} lg:block`}>
           <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-4 py-2">
             <span className="font-mono text-xs font-medium text-slate-700">Preview</span>
             <div className="flex items-center gap-2">
@@ -1353,6 +1525,30 @@ export default function ReadmeWorkspace({
                     />
                   );
                 },
+                img: ({ src, alt, ...props }: React.ImgHTMLAttributes<HTMLImageElement>) => {
+                  const srcStr = typeof src === 'string' ? src : '';
+                  return (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      {...props}
+                      src={srcStr}
+                      alt={alt || ''}
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (
+                          !target.dataset.avatarFallback &&
+                          srcStr.includes('avatars.githubusercontent.com')
+                        ) {
+                          target.dataset.avatarFallback = '1';
+                          target.src = `/api/readme/avatar?user=${encodeURIComponent(
+                            profile.profile.login
+                          )}&url=${encodeURIComponent(srcStr)}`;
+                        }
+                      }}
+                    />
+                  );
+                },
               }}
             >
               {previewMarkdown}
@@ -1369,7 +1565,7 @@ export default function ReadmeWorkspace({
           aria-labelledby="publish-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[2px]"
         >
-          <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-lg">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 shadow-lg">
             <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
               <div>
                 <h2 id="publish-modal-title" className="font-display text-lg font-bold text-slate-950">
@@ -1392,10 +1588,92 @@ export default function ReadmeWorkspace({
 
             {!oauthConnected ? (
               <div className="mt-4 space-y-4 text-xs">
+                {githubOAuthConfigured ? (
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-900">
+                        1-Tap Direct Publish to{' '}
+                        <code className="font-mono">
+                          {publicRepoInfo?.repoName ||
+                            `${profile.profile.login}/${profile.profile.login}`}
+                        </code>
+                      </span>
+                      <span className="text-[11px] font-medium text-emerald-700">
+                        GitHub OAuth Ready
+                      </span>
+                    </div>
+                    <p className="mt-1.5 leading-relaxed text-slate-700">
+                      Authorize with GitHub once to push{' '}
+                      <code className="font-mono">README.md</code>
+                      {showSvgTabs ? (
+                        <>
+                          {' '}
+                          and all {visibleSvgFiles.length || 'generated'} SVG cards in a single
+                          commit
+                        </>
+                      ) : null}
+                      .
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={connectingOAuth}
+                        onClick={handleConnectGitHubPopup}
+                        className="inline-flex h-9 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                      >
+                        {connectingOAuth ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>
+                          {connectingOAuth
+                            ? 'Waiting for GitHub Authorization...'
+                            : 'Connect GitHub & Publish'}
+                        </span>
+                      </button>
+
+                      {oauthUrl && (
+                        <a
+                          href={oauthUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={startOAuthPolling}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          <span>Open in New Tab</span>
+                          <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3.5">
+                    <p className="font-semibold text-amber-950">
+                      1-Tap GitHub OAuth requires server credentials
+                    </p>
+                    <p className="mt-1 leading-relaxed text-amber-900">
+                      Add <code className="font-mono">GITHUB_CLIENT_ID</code> and{' '}
+                      <code className="font-mono">GITHUB_CLIENT_SECRET</code> in server Secrets to
+                      enable direct 1-tap commits. Meanwhile, use the instant export options below.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowPublishModal(false);
+                        onOpenSetup();
+                      }}
+                      className="mt-2 font-semibold text-amber-950 underline underline-offset-2 hover:text-slate-950"
+                    >
+                      View OAuth Callback URL &amp; Setup Guide
+                    </button>
+                  </div>
+                )}
+
                 <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-slate-900">
-                      Target Repository:{' '}
+                      Manual Export / Upload:{' '}
                       <code className="font-mono">
                         {publicRepoInfo?.repoName || `${profile.profile.login}/${profile.profile.login}`}
                       </code>
@@ -1418,12 +1696,14 @@ export default function ReadmeWorkspace({
                   <p className="mt-1.5 leading-relaxed text-slate-600">
                     {isVisualShowcase && customization.pixelDeliveryMode === 'svg-bundle' ? (
                       <>
-                        Download the <code className="font-mono">.zip</code> bundle and upload both{' '}
-                        <code className="font-mono">README.md</code> and the generated{' '}
+                        To show the full visual cards on GitHub, commit{' '}
+                        <code className="font-mono">README.md</code> together with every generated{' '}
                         <code className="font-mono">
-                          {customization.templateId === 'pixel-studio' ? 'pixel-studio/' : 'studio-assets/'}
+                          {customization.templateId === 'pixel-studio'
+                            ? 'pixel-studio/*.svg'
+                            : 'studio-assets/*.svg'}
                         </code>{' '}
-                        SVG folder to GitHub, or copy the single-file pure code version with zero external links.
+                        file (either upload the extracted <code className="font-mono">.zip</code> or add each file below).
                       </>
                     ) : (
                       <>
@@ -1434,102 +1714,209 @@ export default function ReadmeWorkspace({
                     )}
                   </p>
 
-                  <div className="mt-3.5 flex flex-wrap items-center gap-2">
-                    <a
-                      href={
-                        publicRepoInfo?.editUrl ||
-                        `https://github.com/${profile.profile.login}/${profile.profile.login}/edit/main/README.md`
-                      }
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={handleCopyForPublish}
-                      className="inline-flex h-9 items-center gap-2 rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
-                    >
-                      <Github className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>
-                        {publicRepoInfo && !publicRepoInfo.repoExists
-                          ? 'Copy Pure-Code & Create Repo'
-                          : 'Copy Pure-Code & Open Editor'}
-                      </span>
-                      <ExternalLink className="h-3 w-3 opacity-80" aria-hidden="true" />
-                    </a>
+                  {publicRepoInfo?.liveReadmeUsesOldAbout && isVisualShowcase && (
+                    <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-950">
+                      <strong>Why your profile image is missing on GitHub:</strong> your live{' '}
+                      <code className="font-mono">README.md</code> on GitHub still has the old{' '}
+                      <code className="font-mono">![About ...]</code> line without your avatar link.
+                      Tap <strong>Copy Updated README.md</strong>, open{' '}
+                      <strong>Edit README.md on GitHub</strong>, replace all text, and commit.
+                    </div>
+                  )}
 
-                    {isVisualShowcase && (
+                  {isVisualShowcase && customization.pixelDeliveryMode === 'svg-bundle' ? (
+                    <>
+                      <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyPublishAsset('README.md', markdown)}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+                        >
+                          {copiedReadmeBundle ? (
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          <span>{copiedReadmeBundle ? 'Copied README.md!' : 'Copy Updated README.md'}</span>
+                        </button>
+
+                        <a
+                          href={
+                            publicRepoInfo?.editUrl ||
+                            `https://github.com/${profile.profile.login}/${profile.profile.login}/edit/main/README.md`
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={() => handleCopyPublishAsset('README.md', markdown)}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+                        >
+                          <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Edit README.md on GitHub</span>
+                          <ExternalLink className="h-3 w-3 opacity-80" aria-hidden="true" />
+                        </a>
+
+                        <button
+                          type="button"
+                          disabled={downloadingZip}
+                          onClick={handleDownloadZipBundle}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+                        >
+                          {downloadingZip ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <FolderArchive className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          <span>Download .zip</span>
+                        </button>
+
+                        <a
+                          href={
+                            publicRepoInfo && !publicRepoInfo.repoExists
+                              ? 'https://github.com/new'
+                              : `https://github.com/${profile.profile.login}/${profile.profile.login}/upload/${
+                                  publicRepoInfo?.defaultBranch || 'main'
+                                }`
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          <span>
+                            {publicRepoInfo && !publicRepoInfo.repoExists
+                              ? 'Create Repo'
+                              : 'Upload Files'}
+                          </span>
+                          <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                        </a>
+                      </div>
+
+                      {copiedReadmeBundle && (
+                        <p className="mt-2.5 text-[11px] font-medium text-emerald-700">
+                          Updated README.md copied (includes your GitHub profile image link). Paste and commit it in GitHub!
+                        </p>
+                      )}
+
+                      {visibleSvgFiles.length > 0 && (
+                        <div className="mt-4 border-t border-slate-200 pt-3">
+                          <p className="font-semibold text-slate-800">
+                            Every file to commit on GitHub (tap Copy, then Open):
+                          </p>
+                          <ul className="mt-2 max-h-44 divide-y divide-slate-200/80 overflow-y-auto rounded-lg border border-slate-200 bg-white">
+                            {[
+                              { path: 'README.md', content: markdown },
+                              ...visibleSvgFiles,
+                            ].map((file) => {
+                              const branch = publicRepoInfo?.defaultBranch || 'main';
+                              const fileExistsOnGitHub =
+                                file.path === 'README.md'
+                                  ? Boolean(publicRepoInfo?.readmeExists)
+                                  : Boolean(
+                                      publicRepoInfo?.existingAssetPaths?.includes(file.path)
+                                    );
+                              const targetUrl =
+                                file.path === 'README.md' && publicRepoInfo?.editUrl
+                                  ? publicRepoInfo.editUrl
+                                  : fileExistsOnGitHub
+                                  ? `https://github.com/${profile.profile.login}/${profile.profile.login}/edit/${encodeURIComponent(
+                                      branch
+                                    )}/${file.path}`
+                                  : `https://github.com/${profile.profile.login}/${profile.profile.login}/new/${encodeURIComponent(
+                                      branch
+                                    )}?filename=${encodeURIComponent(file.path)}`;
+                              const isCopied = copiedPublishFilePath === file.path;
+                              return (
+                                <li
+                                  key={file.path}
+                                  className="flex items-center justify-between gap-2 px-3 py-2 text-[11px]"
+                                >
+                                  <span className="truncate font-mono text-slate-800">
+                                    {file.path}
+                                  </span>
+                                  <div className="flex shrink-0 items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopyPublishAsset(file.path, file.content)}
+                                      className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 font-medium text-slate-700 hover:bg-slate-50"
+                                    >
+                                      {isCopied ? (
+                                        <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                                      ) : (
+                                        <Copy className="h-3 w-3" aria-hidden="true" />
+                                      )}
+                                      <span>{isCopied ? 'Copied' : 'Copy'}</span>
+                                    </button>
+                                    <a
+                                      href={targetUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      onClick={() => handleCopyPublishAsset(file.path, file.content)}
+                                      className="inline-flex items-center gap-1 rounded bg-slate-900 px-2 py-0.5 font-medium text-white hover:bg-slate-800"
+                                    >
+                                      <span>{fileExistsOnGitHub ? 'Edit' : 'Open'}</span>
+                                      <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                                    </a>
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                      <a
+                        href={
+                          publicRepoInfo?.editUrl ||
+                          `https://github.com/${profile.profile.login}/${profile.profile.login}/edit/main/README.md`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={handleCopyForPublish}
+                        className="inline-flex h-9 items-center gap-2 rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+                      >
+                        <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {publicRepoInfo && !publicRepoInfo.repoExists
+                            ? 'Copy Pure-Code & Create Repo'
+                            : 'Copy Pure-Code & Open Editor'}
+                        </span>
+                        <ExternalLink className="h-3 w-3 opacity-80" aria-hidden="true" />
+                      </a>
+
+                      {isVisualShowcase && (
+                        <button
+                          type="button"
+                          disabled={downloadingZip}
+                          onClick={handleDownloadZipBundle}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+                        >
+                          {downloadingZip ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <FolderArchive className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          <span>Download Artwork (.zip)</span>
+                        </button>
+                      )}
+
                       <button
                         type="button"
-                        disabled={downloadingZip}
-                        onClick={handleDownloadZipBundle}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+                        onClick={handleDownloadMarkdown}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
                       >
-                        {downloadingZip ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                        ) : (
-                          <FolderArchive className="h-3.5 w-3.5" aria-hidden="true" />
-                        )}
-                        <span>Download Artwork (.zip)</span>
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>README.md</span>
                       </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={handleDownloadMarkdown}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>README.md</span>
-                    </button>
-                  </div>
+                    </div>
+                  )}
 
                   {copiedForPublish && (
                     <p className="mt-2.5 text-[11px] font-medium text-emerald-700">
-                      Pure-code README copied to clipboard (zero external image links) — paste it in the GitHub editor tab and click Commit changes.
+                      Single-file ASCII README copied to clipboard (zero external links) — paste it in the GitHub editor tab and click Commit changes.
                     </p>
                   )}
                 </div>
-
-                {githubOAuthConfigured ? (
-                  <div className="border-t border-slate-200 pt-3.5">
-                    <p className="mb-2.5 font-medium text-slate-700">
-                      Or authorize GitHub for direct one-click commits:
-                    </p>
-                    {oauthUrl ? (
-                      <a
-                        href={oauthUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={startOAuthPolling}
-                        className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                      >
-                        <Github className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{connectingOAuth ? 'Waiting for GitHub...' : 'Connect GitHub Account'}</span>
-                      </a>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled
-                        className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 text-xs text-slate-400"
-                      >
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                        <span>Preparing GitHub authorization...</span>
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-[11px] text-slate-500">
-                    Want direct one-click API commits without opening GitHub?{' '}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowPublishModal(false);
-                        onOpenSetup();
-                      }}
-                      className="font-medium text-slate-700 underline underline-offset-2 hover:text-slate-950"
-                    >
-                      Configure GitHub OAuth in Setup
-                    </button>
-                    .
-                  </p>
-                )}
 
                 {publishError && (
                   <p role="alert" className="font-semibold text-red-600">
@@ -1618,8 +2005,12 @@ export default function ReadmeWorkspace({
                 )}
 
                 {publishResult && (
-                  <p className="font-medium text-emerald-700">
-                    Published!{' '}
+                  <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 font-medium text-emerald-800">
+                    Published{' '}
+                    {publishResult.filesCommitted
+                      ? `${publishResult.filesCommitted} file${publishResult.filesCommitted === 1 ? '' : 's'} `
+                      : ''}
+                    in one commit!{' '}
                     <a
                       href={publishResult.fileUrl}
                       target="_blank"
@@ -1648,10 +2039,10 @@ export default function ReadmeWorkspace({
                       Boolean(publishCheck && !publishCheck.repoExists && !createRepoIfMissing)
                     }
                     onClick={handlePublishReadme}
-                    className="inline-flex h-9 items-center gap-2 rounded-lg bg-slate-900 px-4 font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                    className="inline-flex h-9 items-center gap-2 rounded-lg bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                   >
                     {publishing && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                    Commit README.md
+                    {showSvgTabs ? 'Publish README & SVGs' : 'Publish README.md'}
                   </button>
                 </div>
               </div>

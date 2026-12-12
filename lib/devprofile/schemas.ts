@@ -199,10 +199,10 @@ export const ReadmeCustomizationSchema = z.object({
     .default('for-the-badge'),
   decorationStyle: z.enum(['minimal', 'expressive', 'genz']).default('expressive'),
   pixelDeliveryMode: z
-    .enum(['inline-code', 'svg-bundle', 'github-paste'])
-    .default('inline-code')
+    .enum(['svg-bundle', 'inline-code', 'github-paste'])
+    .default('svg-bundle')
     .transform((val): 'svg-bundle' | 'inline-code' =>
-      val === 'github-paste' ? 'inline-code' : val
+      val === 'github-paste' ? 'svg-bundle' : val
     ),
 });
 
@@ -380,6 +380,11 @@ export interface DeveloperProfile {
     recent_events: Array<{ type: string; repo_name: string; created_at: string }>;
     recent_commits?: Array<{ repo: string; message: string; created_at: string }>;
     last_public_activity_at: string | null;
+    total_contributions_last_year?: number;
+    current_streak_days?: number;
+    best_streak_days?: number;
+    pull_requests_count?: number;
+    contribution_weeks?: number[][];
     limitation_note: string;
   };
   evidence: EvidenceEntry[];

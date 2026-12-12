@@ -5,29 +5,11 @@ import {
   VisualShowcaseTemplateId,
   isVisualShowcaseTemplate,
 } from './schemas';
-import {
-  renderAboutCardSvg,
-  renderActivityCardSvg,
-  renderPixelRoomSvg,
-  renderProjectCardSvg,
-  renderStatsBarSvg,
-} from './pixel-studio.svg';
-import { THEME_CARD_PALETTES, renderVisualThemeHeroSvg } from './visual-themes.svg';
 
 export interface GeneratedSvgAsset {
   path: string;
   content: string;
 }
-
-interface CachedValue<T> {
-  value: T;
-  expiresAt: number;
-}
-
-const g = globalThis as unknown as {
-  __pixel_weather_cache__?: Map<string, CachedValue<WeatherCondition>>;
-  __pixel_avatar_cache__?: Map<string, CachedValue<string | null>>;
-};
 
 export type WeatherCondition =
   | 'clear-night'
@@ -37,102 +19,34 @@ export type WeatherCondition =
   | 'cloudy-day'
   | 'rain-day';
 
-function getWeatherCache() {
-  if (!g.__pixel_weather_cache__) g.__pixel_weather_cache__ = new Map();
-  return g.__pixel_weather_cache__;
+export function encodeContributionWeeks(weeks?: number[][]): string {
+  if (!weeks || weeks.length === 0) return '';
+  return weeks
+    .slice(-17)
+    .map((w) => w.slice(0, 7).map((v) => Math.min(4, Math.max(0, v))).join(''))
+    .join('-');
 }
 
-function getAvatarCache() {
-  if (!g.__pixel_avatar_cache__) g.__pixel_avatar_cache__ = new Map();
-  return g.__pixel_avatar_cache__;
+export function decodeContributionWeeks(raw: string | null): number[][] | undefined {
+  if (!raw) return undefined;
+  const parts = raw
+    .split('-')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return undefined;
+  return parts.map((w) =>
+    Array.from({ length: 7 }, (_, idx) => {
+      const n = Number(w[idx] ?? 0);
+      return Number.isFinite(n) ? Math.min(4, Math.max(0, n)) : 0;
+    })
+  );
 }
 
-export async function resolveLiveWeather(location: string): Promise<WeatherCondition> {
-  const cleanLoc = location.trim();
-  if (!cleanLoc) return 'clear-night';
-
-  const cache = getWeatherCache();
-  const key = cleanLoc.toLowerCase();
-  const hit = cache.get(key);
-  if (hit && hit.expiresAt > Date.now()) {
-    return hit.value;
-  }
-
-  let condition: WeatherCondition = 'clear-night';
-  try {
-    const geoRes = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cleanLoc)}&count=1&format=json`,
-      { signal: AbortSignal.timeout(1200) }
-    );
-    if (geoRes.ok) {
-      const geoData = (await geoRes.json()) as {
-        results?: Array<{ latitude: number; longitude: number }>;
-      };
-      const first = geoData.results?.[0];
-      if (first) {
-        const wxRes = await fetch(
-          `https://api.open-meteo.com/v1/forecast?latitude=${first.latitude}&longitude=${first.longitude}&current=weather_code,is_day`,
-          { signal: AbortSignal.timeout(1200) }
-        );
-        if (wxRes.ok) {
-          const wxData = (await wxRes.json()) as {
-            current?: { weather_code?: number; is_day?: number };
-          };
-          const code = wxData.current?.weather_code ?? 0;
-          const isDay = wxData.current?.is_day === 1;
-          if (code >= 51) {
-            condition = isDay ? 'rain-day' : 'rain-night';
-          } else if (code >= 2) {
-            condition = isDay ? 'cloudy-day' : 'cloudy-night';
-          } else {
-            condition = isDay ? 'clear-day' : 'clear-night';
-          }
-        }
-      }
-    }
-  } catch {
-    // Graceful fallback to clear-night
-  }
-
-  cache.set(key, { value: condition, expiresAt: Date.now() + 15 * 60 * 1000 });
-  return condition;
-}
-
-export async function resolveAvatarDataUri(username: string): Promise<string | null> {
-  const cleanUser = username.trim().replace(/[^a-zA-Z0-9-]/g, '');
-  if (!cleanUser) return null;
-
-  const cache = getAvatarCache();
-  const key = cleanUser.toLowerCase();
-  const hit = cache.get(key);
-  if (hit && hit.expiresAt > Date.now()) {
-    return hit.value;
-  }
-
-  let dataUri: string | null = null;
-  try {
-    const res = await fetch(`https://avatars.githubusercontent.com/${encodeURIComponent(cleanUser)}?s=120`, {
-      signal: AbortSignal.timeout(1800),
-    });
-    if (res.ok) {
-      const contentType = res.headers.get('content-type') || 'image/png';
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length > 0 && buf.length < 200_000) {
-        dataUri = `data:${contentType};base64,${buf.toString('base64')}`;
-      }
-    }
-  } catch {
-    dataUri = null;
-  }
-
-  cache.set(key, { value: dataUri, expiresAt: Date.now() + 30 * 60 * 1000 });
-  return dataUri;
-}
-
-function buildApiUrl(params: Record<string, string | number>): string {
+function buildApiUrl(params: Record<string, string | number | undefined>): string {
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
-    const str = String(v ?? '').trim();
+    if (v === undefined || v === null) continue;
+    const str = String(v).trim();
     if (str) sp.set(k, str);
   }
   return `/api/readme/pixel-card?${sp.toString()}`;
@@ -140,6 +54,64 @@ function buildApiUrl(params: Record<string, string | number>): string {
 
 export function getVisualAssetDir(templateId: VisualShowcaseTemplateId): string {
   return templateId === 'pixel-studio' ? 'pixel-studio' : 'studio-assets';
+}
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+export function buildVisualAboutRowHtml(params: {
+  assetDir: string;
+  displayName: string;
+  login: string;
+  htmlUrl: string;
+  avatarUrl: string;
+}): string {
+  const safeAvatarUrl = /^https:\/\/avatars\.githubusercontent\.com\//i.test(params.avatarUrl)
+    ? params.avatarUrl
+    : `https://avatars.githubusercontent.com/${encodeURIComponent(params.login)}?s=240`;
+
+  return [
+    '<p>',
+    `  <img src="./${params.assetDir}/about.svg" width="76%" alt="About ${escapeHtmlAttr(params.displayName)}" />`,
+    `  <a href="${escapeHtmlAttr(params.htmlUrl)}"><img src="${escapeHtmlAttr(safeAvatarUrl)}" width="17.5%" alt="${escapeHtmlAttr(params.displayName)}" /></a>`,
+    '</p>',
+  ].join('\n');
+}
+
+export function upgradeLegacyVisualAboutMarkdown(params: {
+  markdown: string;
+  login: string;
+  displayName: string;
+  htmlUrl: string;
+  avatarUrl: string;
+}): string {
+  const legacyRegex = /!\[About [^\]]*\]\(\.\/(pixel-studio|studio-assets)\/about\.svg\)/;
+  const match = params.markdown.match(legacyRegex);
+  if (!match) return params.markdown;
+
+  const replacement = buildVisualAboutRowHtml({
+    assetDir: match[1],
+    displayName: params.displayName,
+    login: params.login,
+    htmlUrl: params.htmlUrl,
+    avatarUrl: params.avatarUrl,
+  });
+  return params.markdown.replace(legacyRegex, replacement);
+}
+
+export function collectVerifiedStackItems(profile: DeveloperProfile, aiOutput: AiReadmeOutput): string[] {
+  return Array.from(
+    new Set([
+      ...profile.technologies.map((t) => t.name),
+      ...aiOutput.technical_skills_section.frameworks_and_libraries,
+      ...aiOutput.technical_skills_section.tools_and_platforms,
+    ])
+  ).filter(Boolean);
 }
 
 export function buildPixelStudioPreviewUrlMap(params: {
@@ -154,10 +126,12 @@ export function buildPixelStudioPreviewUrlMap(params: {
     ? customization.templateId
     : 'pixel-studio';
   const assetDir = getVisualAssetDir(theme);
+  const act = profile.activity_summary;
+  const encodedWeeks = encodeContributionWeeks(act.contribution_weeks);
 
   const commitLines =
-    profile.activity_summary.recent_commits && profile.activity_summary.recent_commits.length > 0
-      ? profile.activity_summary.recent_commits.map((c) => c.message).slice(0, 5)
+    act.recent_commits && act.recent_commits.length > 0
+      ? act.recent_commits.map((c) => c.message).slice(0, 5)
       : profile.featured_projects
           .slice(0, 4)
           .map((p) => `${p.name}: ${p.primary_language || p.category}`);
@@ -191,13 +165,18 @@ export function buildPixelStudioPreviewUrlMap(params: {
       type: 'hero',
       theme,
       user: user.login,
+      avatar: user.avatar_url,
       name: displayName,
-      bio: aiOutput.about_section || user.bio || aiOutput.developer_introduction,
+      bio: user.bio || aiOutput.about_section || aiOutput.developer_introduction,
       loc: user.location || '',
       repos: profile.statistics.original_repos_count,
       stars: profile.statistics.total_stars,
-      events: profile.activity_summary.recent_public_events_count,
+      events: act.recent_public_events_count,
       followers: user.followers,
+      contribs: act.total_contributions_last_year,
+      streak: act.current_streak_days,
+      bstreak: act.best_streak_days,
+      weeks: encodedWeeks,
       langs: langsParam,
       commits: commitLines.join('|'),
       projs: projsParam,
@@ -208,8 +187,9 @@ export function buildPixelStudioPreviewUrlMap(params: {
     type: 'about',
     theme,
     user: user.login,
+    avatar: user.avatar_url,
     name: displayName,
-    bio: aiOutput.about_section || user.bio || aiOutput.developer_introduction,
+    bio: user.bio || aiOutput.about_section || aiOutput.developer_introduction,
     loc: user.location || '',
     followers: user.followers,
     repos: profile.statistics.original_repos_count,
@@ -220,20 +200,37 @@ export function buildPixelStudioPreviewUrlMap(params: {
     type: 'stats',
     theme,
     repos: profile.statistics.original_repos_count,
-    events: profile.activity_summary.recent_public_events_count,
+    events: act.recent_public_events_count,
     stars: profile.statistics.total_stars,
     followers: user.followers,
+    contribs: act.total_contributions_last_year,
+    bstreak: act.best_streak_days,
+  });
+
+  const stackItems = collectVerifiedStackItems(profile, aiOutput);
+  map[`./${assetDir}/stack.svg`] = buildApiUrl({
+    type: 'stack',
+    theme,
+    user: user.login,
+    langs: profile.languages.slice(0, 6).map((l) => `${l.name}:${l.percentage}`).join(','),
+    items: stackItems.slice(0, 20).join('|'),
+    focus: profile.developer_interests.slice(0, 3).map((i) => i.domain).join('|'),
   });
 
   map[`./${assetDir}/activity.svg`] = buildApiUrl({
     type: 'activity',
     theme,
     user: user.login,
-    events: profile.activity_summary.recent_public_events_count,
+    events: act.recent_public_events_count,
     repos: profile.statistics.original_repos_count,
     stars: profile.statistics.total_stars,
     lang: profile.statistics.primary_language || 'Mixed',
-    seed: profile.activity_summary.last_public_activity_at || profile.collected_at.slice(0, 10),
+    seed: act.last_public_activity_at || profile.collected_at.slice(0, 10),
+    contribs: act.total_contributions_last_year,
+    streak: act.current_streak_days,
+    bstreak: act.best_streak_days,
+    prs: act.pull_requests_count,
+    weeks: encodedWeeks,
   });
 
   projects.forEach((p, idx) => {
@@ -249,129 +246,4 @@ export function buildPixelStudioPreviewUrlMap(params: {
   });
 
   return map;
-}
-
-export async function generatePixelStudioSvgAssets(params: {
-  profile: DeveloperProfile;
-  aiOutput: AiReadmeOutput;
-  customization: ReadmeCustomization;
-}): Promise<GeneratedSvgAsset[]> {
-  const { profile, aiOutput, customization } = params;
-  const user = profile.profile;
-  const displayName = user.name || user.login;
-  const theme: VisualShowcaseTemplateId = isVisualShowcaseTemplate(customization.templateId)
-    ? customization.templateId
-    : 'pixel-studio';
-  const assetDir = getVisualAssetDir(theme);
-  const palette = THEME_CARD_PALETTES[theme];
-
-  const commitLines =
-    profile.activity_summary.recent_commits && profile.activity_summary.recent_commits.length > 0
-      ? profile.activity_summary.recent_commits.map((c) => c.message).slice(0, 5)
-      : profile.featured_projects
-          .slice(0, 4)
-          .map((p) => `${p.name}: ${p.primary_language || p.category}`);
-
-  const [weather, avatarDataUri] = await Promise.all([
-    theme === 'pixel-studio' ? resolveLiveWeather(user.location || '') : Promise.resolve('clear-night' as WeatherCondition),
-    resolveAvatarDataUri(user.login),
-  ]);
-
-  const assets: GeneratedSvgAsset[] = [];
-
-  if (theme === 'pixel-studio') {
-    assets.push({
-      path: `${assetDir}/room.svg`,
-      content: renderPixelRoomSvg({
-        displayName,
-        commits: commitLines,
-        languages: profile.languages.slice(0, 8).map((l) => l.name),
-        weather,
-      }),
-    });
-  } else {
-    assets.push({
-      path: `${assetDir}/hero.svg`,
-      content: renderVisualThemeHeroSvg({
-        theme,
-        username: user.login,
-        displayName,
-        bio: aiOutput.about_section || user.bio || aiOutput.developer_introduction,
-        location: user.location || '',
-        repos: profile.statistics.original_repos_count,
-        stars: profile.statistics.total_stars,
-        events: profile.activity_summary.recent_public_events_count,
-        followers: user.followers,
-        languages: profile.languages.slice(0, 6).map((l) => ({
-          name: l.name,
-          percentage: l.percentage,
-        })),
-        commits: commitLines,
-        projects: profile.featured_projects.slice(0, 6).map((p) => ({
-          name: p.name,
-          stars: p.stargazers_count,
-          language: p.primary_language || 'Code',
-        })),
-        avatarDataUri,
-      }),
-    });
-  }
-
-  assets.push({
-    path: `${assetDir}/about.svg`,
-    content: renderAboutCardSvg({
-      name: displayName,
-      bio: aiOutput.about_section || user.bio || aiOutput.developer_introduction,
-      location: user.location || '',
-      followers: user.followers,
-      repos: profile.statistics.original_repos_count,
-      stars: profile.statistics.total_stars,
-      avatarDataUri,
-      palette,
-    }),
-  });
-
-  if (customization.showStats) {
-    assets.push({
-      path: `${assetDir}/stats.svg`,
-      content: renderStatsBarSvg({
-        repos: profile.statistics.original_repos_count,
-        events: profile.activity_summary.recent_public_events_count,
-        stars: profile.statistics.total_stars,
-        followers: user.followers,
-        palette,
-      }),
-    });
-    assets.push({
-      path: `${assetDir}/activity.svg`,
-      content: renderActivityCardSvg({
-        username: user.login,
-        events: profile.activity_summary.recent_public_events_count,
-        repos: profile.statistics.original_repos_count,
-        stars: profile.statistics.total_stars,
-        primaryLanguage: profile.statistics.primary_language || 'Mixed',
-        seedDates:
-          profile.activity_summary.last_public_activity_at || profile.collected_at.slice(0, 10),
-        palette,
-      }),
-    });
-  }
-
-  const repoByName = new Map(profile.featured_projects.map((p) => [p.name.toLowerCase(), p]));
-  const projects = aiOutput.featured_project_descriptions.slice(0, customization.maxFeaturedProjects);
-  projects.forEach((p, idx) => {
-    const meta = repoByName.get(p.name.toLowerCase());
-    assets.push({
-      path: `${assetDir}/project-${idx + 1}.svg`,
-      content: renderProjectCardSvg({
-        name: p.name,
-        description: p.summary,
-        stars: meta?.stargazers_count ?? 0,
-        language: meta?.primary_language || p.tech_highlights[0] || 'Code',
-        palette,
-      }),
-    });
-  });
-
-  return assets;
 }

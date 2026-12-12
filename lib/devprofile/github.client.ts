@@ -15,6 +15,92 @@ interface CacheEntry<T> {
   data: T;
 }
 
+export interface ParsedContributionCalendar {
+  totalContributionsLastYear: number;
+  currentStreakDays: number;
+  bestStreakDays: number;
+  contributionWeeks: number[][];
+  lastActiveDate: string | null;
+}
+
+export function parseContributionCalendarHtml(html: string): ParsedContributionCalendar | null {
+  const totalMatch = html.match(/([\d,]+)\s+contributions?\s+in\s+the\s+last\s+year/i);
+  const totalFromHeading = totalMatch ? Number(totalMatch[1].replace(/,/g, '')) : 0;
+
+  const dayMap = new Map<string, number>();
+  const tdRegex = /<td\b[^>]*data-date="(\d{4}-\d{2}-\d{2})"[^>]*>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = tdRegex.exec(html)) !== null) {
+    const tag = match[0];
+    const date = match[1];
+    const levelMatch = tag.match(/data-level="(\d)"/i);
+    const level = levelMatch ? Math.min(4, Math.max(0, Number(levelMatch[1]))) : 0;
+    dayMap.set(date, level);
+  }
+
+  if (dayMap.size === 0) {
+    return null;
+  }
+
+  const sortedDays = Array.from(dayMap.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([date, level]) => ({ date, level }));
+
+  let bestStreak = 0;
+  let running = 0;
+  let lastActiveDate: string | null = null;
+  for (const day of sortedDays) {
+    if (day.level > 0) {
+      running += 1;
+      if (running > bestStreak) bestStreak = running;
+      lastActiveDate = day.date;
+    } else {
+      running = 0;
+    }
+  }
+
+  // Current streak: include today if active, otherwise count ending yesterday
+  let currentStreak = 0;
+  if (sortedDays.length > 0) {
+    let idx = sortedDays.length - 1;
+    if (sortedDays[idx].level === 0 && idx > 0) {
+      idx -= 1;
+    }
+    while (idx >= 0 && sortedDays[idx].level > 0) {
+      currentStreak += 1;
+      idx -= 1;
+    }
+  }
+
+  // Build last 17 weeks (aligned Sunday=0 .. Saturday=6)
+  const lastDays = sortedDays.slice(-17 * 7);
+  const contributionWeeks: number[][] = [];
+  let currentWeek: number[] = [];
+  for (const day of lastDays) {
+    const dow = new Date(`${day.date}T00:00:00Z`).getUTCDay();
+    if (currentWeek.length === 0 && dow > 0) {
+      for (let pad = 0; pad < dow; pad++) currentWeek.push(0);
+    }
+    currentWeek.push(day.level);
+    if (currentWeek.length === 7) {
+      contributionWeeks.push(currentWeek);
+      currentWeek = [];
+    }
+  }
+  if (currentWeek.length > 0) {
+    while (currentWeek.length < 7) currentWeek.push(0);
+    contributionWeeks.push(currentWeek);
+  }
+
+  return {
+    totalContributionsLastYear: Number.isFinite(totalFromHeading) ? totalFromHeading : 0,
+    currentStreakDays: currentStreak,
+    bestStreakDays: bestStreak,
+    contributionWeeks: contributionWeeks.slice(-17),
+    lastActiveDate,
+  };
+}
+
 export interface InspectedRepoFiles {
   repoFullName: string;
   readmeContent: string | null;
@@ -289,11 +375,82 @@ export class GitHubClient {
     signal?: AbortSignal
   ): Promise<RawGitHubEvent[]> {
     const res = await this.requestJson<RawGitHubEvent[]>(
-      `/users/${encodeURIComponent(username)}/events/public?per_page=30`,
+      `/users/${encodeURIComponent(username)}/events/public?per_page=100`,
       signal,
       true
     );
     return res ?? [];
+  }
+
+  async fetchContributionCalendar(
+    username: string,
+    signal?: AbortSignal
+  ): Promise<ParsedContributionCalendar | null> {
+    const cache = getCacheStore();
+    const url = `https://github.com/users/${encodeURIComponent(username)}/contributions`;
+    const cacheKey = `contrib:${url}`;
+    const cached = cache.get(cacheKey) as CacheEntry<ParsedContributionCalendar | null> | undefined;
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+
+    try {
+      const timeoutController = new AbortController();
+      const timer = setTimeout(() => timeoutController.abort(), 6000);
+      const onOuterAbort = () => timeoutController.abort();
+      signal?.addEventListener('abort', onOuterAbort, { once: true });
+      try {
+        const res = await fetch(url, {
+          headers: {
+            Accept: 'text/html',
+            'User-Agent': 'DevProfile-AI-Analyzer/1.0',
+          },
+          signal: timeoutController.signal,
+          cache: 'no-store',
+        });
+        if (!res.ok) return null;
+        const html = await res.text();
+        const parsed = parseContributionCalendarHtml(html);
+        cache.set(cacheKey, {
+          etag: null,
+          expiresAt: Date.now() + CACHE_TTL_MS,
+          data: parsed,
+        });
+        return parsed;
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', onOuterAbort);
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  async fetchRecentRepoCommits(
+    fullName: string,
+    signal?: AbortSignal,
+    perPage = 4
+  ): Promise<Array<{ repo: string; message: string; created_at: string }>> {
+    const items = await this.requestJson<
+      Array<{ commit?: { message?: string; author?: { date?: string } } }>
+    >(`/repos/${fullName}/commits?per_page=${perPage}`, signal, true);
+    if (!Array.isArray(items)) return [];
+
+    const repoShort = fullName.split('/').pop() || fullName;
+    const commits: Array<{ repo: string; message: string; created_at: string }> = [];
+    for (const item of items) {
+      const cleanMsg = String(item.commit?.message ?? '')
+        .split('\n')[0]
+        .trim()
+        .slice(0, 56);
+      if (!cleanMsg) continue;
+      commits.push({
+        repo: repoShort,
+        message: `${repoShort}: ${cleanMsg}`,
+        created_at: item.commit?.author?.date || new Date().toISOString(),
+      });
+    }
+    return commits;
   }
 
   private async fetchRawContent(

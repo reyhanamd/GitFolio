@@ -18,10 +18,7 @@ import {
   README_TEMPLATES,
   ReadmeTemplateId,
 } from '@/lib/devprofile/schemas';
-import {
-  buildStickerStripMarkdown,
-  getTechStickerSpec,
-} from '@/lib/devprofile/tech.stickers';
+import { getTechStickerSpec } from '@/lib/devprofile/tech.stickers';
 import VisualThemeGallery from './VisualThemeGallery';
 
 interface IntelligenceDashboardProps {
@@ -52,23 +49,33 @@ export default function IntelligenceDashboard({
   const [customInstruction, setCustomInstruction] = useState('');
   const [showAllRepos, setShowAllRepos] = useState(false);
   const [copiedStickers, setCopiedStickers] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
 
   const user = profile.profile;
+  const effectiveAvatarSrc =
+    failedAvatarUrl === user.avatar_url
+      ? `/api/readme/avatar?user=${encodeURIComponent(user.login)}&url=${encodeURIComponent(
+          user.avatar_url
+        )}`
+      : user.avatar_url;
   const stats = profile.statistics;
+
+  const act = profile.activity_summary;
 
   const stickerNames = Array.from(
     new Set([
-      ...profile.languages.slice(0, 6).map((l) => l.name),
-      ...profile.technologies.slice(0, 8).map((t) => t.name),
+      ...profile.languages.slice(0, 10).map((l) => l.name),
+      ...profile.technologies.slice(0, 24).map((t) => t.name),
     ])
   );
 
   const handleCopyStickerPack = async () => {
     if (stickerNames.length === 0) return;
     try {
-      await navigator.clipboard.writeText(
-        buildStickerStripMarkdown(stickerNames, 'for-the-badge')
-      );
+      const codeChips = stickerNames
+        .map((name) => `\`${getTechStickerSpec(name).name}\``)
+        .join(' ');
+      await navigator.clipboard.writeText(codeChips);
       setCopiedStickers(true);
       setTimeout(() => setCopiedStickers(false), 2000);
     } catch {
@@ -83,11 +90,16 @@ export default function IntelligenceDashboard({
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="flex items-start gap-4">
             <Image
-              src={user.avatar_url}
+              src={effectiveAvatarSrc}
               alt={`${user.login} avatar`}
               width={64}
               height={64}
               referrerPolicy="no-referrer"
+              onError={() => {
+                if (failedAvatarUrl !== user.avatar_url) {
+                  setFailedAvatarUrl(user.avatar_url);
+                }
+              }}
               className="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-cover"
             />
             <div>
@@ -254,6 +266,20 @@ export default function IntelligenceDashboard({
       {/* Unboxed KPI Strip */}
       <div className="grid grid-cols-2 gap-6 border-b border-slate-200 py-6 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-slate-200">
         <div className="sm:pr-6">
+          <p className="text-xs text-slate-500">Contributions (1Y)</p>
+          <p className="mt-1 font-display text-2xl font-bold text-slate-950 tabular-nums">
+            {typeof act.total_contributions_last_year === 'number'
+              ? act.total_contributions_last_year.toLocaleString()
+              : act.recent_public_events_count.toLocaleString()}
+          </p>
+          <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+            {typeof act.best_streak_days === 'number'
+              ? `Current ${act.current_streak_days ?? 0}d · Best ${act.best_streak_days}d streak`
+              : `${act.recent_public_events_count} recent public events`}
+          </p>
+        </div>
+
+        <div className="sm:px-6">
           <p className="text-xs text-slate-500">Repositories</p>
           <p className="mt-1 font-display text-2xl font-bold text-slate-950 tabular-nums">
             {stats.total_accessible_repos}
@@ -264,31 +290,23 @@ export default function IntelligenceDashboard({
         </div>
 
         <div className="sm:px-6">
-          <p className="text-xs text-slate-500">Primary Language</p>
-          <p className="mt-1 font-display text-2xl font-bold text-slate-950">
-            {stats.primary_language || 'Mixed'}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
-            {profile.languages.length} measured
-          </p>
-        </div>
-
-        <div className="sm:px-6">
           <p className="text-xs text-slate-500">Stars &amp; Forks</p>
           <p className="mt-1 font-display text-2xl font-bold text-slate-950 tabular-nums">
             {stats.total_stars.toLocaleString()}
           </p>
           <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
-            {stats.total_forks.toLocaleString()} forks
+            {stats.total_forks.toLocaleString()} forks · {stats.primary_language || 'Mixed'}
           </p>
         </div>
 
         <div className="sm:pl-6">
           <p className="text-xs text-slate-500">Verified Stack Items</p>
           <p className="mt-1 font-display text-2xl font-bold text-slate-950 tabular-nums">
-            {profile.technologies.length}
+            {profile.technologies.length + profile.languages.length}
           </p>
-          <p className="mt-0.5 text-xs text-slate-500">From manifests &amp; configs</p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {profile.languages.length} languages · {profile.technologies.length} manifests
+          </p>
         </div>
       </div>
 
@@ -397,6 +415,69 @@ export default function IntelligenceDashboard({
             )}
           </div>
 
+          {/* Live Activity & Latest Commits */}
+          <div className="border-t border-slate-200 pt-6">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="font-display text-base font-semibold text-slate-950">
+                Real GitHub Activity
+              </h2>
+              <span className="font-mono text-xs text-slate-500 tabular-nums">
+                {typeof act.total_contributions_last_year === 'number'
+                  ? `${act.total_contributions_last_year.toLocaleString()} contributions (1Y)`
+                  : `${act.recent_public_events_count} recent events`}
+              </span>
+            </div>
+
+            {act.contribution_weeks && act.contribution_weeks.length > 0 && (
+              <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 p-3">
+                <div className="inline-flex gap-1">
+                  {act.contribution_weeks.slice(-17).map((week, wi) => (
+                    <div key={wi} className="flex flex-col gap-1">
+                      {week.map((lvl, di) => {
+                        const cellBg =
+                          lvl >= 4
+                            ? 'bg-emerald-400'
+                            : lvl === 3
+                            ? 'bg-emerald-500'
+                            : lvl === 2
+                            ? 'bg-emerald-700'
+                            : lvl === 1
+                            ? 'bg-emerald-900'
+                            : 'bg-slate-800';
+                        return <span key={di} className={`h-2.5 w-2.5 rounded-[2px] ${cellBg}`} />;
+                      })}
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-slate-300 tabular-nums">
+                  <span>Current: {act.current_streak_days ?? 0}d</span>
+                  <span>Best: {act.best_streak_days ?? 0}d</span>
+                  <span>Events: {act.recent_public_events_count}</span>
+                  {(act.pull_requests_count ?? 0) > 0 && (
+                    <span>PRs: {act.pull_requests_count}</span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {act.recent_commits && act.recent_commits.length > 0 && (
+              <div className="mt-3 space-y-1.5">
+                <p className="text-xs font-medium text-slate-700">Latest Public Commits</p>
+                <ul className="divide-y divide-slate-100 text-xs">
+                  {act.recent_commits.slice(0, 4).map((c, idx) => (
+                    <li key={`${c.repo}-${idx}`} className="py-1.5">
+                      <span className="font-mono font-semibold text-slate-800">
+                        {c.repo.includes('/') ? c.repo.split('/').slice(1).join('/') : c.repo}
+                      </span>
+                      <span className="mx-1.5 text-slate-400">·</span>
+                      <span className="text-slate-600">{c.message}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
           {/* Verified Technologies Table */}
           <div className="border-t border-slate-200 pt-6">
             <h2 className="font-display text-base font-semibold text-slate-950">
@@ -422,7 +503,7 @@ export default function IntelligenceDashboard({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {profile.technologies.slice(0, 14).map((tech) => (
+                    {profile.technologies.slice(0, 24).map((tech) => (
                       <tr key={tech.name}>
                         <td className="py-2 font-medium text-slate-900">{tech.name}</td>
                         <td className="py-2 capitalize text-slate-600">{tech.category}</td>

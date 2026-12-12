@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { compileMarkdownReadme } from '@/lib/devprofile/readme.compiler';
-import {
-  generatePixelStudioSvgAssets,
-  getVisualAssetDir,
-} from '@/lib/devprofile/pixel-studio.assets';
+import { getVisualAssetDir } from '@/lib/devprofile/pixel-studio.assets';
+import { generatePixelStudioSvgAssets } from '@/lib/devprofile/pixel-studio.server';
 import {
   AiReadmeOutputSchema,
   DeveloperProfileSchema,

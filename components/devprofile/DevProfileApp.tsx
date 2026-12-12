@@ -18,6 +18,7 @@ import {
   ReadmeTemplateId,
 } from '@/lib/devprofile/schemas';
 import type { ReadmeGenerationRecord } from '@/lib/devprofile/db';
+import { upgradeLegacyVisualAboutMarkdown } from '@/lib/devprofile/pixel-studio.assets';
 
 type AppView = 'landing' | 'analyzing' | 'dashboard' | 'workspace';
 
@@ -314,7 +315,22 @@ export default function DevProfileApp() {
   };
 
   const handleRestoreHistory = async (record: ReadmeGenerationRecord) => {
-    setMarkdown(record.markdown);
+    const activeForRecord =
+      profile && profile.profile.login.toLowerCase() === record.username.toLowerCase()
+        ? profile
+        : null;
+    const upgradedMarkdown = upgradeLegacyVisualAboutMarkdown({
+      markdown: record.markdown,
+      login: activeForRecord?.profile.login || record.username,
+      displayName: activeForRecord?.profile.name || record.username,
+      htmlUrl:
+        activeForRecord?.profile.html_url ||
+        `https://github.com/${encodeURIComponent(record.username)}`,
+      avatarUrl:
+        activeForRecord?.profile.avatar_url ||
+        `https://avatars.githubusercontent.com/${encodeURIComponent(record.username)}?s=240`,
+    });
+    setMarkdown(upgradedMarkdown);
     setAiOutput(record.ai_output);
     setCustomization(ReadmeCustomizationSchema.parse(record.customization));
     setSourceMode(record.source_mode);
@@ -334,6 +350,16 @@ export default function DevProfileApp() {
             if (completeMatch?.[1]) {
               const parsed = JSON.parse(completeMatch[1]) as { profile: DeveloperProfile };
               setProfile(parsed.profile);
+              setMarkdown((prev) =>
+                upgradeLegacyVisualAboutMarkdown({
+                  markdown: prev,
+                  login: parsed.profile.profile.login,
+                  displayName:
+                    parsed.profile.profile.name || parsed.profile.profile.login,
+                  htmlUrl: parsed.profile.profile.html_url,
+                  avatarUrl: parsed.profile.profile.avatar_url,
+                })
+              );
             }
           }
         } catch {

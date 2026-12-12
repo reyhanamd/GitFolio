@@ -5,6 +5,7 @@ import {
   ThemeCardPalette,
   escapeXml,
   hashString,
+  renderAvatarPixelGridSvg,
   truncateText,
   wrapTextLines,
 } from './pixel-studio.svg';
@@ -19,10 +20,15 @@ export interface VisualHeroInput {
   stars: number;
   events: number;
   followers: number;
+  totalContributions?: number;
+  currentStreak?: number;
+  bestStreak?: number;
+  contributionWeeks?: number[][];
   languages: Array<{ name: string; percentage: number }>;
   commits: string[];
   projects: Array<{ name: string; stars: number; language: string }>;
   avatarDataUri: string | null;
+  avatarPixelGrid?: string[][] | null;
 }
 
 export const THEME_CARD_PALETTES: Record<VisualShowcaseTemplateId, ThemeCardPalette> = {
@@ -208,16 +214,23 @@ function renderShowcaseGradientHeroSvg(input: VisualHeroInput): string {
   const avatarEl = input.avatarDataUri
     ? `<clipPath id="avClip"><rect x="34" y="34" width="58" height="58" rx="12"/></clipPath>
        <image href="${input.avatarDataUri}" x="34" y="34" width="58" height="58" clip-path="url(#avClip)" preserveAspectRatio="xMidYMid slice"/>`
+    : input.avatarPixelGrid && input.avatarPixelGrid.length > 0
+    ? renderAvatarPixelGridSvg(input.avatarPixelGrid, 34, 34, 58, 12)
     : `<rect x="34" y="34" width="58" height="58" rx="12" fill="#133845" stroke="#2dd4bf" stroke-width="1.5"/>
        <text x="63" y="71" text-anchor="middle" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="#2dd4bf">${escapeXml(
          (input.username[0] || 'D').toUpperCase()
        )}</text>`;
 
+  const hasContribs = typeof input.totalContributions === 'number';
   const kpis = [
     { val: input.followers.toLocaleString(), label: 'Followers', x: 105 },
     { val: input.repos.toLocaleString(), label: 'Repositories', x: 315 },
     { val: input.stars.toLocaleString(), label: 'Stars', x: 525 },
-    { val: input.events.toLocaleString(), label: 'Recent Events', x: 735 },
+    {
+      val: (hasContribs ? input.totalContributions ?? 0 : input.events).toLocaleString(),
+      label: hasContribs ? 'Contributions (1Y)' : 'Recent Events',
+      x: 735,
+    },
   ];
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="310" viewBox="0 0 840 310" role="img" aria-label="Showcase Pro banner for ${safeName}">
@@ -372,8 +385,12 @@ function renderWowAsciiHeroSvg(input: VisualHeroInput): string {
     <text x="166" y="254" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="#f8fafc">${input.stars.toLocaleString()}</text>
     <text x="166" y="274" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="#64748b">STARS</text>
 
-    <text x="276" y="254" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="#f8fafc">${input.events.toLocaleString()}</text>
-    <text x="276" y="274" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="#64748b">EVENTS</text>
+    <text x="276" y="254" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="#f8fafc">${(
+      typeof input.totalContributions === 'number' ? input.totalContributions : input.events
+    ).toLocaleString()}</text>
+    <text x="276" y="274" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="#64748b">${
+      typeof input.totalContributions === 'number' ? 'CONTRIBS (1Y)' : 'EVENTS'
+    }</text>
 
     <text x="388" y="254" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="#f8fafc">${input.followers.toLocaleString()}</text>
     <text x="388" y="274" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="#64748b">FOLLOWERS</text>
@@ -392,19 +409,34 @@ function renderContributionCityHeroSvg(input: VisualHeroInput): string {
   const originX = 330;
   const originY = 216;
 
+  const weeks =
+    input.contributionWeeks && input.contributionWeeks.length > 0
+      ? input.contributionWeeks.slice(-17)
+      : null;
+
   for (let row = 0; row < 4; row++) {
     for (let col = 0; col < 17; col++) {
-      const hVal = hashString(`${seed}:${col}:${row}`) % 10;
-      const baseH =
-        input.events === 0 && input.repos === 0
-          ? 8
-          : hVal < 2
-          ? 14
-          : hVal < 5
-          ? 30 + hVal * 6
-          : hVal < 8
-          ? 56 + hVal * 7
-          : 90 + (hVal - 7) * 18;
+      let baseH = 14;
+      if (weeks) {
+        const w = weeks[col] || [];
+        // Sum two calendar days per isometric depth band so all 7 weekdays influence the tower
+        const lvlA = w[row * 2] ?? 0;
+        const lvlB = row * 2 + 1 < 7 ? w[row * 2 + 1] ?? 0 : lvlA;
+        const avg = (lvlA + lvlB) / 2;
+        baseH = avg === 0 ? 12 : Math.round(22 + avg * 24);
+      } else {
+        const hVal = hashString(`${seed}:${col}:${row}`) % 10;
+        baseH =
+          input.events === 0 && input.repos === 0
+            ? 8
+            : hVal < 2
+            ? 14
+            : hVal < 5
+            ? 30 + hVal * 6
+            : hVal < 8
+            ? 56 + hVal * 7
+            : 90 + (hVal - 7) * 18;
+      }
 
       const cx = originX + col * 28 - row * 22;
       const cy = originY + col * 6.5 + row * 16;
@@ -423,6 +455,13 @@ function renderContributionCityHeroSvg(input: VisualHeroInput): string {
       );
     }
   }
+
+  const cityMainMetric =
+    typeof input.totalContributions === 'number' ? input.totalContributions : input.events;
+  const citySubLabel =
+    typeof input.totalContributions === 'number'
+      ? 'CONTRIBUTIONS THIS YEAR'
+      : 'RECENT ACTIVITY SKYLINE';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="320" viewBox="0 0 840 320" role="img" aria-label="Contribution City 3D skyline for ${safeName}">
   <defs>
@@ -452,9 +491,9 @@ function renderContributionCityHeroSvg(input: VisualHeroInput): string {
     ${towers.join('')}
     <rect x="0" y="108" width="265" height="212" fill="url(#citySky)" opacity="0.78"/>
     <text x="28" y="142" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.5" fill="#6ee7b7">CONTRIBUTION CITY</text>
-    <text x="28" y="182" font-family="ui-monospace, monospace" font-size="38" font-weight="800" fill="#ecfdf5">${input.events.toLocaleString()}</text>
-    <text x="28" y="204" font-family="ui-monospace, monospace" font-size="10.5" letter-spacing="1.1" fill="#99f6e4">RECENT ACTIVITY SKYLINE</text>
-    <text x="28" y="284" font-family="ui-monospace, monospace" font-size="12" fill="#a7f3d0">${input.repos} public repos · ${input.followers} followers</text>
+    <text x="28" y="182" font-family="ui-monospace, monospace" font-size="38" font-weight="800" fill="#ecfdf5">${cityMainMetric.toLocaleString()}</text>
+    <text x="28" y="204" font-family="ui-monospace, monospace" font-size="10.5" letter-spacing="1.1" fill="#99f6e4">${citySubLabel}</text>
+    <text x="28" y="284" font-family="ui-monospace, monospace" font-size="12" fill="#a7f3d0">${input.repos} public repos · ${input.bestStreak ?? 0}d best streak</text>
   </g>
 </svg>`;
 }
@@ -566,26 +605,52 @@ function renderCommitMatrixHeroSvg(input: VisualHeroInput): string {
   }
 
   const tiles: string[] = [];
-  for (let col = 0; col < 22; col++) {
-    for (let row = 0; row < 10; row++) {
-      const distCenter = Math.abs(col - 9) * 0.7 + Math.abs(row - 4.5);
-      const v = hashString(`${seed}:${col}:${row}`) % 16;
-      // Sparse clustered constellation of glowing blocks + scattered mini clusters
-      const inCluster = distCenter < 4.4 || (col > 16 && row > 5 && v > 6);
-      if (!inCluster && v < 12) continue;
-      const isGold = inCluster && v >= 13;
-      const fill = isGold ? '#facc15' : greens[1 + (v % 4)];
-      const x = 358 + col * 20;
-      const y = 32 + row * 20;
-      const anim =
-        isGold || v % 5 === 0
-          ? `<animate attributeName="opacity" values="0.95;0.42;0.95" dur="${2.1 + ((col + row) % 3) * 0.7}s" repeatCount="indefinite"/>`
-          : '';
-      tiles.push(`<rect x="${x}" y="${y}" width="15" height="15" rx="3.5" fill="${fill}">${anim}</rect>`);
+  const realWeeks =
+    input.contributionWeeks && input.contributionWeeks.length > 0
+      ? input.contributionWeeks.slice(-17)
+      : null;
+
+  if (realWeeks) {
+    for (let col = 0; col < realWeeks.length; col++) {
+      const week = realWeeks[col] || [];
+      for (let row = 0; row < 7; row++) {
+        const level = Math.min(4, Math.max(0, week[row] ?? 0));
+        const isGold = level === 4;
+        const fill = level === 0 ? '#0c1914' : isGold ? '#facc15' : greens[level];
+        const x = 394 + col * 24;
+        const y = 48 + row * 24;
+        const anim =
+          isGold || level === 3
+            ? `<animate attributeName="opacity" values="0.95;0.45;0.95" dur="${2.0 + ((col + row) % 3) * 0.6}s" repeatCount="indefinite"/>`
+            : '';
+        tiles.push(`<rect x="${x}" y="${y}" width="17" height="17" rx="3.5" fill="${fill}">${anim}</rect>`);
+      }
+    }
+  } else {
+    for (let col = 0; col < 22; col++) {
+      for (let row = 0; row < 10; row++) {
+        const distCenter = Math.abs(col - 9) * 0.7 + Math.abs(row - 4.5);
+        const v = hashString(`${seed}:${col}:${row}`) % 16;
+        const inCluster = distCenter < 4.4 || (col > 16 && row > 5 && v > 6);
+        if (!inCluster && v < 12) continue;
+        const isGold = inCluster && v >= 13;
+        const fill = isGold ? '#facc15' : greens[1 + (v % 4)];
+        const x = 358 + col * 20;
+        const y = 32 + row * 20;
+        const anim =
+          isGold || v % 5 === 0
+            ? `<animate attributeName="opacity" values="0.95;0.42;0.95" dur="${2.1 + ((col + row) % 3) * 0.7}s" repeatCount="indefinite"/>`
+            : '';
+        tiles.push(`<rect x="${x}" y="${y}" width="15" height="15" rx="3.5" fill="${fill}">${anim}</rect>`);
+      }
     }
   }
 
   const latestCommit = escapeXml(truncateText(input.commits[0] || 'feat: ship continuous updates', 44));
+  const summaryMetric =
+    typeof input.totalContributions === 'number'
+      ? `${input.totalContributions.toLocaleString()} contribs · ${input.bestStreak ?? 0}d streak · ★ ${input.stars}`
+      : `${input.events} events · ${input.repos} repos · ★ ${input.stars}`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="256" viewBox="0 0 840 256" role="img" aria-label="Commit Matrix for ${safeName}">
   <defs>
@@ -599,7 +664,7 @@ function renderCommitMatrixHeroSvg(input: VisualHeroInput): string {
     <text x="34" y="90" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" font-weight="800" fill="#f0fdf4">${safeName}</text>
     <text x="34" y="116" font-family="ui-monospace, monospace" font-size="13" fill="#86efac">@${escapeXml(input.username)}</text>
     <text x="34" y="168" font-family="ui-monospace, monospace" font-size="12" fill="#4ade80">&gt; ${latestCommit}</text>
-    <text x="34" y="216" font-family="ui-monospace, monospace" font-size="12" fill="#94a3b8">${input.events} events · ${input.repos} repos · ★ ${input.stars}</text>
+    <text x="34" y="216" font-family="ui-monospace, monospace" font-size="12" fill="#94a3b8">${escapeXml(summaryMetric)}</text>
   </g>
 </svg>`;
 }
@@ -669,7 +734,11 @@ function renderRetroCrtHeroSvg(input: VisualHeroInput): string {
       input.username.toLowerCase()
     )}@github:~/$ neofetch --profile</text>
     <text x="34" y="88" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="28" font-weight="700" fill="#fbbf24">${safeName}</text>
-    <text x="34" y="114" font-family="ui-monospace, monospace" font-size="12.5" fill="#a7f3d0">REPOS: ${input.repos}  |  STARS: ${input.stars}  |  EVENTS: ${input.events}  |  FOLLOWERS: ${input.followers}</text>
+    <text x="34" y="114" font-family="ui-monospace, monospace" font-size="12.5" fill="#a7f3d0">REPOS: ${input.repos}  |  STARS: ${input.stars}  |  ${
+      typeof input.totalContributions === 'number'
+        ? `CONTRIBS (1Y): ${input.totalContributions}  |  STREAK: ${input.bestStreak ?? 0}d`
+        : `EVENTS: ${input.events}  |  FOLLOWERS: ${input.followers}`
+    }</text>
     <line x1="34" y1="132" x2="800" y2="132" stroke="#1e3a22"/>
     ${commits
       .map(
