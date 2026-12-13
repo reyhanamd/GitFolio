@@ -159,37 +159,22 @@ body {
   border-radius: 10px;
 }
 
-.github-markdown p:has(> img[src*="type=about"]) {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.github-markdown p:has(> img[src*="type=about"]) > img[src*="type=about"] {
-  width: 76%;
-  min-width: 0;
-  flex: 1 1 0%;
-  margin: 0;
-}
-
-.github-markdown p:has(> img[src*="type=about"]) > a {
-  width: 17.5%;
-  flex: 0 0 17.5%;
-  display: block;
-}
-
-.github-markdown p:has(> img[src*="type=about"]) > a > img {
-  width: 100% !important;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  margin: 0;
+.github-markdown td img[align="right"] {
+  float: right;
+  margin: 0 0 8px 16px;
   border-radius: 10px;
-  border: 2px solid #cbd5e1;
+  border: 1.5px solid #cbd5e1;
 }
 
-.github-markdown.github-markdown-dark p:has(> img[src*="type=about"]) > a > img {
-  border-color: #f0f6fc;
+.github-markdown.github-markdown-dark td img[align="right"] {
+  border-color: #30363d;
+}
+
+.github-markdown p:has(> a > img[src*="type=about"]) > a,
+.github-markdown p:has(> a > img[src*="type=about"]) > a > img {
+  display: block;
+  width: 100%;
+  margin: 0;
 }
 
 .github-markdown p:has(> a > img[src*="type=project"]) {

@@ -9,7 +9,8 @@ import { GroundedValidationResult } from './response.parser';
 
 export function buildEvidenceOnlyAiShape(
   profile: DeveloperProfile,
-  maxProjects = 4
+  maxProjects = 4,
+  selectedProjectNames: string[] = []
 ): AiReadmeOutput {
   const displayName = profile.profile.name || `@${profile.profile.login}`;
   const topLangs = profile.languages.slice(0, 3).map((l) => l.name);
@@ -76,9 +77,44 @@ export function buildEvidenceOnlyAiShape(
       summary_note:
         'Listed directly from GitHub language byte metrics and inspected repository manifests.',
     },
-    featured_project_descriptions: profile.featured_projects
-      .slice(0, maxProjects)
-      .map((p) => ({
+    featured_project_descriptions: (() => {
+      if (selectedProjectNames.length > 0) {
+        const featMap = new Map(profile.featured_projects.map((p) => [p.name.toLowerCase(), p]));
+        const allMap = new Map(
+          profile.all_repositories_summary.map((r) => [r.name.toLowerCase(), r])
+        );
+        const picked: AiReadmeOutput['featured_project_descriptions'] = [];
+        for (const rawName of selectedProjectNames.slice(0, 6)) {
+          const key = rawName.toLowerCase();
+          const feat = featMap.get(key);
+          if (feat) {
+            picked.push({
+              name: feat.name,
+              html_url: feat.html_url,
+              summary:
+                feat.description ||
+                feat.readme_summary ||
+                `${feat.category} repository (${feat.primary_language || 'multi-language'}).`,
+              tech_highlights: feat.detected_technologies.slice(0, 4).map((t) => t.name),
+            });
+            continue;
+          }
+          const summary = allMap.get(key);
+          if (summary) {
+            picked.push({
+              name: summary.name,
+              html_url: summary.html_url,
+              summary:
+                summary.description ||
+                `${summary.category} repository (${summary.language || 'multi-language'}).`,
+              tech_highlights: summary.language ? [summary.language] : [],
+            });
+          }
+        }
+        if (picked.length > 0) return picked;
+      }
+
+      return profile.featured_projects.slice(0, maxProjects).map((p) => ({
         name: p.name,
         html_url: p.html_url,
         summary:
@@ -86,7 +122,8 @@ export function buildEvidenceOnlyAiShape(
           p.readme_summary ||
           `${p.category} repository (${p.primary_language || 'multi-language'}).`,
         tech_highlights: p.detected_technologies.slice(0, 4).map((t) => t.name),
-      })),
+      }));
+    })(),
     statistics_section_config: {
       include_repo_summary: true,
       include_language_breakdown: profile.languages.length > 0,
@@ -113,7 +150,8 @@ export async function generateProfileReadmeContent(params: {
   if (params.mode === 'evidence-draft') {
     const output = buildEvidenceOnlyAiShape(
       params.profile,
-      params.customization.maxFeaturedProjects
+      params.customization.maxFeaturedProjects,
+      params.customization.selectedProjectNames ?? []
     );
     return {
       output,

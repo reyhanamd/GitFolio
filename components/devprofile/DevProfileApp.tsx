@@ -574,6 +574,10 @@ export default function DevProfileApp() {
             onSelectTemplate={(templateId: ReadmeTemplateId) =>
               setCustomization((prev) => ({ ...prev, templateId }))
             }
+            selectedProjectNames={customization.selectedProjectNames ?? []}
+            onChangeSelectedProjects={(selectedProjectNames: string[]) =>
+              setCustomization((prev) => ({ ...prev, selectedProjectNames }))
+            }
             isGenerating={isGenerating}
             generationError={generationError}
             generationErrorCode={generationErrorCode}

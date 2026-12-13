@@ -9,6 +9,7 @@ import {
 } from '@/lib/devprofile/pixel-studio.svg';
 import { decodeContributionWeeks } from '@/lib/devprofile/pixel-studio.assets';
 import {
+  resolveAvatarDataUri,
   resolveAvatarPixelGrid,
   resolveLiveWeather,
 } from '@/lib/devprofile/pixel-studio.server';
@@ -111,12 +112,15 @@ export async function GET(req: NextRequest) {
     });
   } else if (type === 'about') {
     const user = sp.get('user') || '';
+    const avatar = sp.get('avatar') || undefined;
     const name = sp.get('name') || user || 'Developer';
     const bio = sp.get('bio') || '';
     const location = sp.get('loc') || '';
     const followers = toInt(sp.get('followers'));
     const repos = toInt(sp.get('repos'));
     const stars = toInt(sp.get('stars'));
+    const avatarDataUri = user ? await resolveAvatarDataUri(user, avatar) : null;
+    const avatarPixelGrid = !avatarDataUri && user ? await resolveAvatarPixelGrid(user) : null;
     svg = renderAboutCardSvg({
       name,
       bio,
@@ -124,8 +128,8 @@ export async function GET(req: NextRequest) {
       followers,
       repos,
       stars,
-      avatarDataUri: null,
-      avatarPixelGrid: null,
+      avatarDataUri,
+      avatarPixelGrid,
       palette,
     });
   } else if (type === 'stats') {

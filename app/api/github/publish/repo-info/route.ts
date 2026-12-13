@@ -130,18 +130,31 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  const liveReadmeHasUnifiedAbout = Boolean(
+    liveReadmeText &&
+      /<a href="[^"]*">\s*<img src="\.\/(pixel-studio|studio-assets)\/about\.svg"[^>]*/i.test(
+        liveReadmeText
+      )
+  );
   const liveReadmeHasAvatar = Boolean(
-    liveReadmeText && /avatars\.githubusercontent\.com/i.test(liveReadmeText)
+    liveReadmeText &&
+      (/avatars\.githubusercontent\.com/i.test(liveReadmeText) || liveReadmeHasUnifiedAbout)
   );
   const liveReadmeUsesOldAbout = Boolean(
     liveReadmeText &&
-      /!\[About [^\]]*\]\(\.\/(pixel-studio|studio-assets)\/about\.svg\)/.test(liveReadmeText) &&
-      !liveReadmeHasAvatar
+      (/!\[About [^\]]*\]\(\.\/(pixel-studio|studio-assets)\/about\.svg\)/.test(liveReadmeText) ||
+        /<p>\s*<img src="\.\/(pixel-studio|studio-assets)\/about\.svg"[\s\S]*?<\/p>/.test(
+          liveReadmeText
+        ))
   );
 
   let existingAssetPaths: string[] = [];
   if (repoExists) {
-    const candidates = TRACKED_ASSET_FILES.map((file) => `${assetDir}/${file}`);
+    const candidates = [
+      ...TRACKED_ASSET_FILES.map((file) => `${assetDir}/${file}`),
+      '.github/workflows/update-readme.yml',
+      '.github/scripts/update-readme.mjs',
+    ];
     const checks = await Promise.all(
       candidates.map(async (path) => ({
         path,
@@ -150,6 +163,10 @@ export async function GET(req: NextRequest) {
     );
     existingAssetPaths = checks.filter((c) => c.exists).map((c) => c.path);
   }
+
+  const autoUpdateConfigured =
+    existingAssetPaths.includes('.github/workflows/update-readme.yml') &&
+    existingAssetPaths.includes('.github/scripts/update-readme.mjs');
 
   const editUrl = readmeExists
     ? `${repoUrl}/edit/${encodeURIComponent(defaultBranch)}/README.md`
@@ -164,6 +181,7 @@ export async function GET(req: NextRequest) {
     editUrl,
     liveReadmeHasAvatar,
     liveReadmeUsesOldAbout,
+    autoUpdateConfigured,
     existingAssetPaths,
   });
 }

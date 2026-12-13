@@ -252,6 +252,7 @@ export function buildDeveloperIntelligence(params: {
       name: r.name,
       full_name: r.full_name,
       html_url: r.html_url,
+      description: r.description,
       language: r.primary_language,
       stars: r.stargazers_count,
       forks: r.forks_count,

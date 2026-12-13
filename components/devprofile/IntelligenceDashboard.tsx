@@ -10,6 +10,8 @@ import {
   FileText,
   GitFork,
   Loader2,
+  RotateCcw,
+  Search,
   Sparkles,
   Star,
 } from 'lucide-react';
@@ -26,6 +28,8 @@ interface IntelligenceDashboardProps {
   aiConfigured: boolean;
   selectedTemplateId: ReadmeTemplateId;
   onSelectTemplate: (templateId: ReadmeTemplateId) => void;
+  selectedProjectNames?: string[];
+  onChangeSelectedProjects?: (names: string[]) => void;
   isGenerating: boolean;
   generationError: string | null;
   generationErrorCode: string | null;
@@ -39,6 +43,8 @@ export default function IntelligenceDashboard({
   aiConfigured,
   selectedTemplateId,
   onSelectTemplate,
+  selectedProjectNames = [],
+  onChangeSelectedProjects,
   isGenerating,
   generationError,
   generationErrorCode,
@@ -48,8 +54,30 @@ export default function IntelligenceDashboard({
 }: IntelligenceDashboardProps) {
   const [customInstruction, setCustomInstruction] = useState('');
   const [showAllRepos, setShowAllRepos] = useState(false);
+  const [repoSearch, setRepoSearch] = useState('');
   const [copiedStickers, setCopiedStickers] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+
+  const selectedLowerSet = new Set(selectedProjectNames.map((n) => n.toLowerCase()));
+  const toggleSelectedProject = (repoName: string) => {
+    if (!onChangeSelectedProjects) return;
+    const key = repoName.toLowerCase();
+    if (selectedLowerSet.has(key)) {
+      onChangeSelectedProjects(selectedProjectNames.filter((n) => n.toLowerCase() !== key));
+      return;
+    }
+    if (selectedProjectNames.length >= 6) return;
+    onChangeSelectedProjects([...selectedProjectNames, repoName]);
+  };
+  const filteredSummaryRepos = profile.all_repositories_summary.filter((r) => {
+    const q = repoSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      r.name.toLowerCase().includes(q) ||
+      (r.language || '').toLowerCase().includes(q) ||
+      (r.description || '').toLowerCase().includes(q)
+    );
+  });
 
   const user = profile.profile;
   const effectiveAvatarSrc =
@@ -552,86 +580,144 @@ export default function IntelligenceDashboard({
         {/* Right Column: Top Ranked Repositories */}
         <div className="space-y-10 lg:col-span-7">
           <div>
-            <div className="flex items-baseline justify-between gap-4 border-b border-slate-200 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
                 <h2 className="font-display text-base font-semibold text-slate-950">
                   Top Ranked Repositories
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Scored 0–100 across documentation, completeness, stack evidence, and maintenance.
+                  {selectedProjectNames.length > 0
+                    ? `Showing ${selectedProjectNames.length}/6 manually picked projects in your README.`
+                    : 'Auto-picking highest-scored repositories. Pick specific repos below to override.'}
                 </p>
               </div>
-              <span className="font-mono text-xs text-slate-500 tabular-nums">
-                {profile.featured_projects.length} featured
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {selectedProjectNames.length > 0 && onChangeSelectedProjects && (
+                  <button
+                    type="button"
+                    onClick={() => onChangeSelectedProjects([])}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                    <span>Reset to Auto-Top</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowAllRepos(true)}
+                  className="inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Choose from all ({profile.all_repositories_summary.length})
+                </button>
+              </div>
             </div>
 
+            {selectedProjectNames.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-medium text-slate-500">Selected:</span>
+                {selectedProjectNames.map((name, idx) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => toggleSelectedProject(name)}
+                    title="Click to remove"
+                    className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-900 hover:bg-emerald-100"
+                  >
+                    <span>#{idx + 1}</span>
+                    <span>{name}</span>
+                    <span aria-hidden="true">×</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div className="divide-y divide-slate-200">
-              {profile.featured_projects.map((repo) => (
-                <article key={repo.id} className="py-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                        <a
-                          href={repo.html_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-mono text-sm font-semibold text-slate-950 hover:text-blue-600 hover:underline"
-                        >
-                          {repo.name}
-                        </a>
-                        <span aria-hidden="true">·</span>
-                        <span>{repo.category}</span>
-                        {repo.fork && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="text-amber-700">Fork</span>
-                          </>
-                        )}
-                        {repo.archived && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>Archived</span>
-                          </>
-                        )}
+              {profile.featured_projects.map((repo) => {
+                const isSelected = selectedLowerSet.has(repo.name.toLowerCase());
+                const disableAdd = !isSelected && selectedProjectNames.length >= 6;
+                return (
+                  <article key={repo.id} className="py-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <a
+                            href={repo.html_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-mono text-sm font-semibold text-slate-950 hover:text-blue-600 hover:underline"
+                          >
+                            {repo.name}
+                          </a>
+                          <span aria-hidden="true">·</span>
+                          <span>{repo.category}</span>
+                          {repo.fork && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="text-amber-700">Fork</span>
+                            </>
+                          )}
+                          {repo.archived && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>Archived</span>
+                            </>
+                          )}
+                        </div>
+                        <p className="mt-1 text-sm text-slate-600">
+                          {repo.description || repo.readme_summary || 'No repository description provided.'}
+                        </p>
                       </div>
-                      <p className="mt-1 text-sm text-slate-600">
-                        {repo.description || repo.readme_summary || 'No repository description provided.'}
-                      </p>
+
+                      <div className="flex items-center gap-3">
+                        {onChangeSelectedProjects && (
+                          <button
+                            type="button"
+                            disabled={disableAdd}
+                            onClick={() => toggleSelectedProject(repo.name)}
+                            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                              isSelected
+                                ? 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700'
+                                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40'
+                            }`}
+                          >
+                            {isSelected && <Check className="h-3 w-3" aria-hidden="true" />}
+                            <span>{isSelected ? 'Selected' : 'Pick'}</span>
+                          </button>
+                        )}
+                        <div className="text-right">
+                          <span className="font-mono text-lg font-bold text-slate-900 tabular-nums">
+                            {repo.ranking.total_score}
+                          </span>
+                          <span className="block text-[11px] text-slate-400">/ 100</span>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="text-right">
-                      <span className="font-mono text-lg font-bold text-slate-900 tabular-nums">
-                        {repo.ranking.total_score}
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                      {repo.primary_language && (
+                        <span className="font-medium text-slate-700">{repo.primary_language}</span>
+                      )}
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Star className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+                        {repo.stargazers_count}
                       </span>
-                      <span className="block text-[11px] text-slate-400">/ 100</span>
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <GitFork className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                        {repo.forks_count}
+                      </span>
+                      {repo.license && <span>{repo.license}</span>}
+                      {repo.detected_technologies.length > 0 && (
+                        <span className="font-mono text-[11px] text-slate-500">
+                          {repo.detected_technologies
+                            .slice(0, 5)
+                            .map((t) => t.name)
+                            .join(' · ')}
+                        </span>
+                      )}
                     </div>
-                  </div>
-
-                  <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                    {repo.primary_language && (
-                      <span className="font-medium text-slate-700">{repo.primary_language}</span>
-                    )}
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      <Star className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
-                      {repo.stargazers_count}
-                    </span>
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      <GitFork className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                      {repo.forks_count}
-                    </span>
-                    {repo.license && <span>{repo.license}</span>}
-                    {repo.detected_technologies.length > 0 && (
-                      <span className="font-mono text-[11px] text-slate-500">
-                        {repo.detected_technologies
-                          .slice(0, 5)
-                          .map((t) => t.name)
-                          .join(' · ')}
-                      </span>
-                    )}
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           </div>
 
@@ -646,42 +732,86 @@ export default function IntelligenceDashboard({
                   onClick={() => setShowAllRepos((v) => !v)}
                   className="text-xs font-medium text-blue-600 hover:underline"
                 >
-                  {showAllRepos ? 'Hide list' : 'Show all'}
+                  {showAllRepos ? 'Hide list' : 'Show all & select'}
                 </button>
               </div>
 
               {showAllRepos && (
-                <div className="mt-4 overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-slate-500">
-                        <th className="pb-2 font-medium">Repository</th>
-                        <th className="pb-2 font-medium">Type</th>
-                        <th className="pb-2 font-medium">Language</th>
-                        <th className="pb-2 text-right font-medium">Stars</th>
-                        <th className="pb-2 text-right font-medium">Score</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {profile.all_repositories_summary.map((r) => (
-                        <tr key={r.full_name}>
-                          <td className="py-2 font-mono font-medium text-slate-900">
-                            <a href={r.html_url} target="_blank" rel="noreferrer" className="hover:underline">
-                              {r.name}
-                            </a>
-                          </td>
-                          <td className="py-2 text-slate-600">
-                            {r.fork ? 'Fork' : r.archived ? 'Archived' : 'Original'}
-                          </td>
-                          <td className="py-2 text-slate-600">{r.language || '—'}</td>
-                          <td className="py-2 text-right font-mono tabular-nums">{r.stars}</td>
-                          <td className="py-2 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                            {r.total_score}
-                          </td>
+                <div className="mt-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="relative flex-1 min-w-[200px]">
+                      <Search
+                        className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="text"
+                        value={repoSearch}
+                        onChange={(e) => setRepoSearch(e.target.value)}
+                        placeholder="Search repositories by name or language..."
+                        className="h-8 w-full rounded-md border border-slate-300 bg-white pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400"
+                      />
+                    </div>
+                    <span className="text-[11px] text-slate-500">
+                      Pick up to 6 repositories ({selectedProjectNames.length}/6 chosen)
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500">
+                          {onChangeSelectedProjects && (
+                            <th className="w-10 pb-2 font-medium">Pick</th>
+                          )}
+                          <th className="pb-2 font-medium">Repository</th>
+                          <th className="pb-2 font-medium">Type</th>
+                          <th className="pb-2 font-medium">Language</th>
+                          <th className="pb-2 text-right font-medium">Stars</th>
+                          <th className="pb-2 text-right font-medium">Score</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredSummaryRepos.map((r) => {
+                          const isChecked = selectedLowerSet.has(r.name.toLowerCase());
+                          const disableCheck = !isChecked && selectedProjectNames.length >= 6;
+                          return (
+                            <tr key={r.full_name}>
+                              {onChangeSelectedProjects && (
+                                <td className="py-2">
+                                  <input
+                                    type="checkbox"
+                                    aria-label={`Include ${r.name} in README`}
+                                    checked={isChecked}
+                                    disabled={disableCheck}
+                                    onChange={() => toggleSelectedProject(r.name)}
+                                    className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600"
+                                  />
+                                </td>
+                              )}
+                              <td className="py-2 font-mono font-medium text-slate-900">
+                                <a
+                                  href={r.html_url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="hover:underline"
+                                >
+                                  {r.name}
+                                </a>
+                              </td>
+                              <td className="py-2 text-slate-600">
+                                {r.fork ? 'Fork' : r.archived ? 'Archived' : 'Original'}
+                              </td>
+                              <td className="py-2 text-slate-600">{r.language || '—'}</td>
+                              <td className="py-2 text-right font-mono tabular-nums">{r.stars}</td>
+                              <td className="py-2 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                                {r.total_score}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </div>

@@ -100,16 +100,15 @@ export function validateAndGroundAiOutput(
   const repoLookup = new Map(
     profile.featured_projects.map((p) => [p.name.toLowerCase(), p])
   );
-  for (const r of profile.all_repositories_summary) {
-    if (!repoLookup.has(r.name.toLowerCase())) {
-      // Allow featured list strictly from analyzed projects
-    }
-  }
+  const summaryLookup = new Map(
+    profile.all_repositories_summary.map((r) => [r.name.toLowerCase(), r])
+  );
 
   const verifiedProjects: AiReadmeOutput['featured_project_descriptions'] = [];
   for (const proj of draft.featured_project_descriptions) {
     const matched = repoLookup.get(proj.name.toLowerCase());
-    if (!matched) {
+    const summaryMatch = matched ? null : summaryLookup.get(proj.name.toLowerCase());
+    if (!matched && !summaryMatch) {
       stripped.push(`Unverified project: "${proj.name}"`);
       continue;
     }
@@ -117,15 +116,36 @@ export function validateAndGroundAiOutput(
       .map((t) => stripDangerousMarkup(t))
       .filter((t) => t && allowedTechs.has(t.toLowerCase()));
 
-    verifiedProjects.push({
-      name: matched.name,
-      html_url: matched.html_url, // Always pin to verified GitHub URL
-      summary: stripDangerousMarkup(proj.summary) || matched.description || matched.readme_summary || matched.category,
-      tech_highlights:
-        safeTechs.length > 0
-          ? safeTechs
-          : matched.detected_technologies.slice(0, 4).map((t) => t.name),
-    });
+    if (matched) {
+      verifiedProjects.push({
+        name: matched.name,
+        html_url: matched.html_url, // Always pin to verified GitHub URL
+        summary:
+          stripDangerousMarkup(proj.summary) ||
+          matched.description ||
+          matched.readme_summary ||
+          matched.category,
+        tech_highlights:
+          safeTechs.length > 0
+            ? safeTechs
+            : matched.detected_technologies.slice(0, 4).map((t) => t.name),
+      });
+    } else if (summaryMatch) {
+      verifiedProjects.push({
+        name: summaryMatch.name,
+        html_url: summaryMatch.html_url,
+        summary:
+          stripDangerousMarkup(proj.summary) ||
+          summaryMatch.description ||
+          `${summaryMatch.category} repository (${summaryMatch.language || 'multi-language'}).`,
+        tech_highlights:
+          safeTechs.length > 0
+            ? safeTechs
+            : summaryMatch.language
+            ? [summaryMatch.language]
+            : [],
+      });
+    }
   }
 
   // Allowed social URLs strictly from GitHub profile + blog

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { buildGitHubAutoUpdateFiles } from '@/lib/devprofile/auto-update.generator';
 import { compileMarkdownReadme } from '@/lib/devprofile/readme.compiler';
 import { getVisualAssetDir } from '@/lib/devprofile/pixel-studio.assets';
 import { generatePixelStudioSvgAssets } from '@/lib/devprofile/pixel-studio.server';
@@ -31,72 +32,80 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { profile, aiOutput } = parsed.data;
-    const selectedTheme = isVisualShowcaseTemplate(parsed.data.customization.templateId)
-      ? parsed.data.customization.templateId
-      : ('pixel-studio' as const);
-
-    const bundleCustomization = {
-      ...parsed.data.customization,
-      templateId: selectedTheme,
-      pixelDeliveryMode: 'svg-bundle' as const,
-    };
+    const { profile, aiOutput, customization } = parsed.data;
+    const isVisual = isVisualShowcaseTemplate(customization.templateId);
+    const includeSvgs = isVisual && customization.pixelDeliveryMode !== 'inline-code';
 
     const markdown = compileMarkdownReadme({
       profile,
       aiOutput,
-      customization: bundleCustomization,
+      customization,
     });
 
-    const svgAssets = await generatePixelStudioSvgAssets({
+    const svgAssets = includeSvgs
+      ? await generatePixelStudioSvgAssets({
+          profile,
+          aiOutput,
+          customization,
+        })
+      : [];
+
+    const autoUpdateFiles = buildGitHubAutoUpdateFiles({
       profile,
       aiOutput,
-      customization: bundleCustomization,
+      customization,
     });
 
+    const allBundleAssets = [...svgAssets, ...autoUpdateFiles];
     const username = profile.profile.login;
-    const assetDir = getVisualAssetDir(selectedTheme);
+    const assetDir = isVisualShowcaseTemplate(customization.templateId)
+      ? getVisualAssetDir(customization.templateId)
+      : 'pixel-studio';
     const themeName =
-      README_TEMPLATES.find((t) => t.id === selectedTheme)?.name || 'Visual Studio';
+      README_TEMPLATES.find((t) => t.id === customization.templateId)?.name || 'GitFolio';
 
     const instructions = [
-      `GitFolio ${themeName} Bundle for @${username}`,
-      '====================================================',
+      `GitFolio ${themeName} Auto-Updating Bundle for @${username}`,
+      '====================================================================',
       '',
-      `How to publish your custom ${themeName} SVG graphics on GitHub:`,
+      'Included files:',
+      '- README.md',
+      ...(includeSvgs ? [`- ${assetDir}/*.svg (custom generated SVG cards)`] : []),
+      '- .github/workflows/update-readme.yml (runs every 6 hours via GitHub Actions)',
+      '- .github/scripts/update-readme.mjs (fetches live stars, repos, commits, languages & contribution calendar)',
+      '',
+      'How to publish & enable automatic updates on GitHub:',
       `1. Open https://github.com/${username}/${username}`,
-      '2. Click "Add file" -> "Upload files"',
-      `3. Drag & drop BOTH README.md and the entire ${assetDir}/ folder into the repository root`,
-      '4. Click "Commit changes"',
-      '',
-      `All SVG graphics use relative paths (./${assetDir}/*.svg) so GitHub renders them directly with zero external dependencies.`,
+      '2. Upload or commit ALL files (keeping .github/ and folder paths intact)',
+      '3. Open the "Actions" tab in your repo -> enable workflows if prompted -> Run "Update GitFolio Profile README"',
+      '4. Your GitHub activity, streaks, stars, repositories, languages & weather will now update automatically every 6 hours.',
       '',
     ].join('\n');
 
     if (req.nextUrl.searchParams.get('format') === 'json') {
       return NextResponse.json({
         markdown,
-        assets: svgAssets,
+        assets: allBundleAssets,
       });
     }
 
     const zipBuffer = buildZipArchive([
       { path: 'README.md', content: markdown },
       { path: 'HOW_TO_UPLOAD.txt', content: instructions },
-      ...svgAssets,
+      ...allBundleAssets,
     ]);
 
     return new NextResponse(new Uint8Array(zipBuffer), {
       status: 200,
       headers: {
         'Content-Type': 'application/zip',
-        'Content-Disposition': `attachment; filename="${username}-${selectedTheme}.zip"`,
+        'Content-Disposition': `attachment; filename="${username}-${customization.templateId}.zip"`,
         'Cache-Control': 'no-store',
       },
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to build Visual Showcase bundle.' },
+      { error: err instanceof Error ? err.message : 'Failed to build README bundle.' },
       { status: 500 }
     );
   }

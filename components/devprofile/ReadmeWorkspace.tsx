@@ -8,18 +8,23 @@ import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   Copy,
   Download,
   ExternalLink,
   FolderArchive,
+  FolderGit2,
   Github,
   History,
   LayoutGrid,
   Loader2,
   RefreshCw,
   RotateCcw,
+  Search,
   SlidersHorizontal,
+  Star,
   Trash2,
   UploadCloud,
   X,
@@ -117,7 +122,7 @@ const GITHUB_SANITIZE_SCHEMA = {
     '*': [...(defaultSchema.attributes?.['*'] || []), 'align'],
     td: ['width', 'align', 'valign', 'colSpan', 'rowSpan'],
     th: ['width', 'align', 'valign', 'colSpan', 'rowSpan'],
-    img: ['src', 'alt', 'width', 'height', 'title'],
+    img: ['src', 'alt', 'width', 'height', 'title', 'align'],
     a: ['href', 'title', 'target', 'rel'],
     div: ['align'],
     p: ['align'],
@@ -179,11 +184,96 @@ export default function ReadmeWorkspace({
   const [copied, setCopied] = useState(false);
   const [downloadingZip, setDownloadingZip] = useState(false);
   const [showCustomize, setShowCustomize] = useState(false);
+  const [showProjectPicker, setShowProjectPicker] = useState(false);
+  const [projectSearch, setProjectSearch] = useState('');
   const [showHistory, setShowHistory] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [isRecompiling, setIsRecompiling] = useState(false);
   const [isRegeneratingAll, setIsRegeneratingAll] = useState(false);
+
+  const selectedProjectNames = useMemo(
+    () => customization.selectedProjectNames ?? [],
+    [customization.selectedProjectNames]
+  );
+  const selectedProjectSet = useMemo(
+    () => new Set(selectedProjectNames.map((n) => n.toLowerCase())),
+    [selectedProjectNames]
+  );
+  const availableRepos = useMemo(() => {
+    if (profile.all_repositories_summary.length > 0) {
+      return profile.all_repositories_summary;
+    }
+    return profile.featured_projects.map((p) => ({
+      name: p.name,
+      full_name: p.full_name,
+      html_url: p.html_url,
+      description: p.description,
+      stars: p.stargazers_count,
+      forks: p.forks_count,
+      language: p.primary_language,
+      fork: p.fork,
+      archived: p.archived,
+      category: p.category,
+      total_score: p.ranking.total_score,
+    }));
+  }, [profile.all_repositories_summary, profile.featured_projects]);
+
+  const filteredRepos = useMemo(() => {
+    const q = projectSearch.trim().toLowerCase();
+    if (!q) return availableRepos;
+    return availableRepos.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        (r.language || '').toLowerCase().includes(q) ||
+        (r.description || '').toLowerCase().includes(q)
+    );
+  }, [availableRepos, projectSearch]);
+
+  const handleToggleProject = async (repoName: string) => {
+    const key = repoName.toLowerCase();
+    const next = selectedProjectSet.has(key)
+      ? selectedProjectNames.filter((n) => n.toLowerCase() !== key)
+      : selectedProjectNames.length >= 6
+      ? selectedProjectNames
+      : [...selectedProjectNames, repoName];
+    if (next === selectedProjectNames) return;
+    setIsRecompiling(true);
+    try {
+      await onCustomizationChange({ ...customization, selectedProjectNames: next });
+    } finally {
+      setIsRecompiling(false);
+    }
+  };
+
+  const handleMoveProject = async (repoName: string, direction: -1 | 1) => {
+    const idx = selectedProjectNames.findIndex(
+      (n) => n.toLowerCase() === repoName.toLowerCase()
+    );
+    if (idx < 0) return;
+    const swapIdx = idx + direction;
+    if (swapIdx < 0 || swapIdx >= selectedProjectNames.length) return;
+    const next = [...selectedProjectNames];
+    const tmp = next[idx];
+    next[idx] = next[swapIdx];
+    next[swapIdx] = tmp;
+    setIsRecompiling(true);
+    try {
+      await onCustomizationChange({ ...customization, selectedProjectNames: next });
+    } finally {
+      setIsRecompiling(false);
+    }
+  };
+
+  const handleResetAutoProjects = async () => {
+    if (selectedProjectNames.length === 0) return;
+    setIsRecompiling(true);
+    try {
+      await onCustomizationChange({ ...customization, selectedProjectNames: [] });
+    } finally {
+      setIsRecompiling(false);
+    }
+  };
 
   const isVisualShowcase = isVisualShowcaseTemplate(customization.templateId);
   const activeTemplateMeta =
@@ -200,12 +290,12 @@ export default function ReadmeWorkspace({
   const [activeCodeFile, setActiveCodeFile] = useState<string>('README.md');
   const [copiedActiveFile, setCopiedActiveFile] = useState(false);
 
-  const svgBundlePayload = showSvgTabs
-    ? JSON.stringify({ profile, aiOutput, customization })
-    : '';
+  const svgBundlePayload = useMemo(
+    () => JSON.stringify({ profile, aiOutput, customization }),
+    [profile, aiOutput, customization]
+  );
 
   useEffect(() => {
-    if (!svgBundlePayload) return;
     const controller = new AbortController();
     let cancelled = false;
 
@@ -238,10 +328,7 @@ export default function ReadmeWorkspace({
     };
   }, [svgBundlePayload]);
 
-  const visibleSvgFiles = useMemo(
-    () => (showSvgTabs ? generatedSvgFiles : []),
-    [showSvgTabs, generatedSvgFiles]
-  );
+  const visibleSvgFiles = useMemo(() => generatedSvgFiles, [generatedSvgFiles]);
   const resolvedActiveCodeFile =
     activeCodeFile !== 'README.md' && visibleSvgFiles.some((f) => f.path === activeCodeFile)
       ? activeCodeFile
@@ -285,6 +372,7 @@ export default function ReadmeWorkspace({
     editUrl: string;
     liveReadmeHasAvatar?: boolean;
     liveReadmeUsesOldAbout?: boolean;
+    autoUpdateConfigured?: boolean;
     existingAssetPaths?: string[];
   } | null>(null);
   const [loadingRepoInfo, setLoadingRepoInfo] = useState(false);
@@ -399,8 +487,9 @@ export default function ReadmeWorkspace({
   useEffect(() => {
     if (!showSvgTabs) return;
     if (
-      /!\[About [^\]]*\]\(\.\/(pixel-studio|studio-assets)\/about\.svg\)/.test(markdown) &&
-      !/avatars\.githubusercontent\.com/i.test(markdown)
+      /<p>\s*<img src="\.\/(pixel-studio|studio-assets)\/about\.svg"[\s\S]*?<\/p>|!\[About [^\]]*\]\(\.\/(pixel-studio|studio-assets)\/about\.svg\)/.test(
+        markdown
+      )
     ) {
       const upgraded = upgradeLegacyVisualAboutMarkdown({
         markdown,
@@ -507,7 +596,11 @@ export default function ReadmeWorkspace({
       ? activeSvgAsset.path.split('/').pop() || 'asset.svg'
       : 'README.md';
     const mimeType = activeSvgAsset
-      ? 'image/svg+xml;charset=utf-8'
+      ? activeSvgAsset.path.endsWith('.yml')
+        ? 'text/yaml;charset=utf-8'
+        : activeSvgAsset.path.endsWith('.mjs')
+        ? 'application/javascript;charset=utf-8'
+        : 'image/svg+xml;charset=utf-8'
       : 'text/markdown;charset=utf-8';
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
@@ -760,18 +853,16 @@ export default function ReadmeWorkspace({
     setPublishError(null);
     try {
       let assets: Array<{ path: string; content: string }> | undefined;
-      if (isVisualShowcase && customization.pixelDeliveryMode === 'svg-bundle') {
-        const assetRes = await fetch('/api/readme/pixel-bundle?format=json', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ profile, aiOutput, customization }),
-        });
-        if (assetRes.ok) {
-          const assetData = (await assetRes.json()) as {
-            assets?: Array<{ path: string; content: string }>;
-          };
-          assets = assetData.assets;
-        }
+      const assetRes = await fetch('/api/readme/pixel-bundle?format=json', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile, aiOutput, customization }),
+      });
+      if (assetRes.ok) {
+        const assetData = (await assetRes.json()) as {
+          assets?: Array<{ path: string; content: string }>;
+        };
+        assets = assetData.assets;
       }
 
       const res = await fetch('/api/github/publish', {
@@ -832,6 +923,24 @@ export default function ReadmeWorkspace({
 
             <button
               type="button"
+              onClick={() => setShowProjectPicker((v) => !v)}
+              aria-expanded={showProjectPicker}
+              className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-medium ${
+                selectedProjectNames.length > 0
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <FolderGit2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {selectedProjectNames.length > 0
+                  ? `Projects (${selectedProjectNames.length}/6)`
+                  : 'Select Projects'}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowHistory((v) => !v)}
               aria-expanded={showHistory}
               className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
@@ -874,30 +983,19 @@ export default function ReadmeWorkspace({
               <span>{copied ? 'Copied' : 'Copy'}</span>
             </button>
 
-            {isVisualShowcase && customization.pixelDeliveryMode === 'svg-bundle' ? (
-              <button
-                type="button"
-                disabled={downloadingZip}
-                onClick={handleDownloadZipBundle}
-                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
-              >
-                {downloadingZip ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <FolderArchive className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>Download Bundle (.zip)</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleDownloadMarkdown}
-                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-slate-800"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Download README.md</span>
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={downloadingZip}
+              onClick={handleDownloadZipBundle}
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+            >
+              {downloadingZip ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <FolderArchive className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>Download Bundle (.zip)</span>
+            </button>
 
             <button
               type="button"
@@ -1217,6 +1315,151 @@ export default function ReadmeWorkspace({
           </div>
         )}
 
+        {/* Featured Projects Selector Drawer */}
+        {showProjectPicker && (
+          <div className="mt-5 border-t border-slate-200 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xs font-semibold text-slate-900">
+                  Featured Projects Selector
+                </h2>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  {selectedProjectNames.length > 0
+                    ? `Custom selection active (${selectedProjectNames.length}/6). Order here updates README.md, project SVGs, and auto-update config.`
+                    : `Currently auto-selecting your top ${customization.maxFeaturedProjects} ranked repositories. Pick up to 6 repos below to customize.`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {selectedProjectNames.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleResetAutoProjects}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                    <span>Reset to Auto-Top</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowProjectPicker(false)}
+                  className="text-xs text-slate-500 hover:text-slate-800"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+
+            {selectedProjectNames.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {selectedProjectNames.map((name, idx) => (
+                  <div
+                    key={name}
+                    className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 font-mono text-[11px] text-emerald-950"
+                  >
+                    <span className="text-emerald-700">#{idx + 1}</span>
+                    <span className="font-semibold">{name}</span>
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => handleMoveProject(name, -1)}
+                      aria-label={`Move ${name} up`}
+                      className="rounded p-0.5 text-emerald-700 hover:bg-emerald-200/70 disabled:opacity-30"
+                    >
+                      <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === selectedProjectNames.length - 1}
+                      onClick={() => handleMoveProject(name, 1)}
+                      aria-label={`Move ${name} down`}
+                      className="rounded p-0.5 text-emerald-700 hover:bg-emerald-200/70 disabled:opacity-30"
+                    >
+                      <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleProject(name)}
+                      aria-label={`Remove ${name}`}
+                      className="rounded p-0.5 text-emerald-700 hover:bg-emerald-200/70"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[220px]">
+                <Search
+                  className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  value={projectSearch}
+                  onChange={(e) => setProjectSearch(e.target.value)}
+                  placeholder="Filter repositories by name, description, or language..."
+                  className="h-8 w-full rounded-lg border border-slate-300 bg-white pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400"
+                />
+              </div>
+              <span className="text-[11px] text-slate-500 tabular-nums">
+                Showing {filteredRepos.length} of {availableRepos.length} repositories
+              </span>
+            </div>
+
+            <div className="mt-3 grid max-h-60 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredRepos.map((repo) => {
+                const isSelected = selectedProjectSet.has(repo.name.toLowerCase());
+                const disabled = !isSelected && selectedProjectNames.length >= 6;
+                return (
+                  <button
+                    key={repo.full_name}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => handleToggleProject(repo.name)}
+                    className={`flex items-start justify-between gap-2 rounded-lg border p-2.5 text-left text-xs transition-colors ${
+                      isSelected
+                        ? 'border-emerald-500 bg-emerald-50/80 text-slate-950'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-45'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate font-mono font-semibold text-slate-900">
+                          {repo.name}
+                        </span>
+                        {repo.fork && (
+                          <span className="text-[10px] text-amber-700">Fork</span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                        {repo.language || 'Code'} · Score {repo.total_score}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-600 tabular-nums">
+                        <Star className="h-3 w-3 text-amber-500" aria-hidden="true" />
+                        {repo.stars}
+                      </span>
+                      <span
+                        className={`inline-flex h-4 w-4 items-center justify-center rounded border ${
+                          isSelected
+                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                            : 'border-slate-300 bg-white'
+                        }`}
+                      >
+                        {isSelected && <Check className="h-3 w-3" aria-hidden="true" />}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Saved History Drawer */}
         {showHistory && (
           <div className="mt-5 border-t border-slate-200 pt-4">
@@ -1366,7 +1609,7 @@ export default function ReadmeWorkspace({
               <span className="font-mono text-xs font-medium text-slate-700">
                 {resolvedActiveCodeFile}
               </span>
-              {loadingSvgFiles && showSvgTabs && (
+              {loadingSvgFiles && (
                 <Loader2 className="h-3 w-3 animate-spin text-slate-400" aria-hidden="true" />
               )}
             </div>
@@ -1393,11 +1636,17 @@ export default function ReadmeWorkspace({
                 <span className="hidden sm:inline">Download</span>
               </button>
               <span className="text-[11px] text-slate-400">
-                {activeSvgAsset ? 'SVG' : 'Markdown'}
+                {activeSvgAsset
+                  ? activeSvgAsset.path.endsWith('.yml')
+                    ? 'Workflow YAML'
+                    : activeSvgAsset.path.endsWith('.mjs')
+                    ? 'Node.js'
+                    : 'SVG'
+                  : 'Markdown'}
               </span>
             </div>
           </div>
-          {showSvgTabs && visibleSvgFiles.length > 0 && (
+          {visibleSvgFiles.length > 0 && (
             <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50/40 px-3 py-1.5">
               <button
                 type="button"
@@ -1714,13 +1963,31 @@ export default function ReadmeWorkspace({
                     )}
                   </p>
 
+                  <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 text-[11px] leading-relaxed text-emerald-950">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong>Live Auto-Update Included (GitHub Actions)</strong>
+                      <span className="font-semibold text-emerald-800">
+                        {publicRepoInfo?.autoUpdateConfigured ? 'Active in Repo' : 'Every 30 Minutes'}
+                      </span>
+                    </div>
+                    <p className="mt-1">
+                      Commit <code className="font-mono">.github/workflows/update-readme.yml</code> and{' '}
+                      <code className="font-mono">.github/scripts/update-readme.mjs</code> once so GitHub
+                      automatically refreshes stars, followers, contributions, streaks, new commits,
+                      languages &amp; selected projects every 30 minutes (or on manual run) with zero
+                      external badge links.
+                    </p>
+                  </div>
+
                   {publicRepoInfo?.liveReadmeUsesOldAbout && isVisualShowcase && (
                     <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-950">
-                      <strong>Why your profile image is missing on GitHub:</strong> your live{' '}
-                      <code className="font-mono">README.md</code> on GitHub still has the old{' '}
-                      <code className="font-mono">![About ...]</code> line without your avatar link.
-                      Tap <strong>Copy Updated README.md</strong>, open{' '}
-                      <strong>Edit README.md on GitHub</strong>, replace all text, and commit.
+                      <strong>Why your profile image layout needs updating on GitHub:</strong> your live{' '}
+                      <code className="font-mono">README.md</code> on GitHub still uses the older About
+                      block instead of the unified framed <code className="font-mono">about.svg</code>{' '}
+                      card (with your profile image inside its border). Tap{' '}
+                      <strong>Copy Updated README.md</strong>, open{' '}
+                      <strong>Edit README.md on GitHub</strong>, replace all text, and commit along with{' '}
+                      <code className="font-mono">about.svg</code>.
                     </div>
                   )}
 
@@ -1792,75 +2059,8 @@ export default function ReadmeWorkspace({
 
                       {copiedReadmeBundle && (
                         <p className="mt-2.5 text-[11px] font-medium text-emerald-700">
-                          Updated README.md copied (includes your GitHub profile image link). Paste and commit it in GitHub!
+                          Updated README.md copied! Commit it with the generated SVG &amp; workflow files in GitHub.
                         </p>
-                      )}
-
-                      {visibleSvgFiles.length > 0 && (
-                        <div className="mt-4 border-t border-slate-200 pt-3">
-                          <p className="font-semibold text-slate-800">
-                            Every file to commit on GitHub (tap Copy, then Open):
-                          </p>
-                          <ul className="mt-2 max-h-44 divide-y divide-slate-200/80 overflow-y-auto rounded-lg border border-slate-200 bg-white">
-                            {[
-                              { path: 'README.md', content: markdown },
-                              ...visibleSvgFiles,
-                            ].map((file) => {
-                              const branch = publicRepoInfo?.defaultBranch || 'main';
-                              const fileExistsOnGitHub =
-                                file.path === 'README.md'
-                                  ? Boolean(publicRepoInfo?.readmeExists)
-                                  : Boolean(
-                                      publicRepoInfo?.existingAssetPaths?.includes(file.path)
-                                    );
-                              const targetUrl =
-                                file.path === 'README.md' && publicRepoInfo?.editUrl
-                                  ? publicRepoInfo.editUrl
-                                  : fileExistsOnGitHub
-                                  ? `https://github.com/${profile.profile.login}/${profile.profile.login}/edit/${encodeURIComponent(
-                                      branch
-                                    )}/${file.path}`
-                                  : `https://github.com/${profile.profile.login}/${profile.profile.login}/new/${encodeURIComponent(
-                                      branch
-                                    )}?filename=${encodeURIComponent(file.path)}`;
-                              const isCopied = copiedPublishFilePath === file.path;
-                              return (
-                                <li
-                                  key={file.path}
-                                  className="flex items-center justify-between gap-2 px-3 py-2 text-[11px]"
-                                >
-                                  <span className="truncate font-mono text-slate-800">
-                                    {file.path}
-                                  </span>
-                                  <div className="flex shrink-0 items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopyPublishAsset(file.path, file.content)}
-                                      className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 font-medium text-slate-700 hover:bg-slate-50"
-                                    >
-                                      {isCopied ? (
-                                        <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                                      ) : (
-                                        <Copy className="h-3 w-3" aria-hidden="true" />
-                                      )}
-                                      <span>{isCopied ? 'Copied' : 'Copy'}</span>
-                                    </button>
-                                    <a
-                                      href={targetUrl}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      onClick={() => handleCopyPublishAsset(file.path, file.content)}
-                                      className="inline-flex items-center gap-1 rounded bg-slate-900 px-2 py-0.5 font-medium text-white hover:bg-slate-800"
-                                    >
-                                      <span>{fileExistsOnGitHub ? 'Edit' : 'Open'}</span>
-                                      <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
-                                    </a>
-                                  </div>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        </div>
                       )}
                     </>
                   ) : (
@@ -1884,21 +2084,19 @@ export default function ReadmeWorkspace({
                         <ExternalLink className="h-3 w-3 opacity-80" aria-hidden="true" />
                       </a>
 
-                      {isVisualShowcase && (
-                        <button
-                          type="button"
-                          disabled={downloadingZip}
-                          onClick={handleDownloadZipBundle}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
-                        >
-                          {downloadingZip ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                          ) : (
-                            <FolderArchive className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
-                          <span>Download Artwork (.zip)</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        disabled={downloadingZip}
+                        onClick={handleDownloadZipBundle}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+                      >
+                        {downloadingZip ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <FolderArchive className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>Download Auto-Update (.zip)</span>
+                      </button>
 
                       <button
                         type="button"
@@ -1908,6 +2106,73 @@ export default function ReadmeWorkspace({
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>README.md</span>
                       </button>
+                    </div>
+                  )}
+
+                  {visibleSvgFiles.length > 0 && (
+                    <div className="mt-4 border-t border-slate-200 pt-3">
+                      <p className="font-semibold text-slate-800">
+                        All files to commit (including auto-update workflow &amp; script):
+                      </p>
+                      <ul className="mt-2 max-h-48 divide-y divide-slate-200/80 overflow-y-auto rounded-lg border border-slate-200 bg-white">
+                        {[
+                          { path: 'README.md', content: markdown },
+                          ...visibleSvgFiles,
+                        ].map((file) => {
+                          const branch = publicRepoInfo?.defaultBranch || 'main';
+                          const fileExistsOnGitHub =
+                            file.path === 'README.md'
+                              ? Boolean(publicRepoInfo?.readmeExists)
+                              : Boolean(
+                                  publicRepoInfo?.existingAssetPaths?.includes(file.path)
+                                );
+                          const targetUrl =
+                            file.path === 'README.md' && publicRepoInfo?.editUrl
+                              ? publicRepoInfo.editUrl
+                              : fileExistsOnGitHub
+                              ? `https://github.com/${profile.profile.login}/${profile.profile.login}/edit/${encodeURIComponent(
+                                  branch
+                                )}/${file.path}`
+                              : `https://github.com/${profile.profile.login}/${profile.profile.login}/new/${encodeURIComponent(
+                                  branch
+                                )}?filename=${encodeURIComponent(file.path)}`;
+                          const isCopied = copiedPublishFilePath === file.path;
+                          return (
+                            <li
+                              key={file.path}
+                              className="flex items-center justify-between gap-2 px-3 py-2 text-[11px]"
+                            >
+                              <span className="truncate font-mono text-slate-800">
+                                {file.path}
+                              </span>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyPublishAsset(file.path, file.content)}
+                                  className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 font-medium text-slate-700 hover:bg-slate-50"
+                                >
+                                  {isCopied ? (
+                                    <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                                  ) : (
+                                    <Copy className="h-3 w-3" aria-hidden="true" />
+                                  )}
+                                  <span>{isCopied ? 'Copied' : 'Copy'}</span>
+                                </button>
+                                <a
+                                  href={targetUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  onClick={() => handleCopyPublishAsset(file.path, file.content)}
+                                  className="inline-flex items-center gap-1 rounded bg-slate-900 px-2 py-0.5 font-medium text-white hover:bg-slate-800"
+                                >
+                                  <span>{fileExistsOnGitHub ? 'Edit' : 'Open'}</span>
+                                  <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                                </a>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     </div>
                   )}
 
@@ -2042,7 +2307,7 @@ export default function ReadmeWorkspace({
                     className="inline-flex h-9 items-center gap-2 rounded-lg bg-emerald-600 px-4 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                   >
                     {publishing && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                    {showSvgTabs ? 'Publish README & SVGs' : 'Publish README.md'}
+                    Publish README &amp; Auto-Update
                   </button>
                 </div>
               </div>

@@ -42,21 +42,73 @@ export function buildProfileReadmePrompt(params: {
       source_file: t.source_file,
     })),
     inferred_interests: profile.developer_interests,
-    featured_projects: profile.featured_projects.slice(0, customization.maxFeaturedProjects).map((p) => ({
-      name: p.name,
-      html_url: p.html_url,
-      homepage: p.homepage,
-      description: p.description,
-      readme_summary: p.readme_summary,
-      category: p.category,
-      primary_language: p.primary_language,
-      stars: p.stargazers_count,
-      forks: p.forks_count,
-      fork: p.fork,
-      archived: p.archived,
-      license: p.license,
-      technologies: p.detected_technologies.map((t) => t.name),
-    })),
+    featured_projects: (() => {
+      const selectedNames = customization.selectedProjectNames ?? [];
+      if (selectedNames.length > 0) {
+        const featMap = new Map(profile.featured_projects.map((p) => [p.name.toLowerCase(), p]));
+        const allMap = new Map(
+          profile.all_repositories_summary.map((r) => [r.name.toLowerCase(), r])
+        );
+        const picked = selectedNames
+          .slice(0, 6)
+          .map((rawName) => {
+            const key = rawName.toLowerCase();
+            const p = featMap.get(key);
+            if (p) {
+              return {
+                name: p.name,
+                html_url: p.html_url,
+                homepage: p.homepage,
+                description: p.description,
+                readme_summary: p.readme_summary,
+                category: p.category,
+                primary_language: p.primary_language,
+                stars: p.stargazers_count,
+                forks: p.forks_count,
+                fork: p.fork,
+                archived: p.archived,
+                license: p.license,
+                technologies: p.detected_technologies.map((t) => t.name),
+              };
+            }
+            const s = allMap.get(key);
+            if (!s) return null;
+            return {
+              name: s.name,
+              html_url: s.html_url,
+              homepage: null,
+              description: s.description ?? null,
+              readme_summary: null,
+              category: s.category,
+              primary_language: s.language,
+              stars: s.stars,
+              forks: s.forks,
+              fork: s.fork,
+              archived: s.archived,
+              license: null,
+              technologies: s.language ? [s.language] : [],
+            };
+          })
+          .filter((item): item is NonNullable<typeof item> => Boolean(item));
+        if (picked.length > 0) return picked;
+      }
+
+      return profile.featured_projects.slice(0, customization.maxFeaturedProjects).map((p) => ({
+        name: p.name,
+        html_url: p.html_url,
+        homepage: p.homepage,
+        description: p.description,
+        readme_summary: p.readme_summary,
+        category: p.category,
+        primary_language: p.primary_language,
+        stars: p.stargazers_count,
+        forks: p.forks_count,
+        fork: p.fork,
+        archived: p.archived,
+        license: p.license,
+        technologies: p.detected_technologies.map((t) => t.name),
+      }));
+    })(),
     organizations: profile.organizations.map((o) => ({
       login: o.login,
       html_url: o.html_url,

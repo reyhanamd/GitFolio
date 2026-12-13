@@ -20,6 +20,7 @@ import {
   WeatherCondition,
   collectVerifiedStackItems,
   getVisualAssetDir,
+  resolveSelectedProjectItems,
 } from './pixel-studio.assets';
 
 interface CachedValue<T> {
@@ -300,7 +301,7 @@ export async function resolveAvatarDataUri(
   }
 
   let dataUri: string | null = null;
-  for (const size of [96, 64]) {
+  for (const size of [80, 64, 48]) {
     const candidateUrl = buildSafeGitHubAvatarUrl(cleanUser, avatarUrl, size);
     if (!candidateUrl) continue;
     try {
@@ -309,7 +310,7 @@ export async function resolveAvatarDataUri(
       const contentType = res.headers.get('content-type') || 'image/png';
       if (!contentType.startsWith('image/')) continue;
       const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length > 0 && buf.length <= 120_000) {
+      if (buf.length > 0 && buf.length <= 65_000) {
         dataUri = `data:${contentType};base64,${buf.toString('base64')}`;
         break;
       }
@@ -337,19 +338,22 @@ export async function generatePixelStudioSvgAssets(params: {
   const palette = THEME_CARD_PALETTES[theme];
   const act = profile.activity_summary;
 
+  const selectedProjects = resolveSelectedProjectItems({ profile, aiOutput, customization });
+
   const commitLines =
     act.recent_commits && act.recent_commits.length > 0
       ? act.recent_commits.map((c) => c.message).slice(0, 5)
-      : profile.featured_projects
-          .slice(0, 4)
-          .map((p) => `${p.name}: ${p.primary_language || p.category}`);
+      : selectedProjects.slice(0, 4).map((p) => `${p.name}: ${p.language || p.category}`);
 
-  const [weather, avatarPixelGrid] = await Promise.all([
+  const [weather, resolvedAvatarDataUri, fallbackPixelGrid] = await Promise.all([
     theme === 'pixel-studio'
       ? resolveLiveWeather(user.location || '')
       : Promise.resolve('clear-night' as WeatherCondition),
-    theme === 'showcase-gradient' ? resolveAvatarPixelGrid(user.login) : Promise.resolve(null),
+    resolveAvatarDataUri(user.login, user.avatar_url),
+    resolveAvatarPixelGrid(user.login),
   ]);
+  const avatarDataUri = resolvedAvatarDataUri;
+  const avatarPixelGrid = avatarDataUri ? null : fallbackPixelGrid;
 
   const assets: GeneratedSvgAsset[] = [];
 
@@ -385,13 +389,13 @@ export async function generatePixelStudioSvgAssets(params: {
           percentage: l.percentage,
         })),
         commits: commitLines,
-        projects: profile.featured_projects.slice(0, 6).map((p) => ({
+        projects: selectedProjects.slice(0, 6).map((p) => ({
           name: p.name,
-          stars: p.stargazers_count,
-          language: p.primary_language || 'Code',
+          stars: p.stars,
+          language: p.language || 'Code',
         })),
-        avatarDataUri: null,
-        avatarPixelGrid,
+        avatarDataUri: theme === 'showcase-gradient' ? avatarDataUri : null,
+        avatarPixelGrid: theme === 'showcase-gradient' ? fallbackPixelGrid : null,
       }),
     });
   }
@@ -405,8 +409,8 @@ export async function generatePixelStudioSvgAssets(params: {
       followers: user.followers,
       repos: profile.statistics.original_repos_count,
       stars: profile.statistics.total_stars,
-      avatarDataUri: null,
-      avatarPixelGrid: null,
+      avatarDataUri,
+      avatarPixelGrid,
       palette,
     }),
   });
@@ -445,17 +449,14 @@ export async function generatePixelStudioSvgAssets(params: {
     }
   }
 
-  const repoByName = new Map(profile.featured_projects.map((p) => [p.name.toLowerCase(), p]));
-  const projects = aiOutput.featured_project_descriptions.slice(0, customization.maxFeaturedProjects);
-  projects.forEach((p, idx) => {
-    const meta = repoByName.get(p.name.toLowerCase());
+  selectedProjects.forEach((p, idx) => {
     assets.push({
       path: `${assetDir}/project-${idx + 1}.svg`,
       content: renderProjectCardSvg({
         name: p.name,
         description: p.summary,
-        stars: meta?.stargazers_count ?? 0,
-        language: meta?.primary_language || p.tech_highlights[0] || 'Code',
+        stars: p.stars,
+        language: p.language || 'Code',
         palette,
       }),
     });

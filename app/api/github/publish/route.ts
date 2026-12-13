@@ -7,7 +7,11 @@ import {
 } from '@/lib/devprofile/oauth';
 
 const PublishAssetSchema = z.object({
-  path: z.string().regex(/^(?:pixel-studio|studio-assets)\/[a-zA-Z0-9_-]+\.svg$/),
+  path: z
+    .string()
+    .regex(
+      /^(?:(?:pixel-studio|studio-assets)\/[a-zA-Z0-9_-]+\.svg|\.github\/workflows\/update-readme\.yml|\.github\/scripts\/update-readme\.mjs)$/
+    ),
   content: z.string().min(1).max(300000),
 });
 

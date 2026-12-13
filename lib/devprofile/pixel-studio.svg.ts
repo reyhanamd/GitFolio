@@ -421,11 +421,30 @@ export function renderAboutCardSvg(params: {
 </svg>`;
   }
 
-  const avatarMarkup = params.avatarDataUri
-    ? `<clipPath id="aboutAvatarClip"><rect x="716" y="28" width="94" height="94" rx="2"/></clipPath>\n  <image href="${params.avatarDataUri}" x="716" y="28" width="94" height="94" clip-path="url(#aboutAvatarClip)" preserveAspectRatio="xMidYMid slice"/>`
-    : params.avatarPixelGrid && params.avatarPixelGrid.length > 0
-    ? renderAvatarPixelGridSvg(params.avatarPixelGrid, 716, 28, 94)
-    : renderSymmetricPixelSprite(params.name || 'avatar', 716, 28, 94);
+  if (params.avatarDataUri) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="154" viewBox="0 0 840 154" role="img" aria-label="About ${safeName}">
+  <defs>
+    <clipPath id="aboutAvatarClip"><rect x="716" y="28" width="94" height="94" rx="8"/></clipPath>
+  </defs>
+  <rect x="0.5" y="0.5" width="839" height="153" rx="12" fill="${p.cardBg}" stroke="${p.cardBorder}"/>
+  <text x="28" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="${p.accent}">&gt; ABOUT</text>
+  <text x="28" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="${p.textPrimary}">${safeName}</text>
+  ${bioLines
+    .map(
+      (line, idx) =>
+        `<text x="28" y="${88 + idx * 18}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="${p.textSecondary}">${escapeXml(line)}</text>`
+    )
+    .join('\n  ')}
+  <text x="28" y="134" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="${p.textMuted}">${safeMeta}</text>
+  <rect x="713" y="25" width="100" height="100" rx="10" fill="#0b0f17" stroke="${p.cardBorder}" stroke-width="1.5"/>
+  <image href="${params.avatarDataUri}" x="716" y="28" width="94" height="94" clip-path="url(#aboutAvatarClip)" preserveAspectRatio="xMidYMid slice"/>
+</svg>`;
+  }
+
+  const avatarMarkup =
+    params.avatarPixelGrid && params.avatarPixelGrid.length > 0
+      ? renderAvatarPixelGridSvg(params.avatarPixelGrid, 716, 28, 94, 8)
+      : renderSymmetricPixelSprite(params.name || 'avatar', 716, 28, 94);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="154" viewBox="0 0 840 154" role="img" aria-label="About ${safeName}">
   <rect x="0.5" y="0.5" width="839" height="153" rx="12" fill="${p.cardBg}" stroke="${p.cardBorder}"/>
@@ -438,7 +457,7 @@ export function renderAboutCardSvg(params: {
     )
     .join('\n  ')}
   <text x="28" y="134" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="${p.textMuted}">${safeMeta}</text>
-  <rect x="713" y="25" width="100" height="100" rx="4" fill="#0b0f17" stroke="${p.textPrimary}" stroke-width="2"/>
+  <rect x="713" y="25" width="100" height="100" rx="10" fill="#0b0f17" stroke="${p.cardBorder}" stroke-width="1.5"/>
   ${avatarMarkup}
 </svg>`;
 }

@@ -5,7 +5,11 @@ import {
   VisualShowcaseTemplateId,
   isVisualShowcaseTemplate,
 } from './schemas';
-import { buildVisualAboutRowHtml, getVisualAssetDir } from './pixel-studio.assets';
+import {
+  buildVisualAboutRowHtml,
+  getVisualAssetDir,
+  resolveSelectedProjectItems,
+} from './pixel-studio.assets';
 import { THEME_PASTE_CONFIGS } from './visual-themes.svg';
 
 function escapeMdTableCell(text: string): string {
@@ -67,12 +71,13 @@ function renderProjectsSection(
   profile: DeveloperProfile,
   customization: ReadmeCustomization
 ): string {
-  const projects = output.featured_project_descriptions.slice(0, customization.maxFeaturedProjects);
+  const projects = resolveSelectedProjectItems({
+    profile,
+    aiOutput: output,
+    customization,
+  });
   if (projects.length === 0) return '';
 
-  const repoByName = new Map(
-    profile.featured_projects.map((p) => [p.name.toLowerCase(), p])
-  );
   const heading = getSectionHeading('projects', customization);
 
   if (
@@ -86,18 +91,17 @@ function renderProjectsSection(
       '| --- | --- | --- | ---: | --- |',
     ];
     for (const p of projects) {
-      const meta = repoByName.get(p.name.toLowerCase());
-      const stack = p.tech_highlights.slice(0, 3).join(', ') || meta?.primary_language || '—';
-      const stars = meta ? String(meta.stargazers_count) : '0';
-      const status = meta?.archived
+      const stack = p.tech_highlights.slice(0, 3).join(', ') || p.language || '—';
+      const stars = String(p.stars);
+      const status = p.archived
         ? 'Archived'
-        : meta?.fork
+        : p.fork
         ? 'Fork'
-        : meta?.license
-        ? meta.license
+        : p.license
+        ? p.license
         : 'Active';
       lines.push(
-        `| [${escapeMdTableCell(p.name)}](${p.html_url}) | ${escapeMdTableCell(meta?.category || 'Project')} | ${escapeMdTableCell(stack)} | ${stars} | ${escapeMdTableCell(status)} |`
+        `| [${escapeMdTableCell(p.name)}](${p.html_url}) | ${escapeMdTableCell(p.category || 'Project')} | ${escapeMdTableCell(stack)} | ${stars} | ${escapeMdTableCell(status)} |`
       );
     }
     lines.push('');
@@ -109,12 +113,11 @@ function renderProjectsSection(
 
   const lines = [heading, ''];
   for (const p of projects) {
-    const meta = repoByName.get(p.name.toLowerCase());
     const metaBits: string[] = [];
-    if (meta?.primary_language) metaBits.push(meta.primary_language);
-    if (meta && meta.stargazers_count > 0) metaBits.push(`${meta.stargazers_count} stars`);
-    if (meta?.fork) metaBits.push('Fork');
-    if (meta?.archived) metaBits.push('Archived');
+    if (p.language && p.language !== 'Code') metaBits.push(p.language);
+    if (p.stars > 0) metaBits.push(`${p.stars} stars`);
+    if (p.fork) metaBits.push('Fork');
+    if (p.archived) metaBits.push('Archived');
 
     const suffix = metaBits.length > 0 ? ` *(${metaBits.join(' · ')})*` : '';
     const stackLine =
@@ -661,7 +664,7 @@ function compileVisualShowcaseBundleReadme(params: {
     blocks.push(`![Tech stack and languages for ${user.login}](./${assetDir}/stack.svg)`);
   }
 
-  const projects = aiOutput.featured_project_descriptions.slice(0, customization.maxFeaturedProjects);
+  const projects = resolveSelectedProjectItems({ profile, aiOutput, customization });
   if (projects.length > 0) {
     const cards = projects.map(
       (p, idx) =>
@@ -757,13 +760,10 @@ function compileVisualShowcasePureCodeReadme(params: {
     '<table>',
     '  <tr>',
     '    <td valign="top">',
+    `      <a href="${escapeHtml(user.html_url)}"><img src="${escapeHtml(safeAvatarUrl)}" align="right" width="96" height="96" alt="${escapeHtml(displayName)}" /></a>`,
     `      <strong>${escapeHtml(displayName)}</strong><br /><br />`,
     `      <sub>${aboutBio}</sub>${supplementalAboutHtml}<br /><br />`,
     `      ${metaTags.join(' · ')}`,
-    '    </td>',
-    '    <td width="132" align="center" valign="middle">',
-    `      <img src="${escapeHtml(safeAvatarUrl)}" width="96" height="96" alt="${escapeHtml(displayName)}" /><br />`,
-    `      <sub><code>@${escapeHtml(user.login)}</code></sub>`,
     '    </td>',
     '  </tr>',
     '</table>',
@@ -830,13 +830,11 @@ function compileVisualShowcasePureCodeReadme(params: {
     }
   }
 
-  const projects = aiOutput.featured_project_descriptions.slice(0, customization.maxFeaturedProjects);
+  const projects = resolveSelectedProjectItems({ profile, aiOutput, customization });
   if (projects.length > 0) {
-    const repoByName = new Map(profile.featured_projects.map((p) => [p.name.toLowerCase(), p]));
     const cells = projects.map((p) => {
-      const meta = repoByName.get(p.name.toLowerCase());
-      const stars = meta?.stargazers_count ?? 0;
-      const lang = meta?.primary_language || p.tech_highlights[0] || 'Code';
+      const stars = p.stars;
+      const lang = p.language || 'Code';
       return [
         '    <td width="50%" valign="top">',
         `      <a href="${escapeHtml(p.html_url)}"><strong>${escapeHtml(p.name)}</strong></a><br />`,

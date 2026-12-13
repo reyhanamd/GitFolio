@@ -204,6 +204,7 @@ export const ReadmeCustomizationSchema = z.object({
     .transform((val): 'svg-bundle' | 'inline-code' =>
       val === 'github-paste' ? 'svg-bundle' : val
     ),
+  selectedProjectNames: z.array(z.string().min(1).max(120)).max(6).optional().default([]),
 });
 
 export type ReadmeCustomization = z.infer<typeof ReadmeCustomizationSchema>;
@@ -361,6 +362,7 @@ export interface DeveloperProfile {
     name: string;
     full_name: string;
     html_url: string;
+    description?: string | null;
     language: string | null;
     stars: number;
     forks: number;

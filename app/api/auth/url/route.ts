@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   const params = new URLSearchParams({
     client_id: oauth.clientId,
     redirect_uri: oauth.redirectUri,
-    scope: 'public_repo read:user',
+    scope: 'public_repo workflow read:user',
     state,
   });
 

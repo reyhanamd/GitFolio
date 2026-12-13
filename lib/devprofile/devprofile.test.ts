@@ -12,7 +12,12 @@ import {
   scoreAndAnalyzeRepository,
 } from './repository.intelligence';
 import { buildDeveloperIntelligence } from './developer.intelligence';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import zlib from 'node:zlib';
+import { buildGitHubAutoUpdateFiles } from './auto-update.generator';
 import { parseContributionCalendarHtml } from './github.client';
 import { upgradeLegacyVisualAboutMarkdown } from './pixel-studio.assets';
 import { decodePngToPixelGrid, generatePixelStudioSvgAssets } from './pixel-studio.server';
@@ -499,8 +504,7 @@ test('tech stickers map languages and frameworks to Shields.io icon badges clean
     customization: defaultPixelCustomization,
   });
   assert.ok(pixelBundleMd.includes('./pixel-studio/room.svg'));
-  assert.ok(pixelBundleMd.includes('./pixel-studio/about.svg'));
-  assert.ok(pixelBundleMd.includes('https://avatars.githubusercontent.com/'));
+  assert.ok(pixelBundleMd.includes('<a href="https://github.com/octocat"><img src="./pixel-studio/about.svg" alt="About The Octocat" /></a>'));
   assert.ok(pixelBundleMd.includes('./pixel-studio/stack.svg'));
   assert.ok(pixelBundleMd.includes('## > PROJECTS'));
   assert.ok(pixelBundleMd.includes('width="48.5%"'));
@@ -522,8 +526,9 @@ test('tech stickers map languages and frameworks to Shields.io icon badges clean
 
   const aboutAsset = bundleAssets.find((a) => a.path === 'pixel-studio/about.svg');
   assert.ok(aboutAsset, 'about.svg should be generated in Pixel Studio bundle');
-  assert.equal(aboutAsset.content.includes('data:image/'), false, 'about.svg must not embed large base64 blobs');
-  assert.ok(aboutAsset.content.length < 3000, 'about.svg should stay compact for mobile copy-paste');
+  assert.ok(aboutAsset.content.includes('width="840" height="154"'));
+  assert.ok(aboutAsset.content.includes('<rect x="0.5" y="0.5" width="839" height="153"'));
+  assert.ok(aboutAsset.content.includes('<rect x="713" y="25" width="100" height="100"'));
 
   const activityAsset = bundleAssets.find((a) => a.path === 'pixel-studio/activity.svg');
   assert.ok(activityAsset?.content.includes('412'));
@@ -630,7 +635,7 @@ function makePngChunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([len, typeBuf, data, crcBuf]);
 }
 
-test('About section SVG renders pure-vector pixel mosaic and pure-code table normalizes CRLF bio lines', () => {
+test('About section SVG keeps PFP inside border, single-cell inline table normalizes CRLF, and custom project selection overrides top repos', async () => {
   // Build a tiny synthetic 4x4 8-bit RGB PNG
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(4, 0);
@@ -671,6 +676,8 @@ test('About section SVG renders pure-vector pixel mosaic and pure-code table nor
     avatarDataUri: fakeDataUri,
     avatarPixelGrid: pixelGrid,
   });
+  assert.ok(realPhotoAboutSvg.includes('<defs>\n    <clipPath id="aboutAvatarClip">'));
+  assert.ok(realPhotoAboutSvg.includes('<rect x="713" y="25" width="100" height="100" rx="10"'));
   assert.ok(realPhotoAboutSvg.includes(`<image href="${fakeDataUri}"`));
   assert.ok(realPhotoAboutSvg.includes('gave it everything I had · &quot;And man will have nothing&quot; · 53:39'));
 
@@ -689,20 +696,33 @@ test('About section SVG renders pure-vector pixel mosaic and pure-code table nor
 
   const profile = makeProfile();
   profile.profile.bio = 'Line one\r\nLine two\r\n\r\nLine three\r\n';
-  const aiOutput = buildEvidenceOnlyAiShape(profile);
+  const customConfig = ReadmeCustomizationSchema.parse({
+    templateId: 'pixel-studio',
+    pixelDeliveryMode: 'inline-code',
+    selectedProjectNames: ['cli-helper', 'fastapi-service'],
+  });
+  const aiOutput = buildEvidenceOnlyAiShape(
+    profile,
+    customConfig.maxFeaturedProjects,
+    customConfig.selectedProjectNames
+  );
   const inlineMd = compileMarkdownReadme({
     profile,
     aiOutput,
-    customization: ReadmeCustomizationSchema.parse({
-      templateId: 'pixel-studio',
-      pixelDeliveryMode: 'inline-code',
-    }),
+    customization: customConfig,
   });
   const aboutSectionMatch = inlineMd.match(/### > ABOUT[\s\S]*?<\/table>/);
   assert.ok(aboutSectionMatch);
+  assert.equal((aboutSectionMatch[0].match(/<td/g) || []).length, 1, 'About section uses one unified bordered cell');
+  assert.ok(aboutSectionMatch[0].includes('align="right"'));
   assert.ok(aboutSectionMatch[0].includes('Line one · Line two · Line three'));
   assert.ok(aboutSectionMatch[0].includes('https://avatars.githubusercontent.com/u/583231?v=4'));
   assert.equal(/\r/.test(aboutSectionMatch[0]), false);
+
+  const projectsIdxCli = inlineMd.indexOf('cli-helper');
+  const projectsIdxFast = inlineMd.indexOf('fastapi-service');
+  assert.ok(projectsIdxCli !== -1 && projectsIdxFast !== -1 && projectsIdxCli < projectsIdxFast);
+  assert.equal(inlineMd.includes('### > PROJECTS\n\n<table>\n  <tr>\n    <td width="50%" valign="top"><a href="https://github.com/octocat/devprofile-engine'), false);
 
   const legacyMd =
     '![Pixel Studio](./pixel-studio/room.svg)\n\n![About The Octocat](./pixel-studio/about.svg)\n';
@@ -713,8 +733,79 @@ test('About section SVG renders pure-vector pixel mosaic and pure-code table nor
     htmlUrl: 'https://github.com/octocat',
     avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4',
   });
-  assert.ok(upgraded.includes('<img src="./pixel-studio/about.svg" width="76%"'));
-  assert.ok(upgraded.includes('https://avatars.githubusercontent.com/u/583231?v=4'));
-  assert.equal(upgraded.includes('![About The Octocat]'), false);
+  assert.equal(
+    upgraded,
+    '![Pixel Studio](./pixel-studio/room.svg)\n\n<a href="https://github.com/octocat"><img src="./pixel-studio/about.svg" alt="About The Octocat" /></a>\n'
+  );
+
+  const splitLegacyMd =
+    '![Pixel Studio](./pixel-studio/room.svg)\n\n<p>\n  <img src="./pixel-studio/about.svg" width="76%" alt="About The Octocat" />\n  <a href="https://github.com/octocat"><img src="https://avatars.githubusercontent.com/u/583231?v=4" width="17.5%" alt="The Octocat" /></a>\n</p>\n';
+  const upgradedFromSplit = upgradeLegacyVisualAboutMarkdown({
+    markdown: splitLegacyMd,
+    login: 'octocat',
+    displayName: 'The Octocat',
+    htmlUrl: 'https://github.com/octocat',
+    avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4',
+  });
+  assert.equal(
+    upgradedFromSplit,
+    '![Pixel Studio](./pixel-studio/room.svg)\n\n<a href="https://github.com/octocat"><img src="./pixel-studio/about.svg" alt="About The Octocat" /></a>\n'
+  );
 });
 
+test('buildGitHubAutoUpdateFiles generates valid 30-min workflow YAML, respects pinnedProjects, and builds syntactically valid ESM updater scripts', () => {
+  const profile = makeProfile();
+  const aiOutput = buildEvidenceOnlyAiShape(profile);
+
+  const cases = [
+    ReadmeCustomizationSchema.parse({
+      templateId: 'pixel-studio',
+      pixelDeliveryMode: 'svg-bundle',
+      selectedProjectNames: ['cli-helper', 'fastapi-service'],
+    }),
+    ReadmeCustomizationSchema.parse({ templateId: 'showcase-gradient', pixelDeliveryMode: 'svg-bundle' }),
+    ReadmeCustomizationSchema.parse({ templateId: 'pixel-studio', pixelDeliveryMode: 'inline-code' }),
+    ReadmeCustomizationSchema.parse({ templateId: 'minimal-professional' }),
+  ];
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitfolio-autoupdate-'));
+  try {
+    for (let i = 0; i < cases.length; i++) {
+      const customization = cases[i];
+      const files = buildGitHubAutoUpdateFiles({ profile, aiOutput, customization });
+      assert.equal(files.length, 2);
+
+      const yml = files.find((f) => f.path === '.github/workflows/update-readme.yml');
+      const mjs = files.find((f) => f.path === '.github/scripts/update-readme.mjs');
+      assert.ok(yml, 'workflow yml generated');
+      assert.ok(mjs, 'updater mjs generated');
+
+      assert.ok(yml.content.includes("cron: '*/30 * * * *'"));
+      assert.ok(yml.content.includes('concurrency:'));
+      assert.ok(yml.content.includes('workflow_dispatch:'));
+      assert.ok(yml.content.includes('contents: write'));
+      assert.ok(yml.content.includes('${{ secrets.GITHUB_TOKEN }}'));
+      assert.ok(yml.content.includes('GITHUB_USER: octocat'));
+
+      assert.ok(mjs.content.includes('GITHUB_USER'));
+      assert.ok(mjs.content.includes('const CONFIG ='));
+      assert.ok(mjs.content.includes('fetchRecentRepoCommits'));
+      assert.ok(mjs.content.includes('resolveAvatarDataUri'));
+      assert.ok(mjs.content.includes('https://github.com/users/'));
+      assert.equal(mjs.content.includes('img.shields.io'), false);
+      assert.equal(mjs.content.includes('capsule-render'), false);
+      assert.equal(mjs.content.includes('ghchart.rshah.org'), false);
+      assert.equal(mjs.content.includes('readme-typing-svg'), false);
+
+      if (i === 0) {
+        assert.ok(mjs.content.includes('"pinnedProjects": [\n    "cli-helper",\n    "fastapi-service"\n  ]'));
+      }
+
+      const scriptPath = path.join(tmpDir, `update-readme-${i}.mjs`);
+      fs.writeFileSync(scriptPath, mjs.content, 'utf8');
+      execFileSync(process.execPath, ['--check', scriptPath], { stdio: 'pipe' });
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
