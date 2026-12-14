@@ -19,7 +19,7 @@ export default function LandingHero({
   historyItems,
   onRestoreHistory,
 }: LandingHeroProps) {
-  const [inputValue, setInputValue] = useState('Reyhanamd');
+  const [inputValue, setInputValue] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const handleSubmit = (e: FormEvent) => {
@@ -77,7 +77,7 @@ export default function LandingHero({
                     setInputValue(e.target.value);
                     if (validationError) setValidationError(null);
                   }}
-                  placeholder="Reyhanamd or https://github.com/Reyhanamd"
+                  placeholder="e.g. octocat or https://github.com/octocat"
                   autoComplete="off"
                   spellCheck={false}
                   aria-describedby={validationError ? 'username-error' : undefined}
@@ -93,6 +93,22 @@ export default function LandingHero({
               >
                 <span>Analyze Profile</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <span>Want to preview first?</span>
+              <button
+                type="button"
+                disabled={isAnalyzing}
+                onClick={() => {
+                  setInputValue('octocat');
+                  setValidationError(null);
+                  onAnalyze('octocat');
+                }}
+                className="font-mono font-semibold text-slate-800 underline decoration-slate-300 underline-offset-4 transition-colors hover:text-blue-600 disabled:opacity-50"
+              >
+                Try demo (@octocat)
               </button>
             </div>
 

@@ -132,7 +132,7 @@ export async function GET(req: NextRequest) {
 
   const liveReadmeHasUnifiedAbout = Boolean(
     liveReadmeText &&
-      /<a href="[^"]*">\s*<img src="\.\/(pixel-studio|studio-assets)\/about\.svg"[^>]*/i.test(
+      /<table>[\s\S]*?\.\/(pixel-studio|studio-assets)\/about\.svg[\s\S]*?avatars\.githubusercontent\.com[\s\S]*?<\/table>/i.test(
         liveReadmeText
       )
   );
@@ -142,8 +142,12 @@ export async function GET(req: NextRequest) {
   );
   const liveReadmeUsesOldAbout = Boolean(
     liveReadmeText &&
+      !liveReadmeHasUnifiedAbout &&
       (/!\[About [^\]]*\]\(\.\/(pixel-studio|studio-assets)\/about\.svg\)/.test(liveReadmeText) ||
         /<p>\s*<img src="\.\/(pixel-studio|studio-assets)\/about\.svg"[\s\S]*?<\/p>/.test(
+          liveReadmeText
+        ) ||
+        /<a\b[^>]*>\s*<img\s+src="\.\/(pixel-studio|studio-assets)\/about\.svg"[^>]*>\s*<\/a>/i.test(
           liveReadmeText
         ))
   );
@@ -164,9 +168,61 @@ export async function GET(req: NextRequest) {
     existingAssetPaths = checks.filter((c) => c.exists).map((c) => c.path);
   }
 
+  let hasSingleFileGraphqlWorkflow = false;
+  let autoUpdateBroken = false;
+  let autoUpdateOutdated = false;
+  let autoUpdateMode: 'single-workflow' | 'svg-script' | 'none' = 'none';
+
+  if (repoExists && existingAssetPaths.includes('.github/workflows/update-readme.yml')) {
+    try {
+      const ymlRes = await fetch(
+        `https://raw.githubusercontent.com/${repoName}/${encodeURIComponent(defaultBranch)}/.github/workflows/update-readme.yml?ts=${Date.now()}`,
+        { cache: 'no-store', signal: AbortSignal.timeout(4500) }
+      );
+      if (ymlRes.ok) {
+        const ymlText = await ymlRes.text();
+        if (ymlText.includes('api.github.com/graphql') && !ymlText.includes('update-readme.mjs')) {
+          hasSingleFileGraphqlWorkflow = true;
+          autoUpdateMode = 'single-workflow';
+        } else if (existingAssetPaths.includes('.github/scripts/update-readme.mjs')) {
+          autoUpdateMode = 'svg-script';
+        }
+        if (!ymlText.includes('git pull --rebase') || !ymlText.includes('*/30 * * * *')) {
+          autoUpdateOutdated = true;
+        }
+      }
+    } catch {
+      // Ignore transient raw probe failure
+    }
+  }
+
+  if (
+    repoExists &&
+    !hasSingleFileGraphqlWorkflow &&
+    existingAssetPaths.includes('.github/scripts/update-readme.mjs')
+  ) {
+    try {
+      const mjsRes = await fetch(
+        `https://raw.githubusercontent.com/${repoName}/${encodeURIComponent(defaultBranch)}/.github/scripts/update-readme.mjs?ts=${Date.now()}`,
+        { cache: 'no-store', signal: AbortSignal.timeout(4500) }
+      );
+      if (mjsRes.ok) {
+        const mjsText = await mjsRes.text();
+        if (!mjsText.includes('run().catch(') || !mjsText.includes('process.exit(1)')) {
+          autoUpdateBroken = true;
+        } else if (!mjsText.includes('renderTechIconSvg')) {
+          autoUpdateOutdated = true;
+        }
+      }
+    } catch {
+      // Ignore transient raw probe failure
+    }
+  }
+
   const autoUpdateConfigured =
-    existingAssetPaths.includes('.github/workflows/update-readme.yml') &&
-    existingAssetPaths.includes('.github/scripts/update-readme.mjs');
+    hasSingleFileGraphqlWorkflow ||
+    (existingAssetPaths.includes('.github/workflows/update-readme.yml') &&
+      existingAssetPaths.includes('.github/scripts/update-readme.mjs'));
 
   const editUrl = readmeExists
     ? `${repoUrl}/edit/${encodeURIComponent(defaultBranch)}/README.md`
@@ -182,6 +238,9 @@ export async function GET(req: NextRequest) {
     liveReadmeHasAvatar,
     liveReadmeUsesOldAbout,
     autoUpdateConfigured,
+    autoUpdateMode,
+    autoUpdateBroken,
+    autoUpdateOutdated,
     existingAssetPaths,
   });
 }

@@ -124,7 +124,7 @@ export function buildProfileReadmePrompt(params: {
   const userPrompt = `Generate and cleanly arrange a personalized GitHub Profile README JSON payload for @${profile.profile.login}.
 Requested template style: "${customization.templateId}"
 Requested tone: "${customization.tone}"
-Max featured projects: ${customization.maxFeaturedProjects}
+Featured projects to include: ${customization.maxFeaturedProjects} (include all ${customization.maxFeaturedProjects} verified repositories when at least ${customization.maxFeaturedProjects} are present in the evidence packet so the 2x2 showcase renders 2 projects per row across 2 rows)
 ${instruction ? `Additional user guidance (must still remain strictly factual): ${instruction}` : ''}${visualShowcaseHint}
 
 Arrange all sections and items thoughtfully so the developer's strongest work reads clearly from top to bottom:
@@ -152,7 +152,7 @@ Return a single JSON object with keys:
 - optional_user_confirmation_claims: string[] (things the developer might choose to confirm manually, if any)
 
 EVIDENCE PACKET:
-${JSON.stringify(evidencePacket, null, 2)}`;
+${JSON.stringify(evidencePacket)}`;
 
   return [
     { role: 'system', content: SYSTEM_GROUNDING_PROMPT },
@@ -206,7 +206,7 @@ ${currentSectionMarkdown}
 ${instruction ? `User instruction: ${instruction}` : 'Improve clarity and specificity while preserving factual grounding.'}
 
 Evidence Packet:
-${JSON.stringify(compactEvidence, null, 2)}`,
+${JSON.stringify(compactEvidence)}`,
     },
   ];
 }

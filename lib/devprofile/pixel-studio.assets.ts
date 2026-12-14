@@ -145,24 +145,79 @@ export function resolveSelectedProjectItems(params: {
     if (resolved.length > 0) return resolved;
   }
 
-  return aiOutput.featured_project_descriptions
-    .slice(0, customization.maxFeaturedProjects)
-    .map((p) => {
-      const feat = featMap.get(p.name.toLowerCase());
-      const summary = summaryMap.get(p.name.toLowerCase());
-      return {
-        name: p.name,
-        html_url: p.html_url,
-        summary: p.summary,
-        stars: feat?.stargazers_count ?? summary?.stars ?? 0,
-        language: feat?.primary_language || summary?.language || p.tech_highlights[0] || 'Code',
-        category: feat?.category || summary?.category || 'Software Project',
-        fork: feat?.fork ?? summary?.fork ?? false,
-        archived: feat?.archived ?? summary?.archived ?? false,
-        license: feat?.license ?? null,
-        tech_highlights: p.tech_highlights,
-      };
+  const resolved: ResolvedProjectItem[] = [];
+  const seen = new Set<string>();
+  const targetCount = Math.max(1, customization.maxFeaturedProjects);
+
+  for (const p of aiOutput.featured_project_descriptions) {
+    if (resolved.length >= targetCount) break;
+    const key = p.name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const feat = featMap.get(key);
+    const summary = summaryMap.get(key);
+    resolved.push({
+      name: feat?.name || summary?.name || p.name,
+      html_url: feat?.html_url || summary?.html_url || p.html_url,
+      summary: p.summary,
+      stars: feat?.stargazers_count ?? summary?.stars ?? 0,
+      language: feat?.primary_language || summary?.language || p.tech_highlights[0] || 'Code',
+      category: feat?.category || summary?.category || 'Software Project',
+      fork: feat?.fork ?? summary?.fork ?? false,
+      archived: feat?.archived ?? summary?.archived ?? false,
+      license: feat?.license ?? null,
+      tech_highlights: p.tech_highlights,
     });
+  }
+
+  if (resolved.length < targetCount) {
+    const loginLower = profile.profile.login.toLowerCase();
+    for (const feat of profile.featured_projects) {
+      if (resolved.length >= targetCount) break;
+      const key = feat.name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      resolved.push({
+        name: feat.name,
+        html_url: feat.html_url,
+        summary:
+          feat.description ||
+          feat.readme_summary ||
+          `${feat.category} repository (${feat.primary_language || 'multi-language'}).`,
+        stars: feat.stargazers_count,
+        language: feat.primary_language || 'Code',
+        category: feat.category || 'Software Project',
+        fork: feat.fork,
+        archived: feat.archived,
+        license: feat.license,
+        tech_highlights: feat.detected_technologies.slice(0, 4).map((t) => t.name),
+      });
+    }
+
+    for (const summary of profile.all_repositories_summary) {
+      if (resolved.length >= targetCount) break;
+      const key = summary.name.toLowerCase();
+      if (seen.has(key) || key === loginLower) continue;
+      seen.add(key);
+      resolved.push({
+        name: summary.name,
+        html_url: summary.html_url,
+        summary:
+          summary.description ||
+          `${summary.category} repository (${summary.language || 'multi-language'}).`,
+        stars: summary.stars,
+        language: summary.language || 'Code',
+        category: summary.category || 'Software Project',
+        fork: summary.fork,
+        archived: summary.archived,
+        license: null,
+        tech_highlights: summary.language ? [summary.language] : [],
+      });
+    }
+  }
+
+  return resolved;
 }
 
 export function buildVisualAboutRowHtml(params: {
@@ -172,7 +227,38 @@ export function buildVisualAboutRowHtml(params: {
   htmlUrl: string;
   avatarUrl?: string;
 }): string {
-  return `<a href="${escapeHtmlAttr(params.htmlUrl)}"><img src="./${params.assetDir}/about.svg" alt="About ${escapeHtmlAttr(params.displayName)}" /></a>`;
+  const safeHref = escapeHtmlAttr(params.htmlUrl);
+  const safeAlt = escapeHtmlAttr(params.displayName);
+  const cleanLogin = (params.login || '').trim().replace(/[^a-zA-Z0-9-]/g, '');
+  let safeAvatarUrl = '';
+  if (params.avatarUrl && /^https:\/\/avatars\.githubusercontent\.com\//i.test(params.avatarUrl.trim())) {
+    try {
+      const parsed = new URL(params.avatarUrl.trim());
+      parsed.searchParams.set('s', '200');
+      safeAvatarUrl = parsed.toString();
+    } catch {
+      safeAvatarUrl = params.avatarUrl.trim();
+    }
+  } else if (cleanLogin) {
+    safeAvatarUrl = `https://avatars.githubusercontent.com/${encodeURIComponent(cleanLogin)}?s=200`;
+  }
+
+  if (!safeAvatarUrl) {
+    return `<a href="${safeHref}"><img src="./${params.assetDir}/about.svg" alt="About ${safeAlt}" /></a>`;
+  }
+
+  return [
+    '<table>',
+    '  <tr>',
+    `    <td width="80%" valign="middle">`,
+    `      <a href="${safeHref}"><img src="./${params.assetDir}/about.svg" alt="About ${safeAlt}" /></a>`,
+    '    </td>',
+    `    <td width="20%" align="center" valign="middle">`,
+    `      <a href="${safeHref}"><img src="${escapeHtmlAttr(safeAvatarUrl)}" width="112" height="112" alt="${safeAlt} GitHub avatar" /></a>`,
+    '    </td>',
+    '  </tr>',
+    '</table>',
+  ].join('\n');
 }
 
 export function upgradeLegacyVisualAboutMarkdown(params: {
@@ -182,12 +268,16 @@ export function upgradeLegacyVisualAboutMarkdown(params: {
   htmlUrl: string;
   avatarUrl: string;
 }): string {
+  if (/<table>[\s\S]*?(?:pixel-studio|studio-assets)\/about\.svg[\s\S]*?<\/table>/i.test(params.markdown)) {
+    return params.markdown;
+  }
+
   const splitOrLegacyRegex =
-    /<p>\s*<img src="\.\/(pixel-studio|studio-assets)\/about\.svg"[\s\S]*?<\/p>|!\[About [^\]]*\]\(\.\/(pixel-studio|studio-assets)\/about\.svg\)/;
+    /<p>\s*<img src="\.\/(pixel-studio|studio-assets)\/about\.svg"[\s\S]*?<\/p>|!\[About [^\]]*\]\(\.\/(pixel-studio|studio-assets)\/about\.svg\)|<a\b[^>]*>\s*<img\s+src="\.\/(pixel-studio|studio-assets)\/about\.svg"[^>]*>\s*<\/a>/i;
   const match = params.markdown.match(splitOrLegacyRegex);
   if (!match) return params.markdown;
 
-  const assetDir = match[1] || match[2] || 'pixel-studio';
+  const assetDir = match[1] || match[2] || match[3] || 'pixel-studio';
   const replacement = buildVisualAboutRowHtml({
     assetDir,
     displayName: params.displayName,
@@ -207,6 +297,8 @@ export function collectVerifiedStackItems(profile: DeveloperProfile, aiOutput: A
     ])
   ).filter(Boolean);
 }
+
+const PIXEL_ROOM_THEME_PREFIX = 'pixel-';
 
 export function buildPixelStudioPreviewUrlMap(params: {
   profile: DeveloperProfile;
@@ -232,7 +324,7 @@ export function buildPixelStudioPreviewUrlMap(params: {
 
   const map: Record<string, string> = {};
 
-  if (theme === 'pixel-studio') {
+  if (theme.startsWith(PIXEL_ROOM_THEME_PREFIX)) {
     map[`./${assetDir}/room.svg`] = buildApiUrl({
       type: 'room',
       theme,
@@ -278,7 +370,7 @@ export function buildPixelStudioPreviewUrlMap(params: {
     type: 'about',
     theme,
     user: user.login,
-    avatar: user.avatar_url,
+    noavatar: '1',
     name: displayName,
     bio: user.bio || aiOutput.about_section || aiOutput.developer_introduction,
     loc: user.location || '',
@@ -303,7 +395,7 @@ export function buildPixelStudioPreviewUrlMap(params: {
     type: 'stack',
     theme,
     user: user.login,
-    langs: profile.languages.slice(0, 6).map((l) => `${l.name}:${l.percentage}`).join(','),
+    langs: profile.languages.slice(0, 12).map((l) => `${l.name}:${l.percentage}`).join(','),
     items: stackItems.slice(0, 20).join('|'),
     focus: profile.developer_interests.slice(0, 3).map((i) => i.domain).join('|'),
   });

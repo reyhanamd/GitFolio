@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import {
+  VISUAL_SHOWCASE_TEMPLATE_IDS,
+  VISUAL_THEME_CATALOG,
+  type VisualShowcaseTemplateId,
+} from './visual-themes.catalog';
+
+export { VISUAL_SHOWCASE_TEMPLATE_IDS, type VisualShowcaseTemplateId };
 
 export const ANALYSIS_STAGES = [
   { id: 'validate_input', label: 'Validating GitHub username' },
@@ -13,71 +20,7 @@ export const ANALYSIS_STAGES = [
 
 export type AnalysisStageId = (typeof ANALYSIS_STAGES)[number]['id'];
 
-export const README_TEMPLATES = [
-  {
-    id: 'pixel-studio',
-    name: 'Pixel Studio',
-    category: 'visual',
-    accent: '#3fb950',
-    tag: 'Animated',
-    description: 'Animated pixel room with live weather window, scrolling commits, language shelf & dark cards.',
-  },
-  {
-    id: 'showcase-gradient',
-    name: 'Showcase Pro',
-    category: 'visual',
-    accent: '#14b8a6',
-    tag: 'Visual',
-    description: 'Teal-glowing developer hero banner, language pills, verified metrics & 2-column build grid.',
-  },
-  {
-    id: 'wow-ascii',
-    name: 'Wow Profile',
-    category: 'visual',
-    accent: '#38bdf8',
-    tag: '3D + ASCII',
-    description: 'Blueprint tech grid hero with layered wordmark, dot-matrix portrait & monospace KPIs.',
-  },
-  {
-    id: 'contribution-city',
-    name: 'Contribution City',
-    category: 'visual',
-    accent: '#10b981',
-    tag: '3D Skyline',
-    description: 'Isometric 3D emerald skyline built from your GitHub activity, paired with dark project cards.',
-  },
-  {
-    id: 'repo-galaxy',
-    name: 'Repo Galaxy',
-    category: 'visual',
-    accent: '#818cf8',
-    tag: 'Constellation',
-    description: 'Deep-space star map plotting your top repositories by stars and primary language.',
-  },
-  {
-    id: 'commit-matrix',
-    name: 'Commit Matrix',
-    category: 'visual',
-    accent: '#22c55e',
-    tag: 'Animated',
-    description: 'Glowing neon contribution mosaic with live commit stream and telemetry blocks.',
-  },
-  {
-    id: 'bento-dark',
-    name: 'Bento Grid',
-    category: 'visual',
-    accent: '#a855f7',
-    tag: 'Bento',
-    description: 'Structured dark bento showcase spotlighting identity, language share & top repositories.',
-  },
-  {
-    id: 'retro-crt',
-    name: 'Retro CRT',
-    category: 'visual',
-    accent: '#f59e0b',
-    tag: 'Terminal',
-    description: 'Amber-phosphor CRT scanline monitor with neofetch stats, boot commit log & dossier cards.',
-  },
+export const CLASSIC_MARKDOWN_TEMPLATES = [
   {
     id: 'minimal-professional',
     name: 'Minimal Professional',
@@ -136,23 +79,49 @@ export const README_TEMPLATES = [
   },
 ] as const;
 
-export type ReadmeTemplateId = (typeof README_TEMPLATES)[number]['id'];
+export type ClassicMarkdownTemplateId = (typeof CLASSIC_MARKDOWN_TEMPLATES)[number]['id'];
+export type ReadmeTemplateId = VisualShowcaseTemplateId | ClassicMarkdownTemplateId;
 
-export const VISUAL_SHOWCASE_TEMPLATE_IDS = [
-  'pixel-studio',
-  'showcase-gradient',
-  'wow-ascii',
-  'contribution-city',
-  'repo-galaxy',
-  'commit-matrix',
-  'bento-dark',
-  'retro-crt',
+export interface ReadmeTemplateMeta {
+  id: ReadmeTemplateId;
+  name: string;
+  category: 'visual' | 'markdown';
+  family?: string;
+  accent: string;
+  tag: string;
+  description: string;
+}
+
+export const README_TEMPLATES: readonly ReadmeTemplateMeta[] = [
+  ...VISUAL_THEME_CATALOG.map((t) => ({
+    id: t.id as ReadmeTemplateId,
+    name: t.name,
+    category: 'visual' as const,
+    family: t.family,
+    accent: t.accent,
+    tag: t.tag,
+    description: t.description,
+  })),
+  ...CLASSIC_MARKDOWN_TEMPLATES,
+];
+
+const ALL_TEMPLATE_IDS = [
+  ...VISUAL_SHOWCASE_TEMPLATE_IDS,
+  'minimal-professional',
+  'modern-developer',
+  'creative-developer',
+  'terminal-inspired',
+  'data-driven',
+  'open-source-developer',
+  'genz-creative',
 ] as const;
-
-export type VisualShowcaseTemplateId = (typeof VISUAL_SHOWCASE_TEMPLATE_IDS)[number];
 
 export function isVisualShowcaseTemplate(id: string): id is VisualShowcaseTemplateId {
   return (VISUAL_SHOWCASE_TEMPLATE_IDS as readonly string[]).includes(id);
+}
+
+export function isValidReadmeTemplateId(id: string): id is ReadmeTemplateId {
+  return (ALL_TEMPLATE_IDS as readonly string[]).includes(id);
 }
 
 export type ReadmeSectionKey =
@@ -166,25 +135,7 @@ export type ReadmeSectionKey =
   | 'links';
 
 export const ReadmeCustomizationSchema = z.object({
-  templateId: z
-    .enum([
-      'pixel-studio',
-      'showcase-gradient',
-      'wow-ascii',
-      'contribution-city',
-      'repo-galaxy',
-      'commit-matrix',
-      'bento-dark',
-      'retro-crt',
-      'minimal-professional',
-      'modern-developer',
-      'creative-developer',
-      'terminal-inspired',
-      'data-driven',
-      'open-source-developer',
-      'genz-creative',
-    ])
-    .default('pixel-studio'),
+  templateId: z.enum(ALL_TEMPLATE_IDS).default('pixel-studio'),
   tone: z.enum(['professional', 'concise', 'storytelling', 'technical']).default('professional'),
   showStats: z.boolean().default(true),
   showLanguages: z.boolean().default(true),
@@ -204,6 +155,7 @@ export const ReadmeCustomizationSchema = z.object({
     .transform((val): 'svg-bundle' | 'inline-code' =>
       val === 'github-paste' ? 'svg-bundle' : val
     ),
+  autoUpdateMethod: z.enum(['single-workflow', 'svg-script']).default('single-workflow'),
   selectedProjectNames: z.array(z.string().min(1).max(120)).max(6).optional().default([]),
 });
 

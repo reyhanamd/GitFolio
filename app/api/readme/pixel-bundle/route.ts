@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
     const themeName =
       README_TEMPLATES.find((t) => t.id === customization.templateId)?.name || 'GitFolio';
 
+    const usesSingleWorkflow = customization.autoUpdateMethod !== 'svg-script';
     const instructions = [
       `GitFolio ${themeName} Auto-Updating Bundle for @${username}`,
       '====================================================================',
@@ -71,14 +72,20 @@ export async function POST(req: NextRequest) {
       'Included files:',
       '- README.md',
       ...(includeSvgs ? [`- ${assetDir}/*.svg (custom generated SVG cards)`] : []),
-      '- .github/workflows/update-readme.yml (runs every 6 hours via GitHub Actions)',
-      '- .github/scripts/update-readme.mjs (fetches live stars, repos, commits, languages & contribution calendar)',
+      ...(usesSingleWorkflow
+        ? [
+            '- .github/workflows/update-readme.yml (single-file GraphQL auto-updater running every 30 minutes via GitHub Actions — zero extra .mjs script)',
+          ]
+        : [
+            '- .github/workflows/update-readme.yml (runs every 30 minutes via GitHub Actions)',
+            '- .github/scripts/update-readme.mjs (compact <20KB GraphQL + SVG regenerator script)',
+          ]),
       '',
       'How to publish & enable automatic updates on GitHub:',
       `1. Open https://github.com/${username}/${username}`,
-      '2. Upload or commit ALL files (keeping .github/ and folder paths intact)',
-      '3. Open the "Actions" tab in your repo -> enable workflows if prompted -> Run "Update GitFolio Profile README"',
-      '4. Your GitHub activity, streaks, stars, repositories, languages & weather will now update automatically every 6 hours.',
+      '2. Commit README.md, SVG assets (if included), and .github/workflows/update-readme.yml',
+      '3. Ensure Settings -> Actions -> General -> Workflow permissions is set to "Read and write permissions"',
+      '4. Open Actions -> Run "Update GitFolio Profile README" (or wait for the 30-minute schedule)',
       '',
     ].join('\n');
 

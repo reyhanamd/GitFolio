@@ -2,8 +2,11 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import {
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
   Check,
   Copy,
   ExternalLink,
@@ -19,8 +22,10 @@ import {
   DeveloperProfile,
   README_TEMPLATES,
   ReadmeTemplateId,
+  isVisualShowcaseTemplate,
 } from '@/lib/devprofile/schemas';
 import { getTechStickerSpec } from '@/lib/devprofile/tech.stickers';
+import { THEME_FAMILIES, VISUAL_THEME_CATALOG } from '@/lib/devprofile/visual-themes.catalog';
 import VisualThemeGallery from './VisualThemeGallery';
 
 interface IntelligenceDashboardProps {
@@ -31,11 +36,14 @@ interface IntelligenceDashboardProps {
   selectedProjectNames?: string[];
   onChangeSelectedProjects?: (names: string[]) => void;
   isGenerating: boolean;
+  generationStageLabel?: string | null;
+  streamChars?: number;
   generationError: string | null;
   generationErrorCode: string | null;
   onGenerateAiReadme: (instruction?: string) => void;
   onCompileEvidenceDraft: () => void;
   onOpenSetup: () => void;
+  onBack?: () => void;
 }
 
 export default function IntelligenceDashboard({
@@ -46,17 +54,20 @@ export default function IntelligenceDashboard({
   selectedProjectNames = [],
   onChangeSelectedProjects,
   isGenerating,
+  generationStageLabel,
+  streamChars = 0,
   generationError,
   generationErrorCode,
   onGenerateAiReadme,
   onCompileEvidenceDraft,
   onOpenSetup,
+  onBack,
 }: IntelligenceDashboardProps) {
   const [customInstruction, setCustomInstruction] = useState('');
   const [showAllRepos, setShowAllRepos] = useState(false);
   const [repoSearch, setRepoSearch] = useState('');
   const [copiedStickers, setCopiedStickers] = useState(false);
-  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const [proxyAvatarFailed, setProxyAvatarFailed] = useState(false);
 
   const selectedLowerSet = new Set(selectedProjectNames.map((n) => n.toLowerCase()));
   const toggleSelectedProject = (repoName: string) => {
@@ -80,22 +91,38 @@ export default function IntelligenceDashboard({
   });
 
   const user = profile.profile;
-  const effectiveAvatarSrc =
-    failedAvatarUrl === user.avatar_url
-      ? `/api/readme/avatar?user=${encodeURIComponent(user.login)}&url=${encodeURIComponent(
-          user.avatar_url
-        )}`
-      : user.avatar_url;
+  const proxiedAvatarSrc = `/api/readme/avatar?user=${encodeURIComponent(
+    user.login
+  )}&url=${encodeURIComponent(user.avatar_url)}`;
+  const effectiveAvatarSrc = proxyAvatarFailed ? user.avatar_url : proxiedAvatarSrc;
   const stats = profile.statistics;
 
   const act = profile.activity_summary;
 
   const stickerNames = Array.from(
     new Set([
-      ...profile.languages.slice(0, 10).map((l) => l.name),
+      ...profile.languages.slice(0, 12).map((l) => l.name),
       ...profile.technologies.slice(0, 24).map((t) => t.name),
     ])
   );
+
+  const stackPreviewUrl = (() => {
+    const sp = new URLSearchParams({
+      type: 'stack',
+      theme: isVisualShowcaseTemplate(selectedTemplateId) ? selectedTemplateId : 'pixel-studio',
+      user: user.login,
+      langs: profile.languages
+        .slice(0, 12)
+        .map((l) => `${l.name}:${l.percentage}`)
+        .join(','),
+      items: stickerNames.slice(0, 20).join('|'),
+      focus: profile.developer_interests
+        .slice(0, 3)
+        .map((i) => i.domain)
+        .join('|'),
+    });
+    return `/api/readme/pixel-card?${sp.toString()}`;
+  })();
 
   const handleCopyStickerPack = async () => {
     if (stickerNames.length === 0) return;
@@ -115,6 +142,18 @@ export default function IntelligenceDashboard({
     <section className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
       {/* Unboxed Developer Header */}
       <div className="border-b border-slate-200 pb-6">
+        {onBack && (
+          <div className="mb-3">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Back to Search</span>
+            </button>
+          </div>
+        )}
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="flex items-start gap-4">
             <Image
@@ -124,8 +163,8 @@ export default function IntelligenceDashboard({
               height={64}
               referrerPolicy="no-referrer"
               onError={() => {
-                if (failedAvatarUrl !== user.avatar_url) {
-                  setFailedAvatarUrl(user.avatar_url);
+                if (!proxyAvatarFailed) {
+                  setProxyAvatarFailed(true);
                 }
               }}
               className="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-cover"
@@ -195,7 +234,12 @@ export default function IntelligenceDashboard({
             </div>
 
             <div className="text-xs text-slate-500">
-              {aiConfigured ? (
+              {isGenerating ? (
+                <span className="font-mono text-emerald-700">
+                  {generationStageLabel || 'Generating AI README...'}
+                  {streamChars > 0 ? ` (${streamChars} chars)` : ''}
+                </span>
+              ) : aiConfigured ? (
                 <span>AI writer &amp; auto-arrangement ready</span>
               ) : (
                 <span>
@@ -216,7 +260,7 @@ export default function IntelligenceDashboard({
         <div className="mt-5 grid gap-4 sm:grid-cols-12">
           <div className="sm:col-span-4">
             <label htmlFor="dashboard-style-select" className="block text-xs font-medium text-slate-600">
-              README Style
+              README Style ({README_TEMPLATES.length} total)
             </label>
             <select
               id="dashboard-style-select"
@@ -224,13 +268,15 @@ export default function IntelligenceDashboard({
               onChange={(e) => onSelectTemplate(e.target.value as ReadmeTemplateId)}
               className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             >
-              <optgroup label="Visual Showcase Styles">
-                {README_TEMPLATES.filter((t) => t.category === 'visual').map((tpl) => (
-                  <option key={tpl.id} value={tpl.id}>
-                    {tpl.name} ({tpl.tag})
-                  </option>
-                ))}
-              </optgroup>
+              {THEME_FAMILIES.map((fam) => (
+                <optgroup key={fam.id} label={`Visual — ${fam.label}`}>
+                  {VISUAL_THEME_CATALOG.filter((t) => t.family === fam.id).map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.name} ({tpl.tag})
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
               <optgroup label="Classic Markdown Layouts">
                 {README_TEMPLATES.filter((t) => t.category === 'markdown').map((tpl) => (
                   <option key={tpl.id} value={tpl.id}>
@@ -340,24 +386,40 @@ export default function IntelligenceDashboard({
 
       {/* Visual Showcase Style Gallery */}
       <div className="border-b border-slate-200 py-7">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-base font-semibold text-slate-950">
               Visual Showcase Styles
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Live previews generated from @{user.login}&apos;s public GitHub profile. Click any style, then generate your README.
+              Live previews generated from @{user.login}&apos;s public GitHub profile. Click any style or explore all {VISUAL_THEME_CATALOG.length} themes.
             </p>
           </div>
-          <span className="font-mono text-xs text-slate-500">
-            Selected: {README_TEMPLATES.find((t) => t.id === selectedTemplateId)?.name || 'Pixel Studio'}
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono text-xs text-slate-500">
+              Selected: {README_TEMPLATES.find((t) => t.id === selectedTemplateId)?.name || 'Pixel Studio'}
+            </span>
+            <Link
+              href={`/templates?user=${encodeURIComponent(user.login)}&template=${encodeURIComponent(
+                selectedTemplateId
+              )}`}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+            >
+              <span>All {VISUAL_THEME_CATALOG.length} Themes</span>
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
 
         <VisualThemeGallery
           profile={profile}
           selectedTemplateId={selectedTemplateId}
           onSelectTemplate={onSelectTemplate}
+          maxItems={8}
+          showViewMore
+          viewMoreHref={`/templates?user=${encodeURIComponent(
+            user.login
+          )}&template=${encodeURIComponent(selectedTemplateId)}`}
         />
       </div>
 
@@ -383,19 +445,39 @@ export default function IntelligenceDashboard({
                   <span>{copiedStickers ? 'Copied' : 'Copy Markdown'}</span>
                 </button>
               </div>
+              {profile.languages.length > 0 && (
+                <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 bg-slate-950">
+                  <Image
+                    src={stackPreviewUrl}
+                    alt={`Tech stack with language icons for ${user.login}`}
+                    width={840}
+                    height={220}
+                    referrerPolicy="no-referrer"
+                    className="h-auto w-full"
+                  />
+                </div>
+              )}
               <div className="mt-3 flex flex-wrap gap-2">
                 {stickerNames.map((name) => {
                   const spec = getTechStickerSpec(name);
                   return (
                     <span
                       key={name}
-                      className="inline-flex items-center rounded-md px-2.5 py-1 font-mono text-xs font-medium"
+                      className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-mono text-xs font-medium"
                       style={{
                         backgroundColor: `#${spec.hex}`,
                         color: spec.logoColor === 'black' ? '#0f172a' : '#ffffff',
                       }}
                     >
-                      {spec.name}
+                      <Image
+                        src={`/api/readme/tech-icon?name=${encodeURIComponent(name)}&size=16`}
+                        alt=""
+                        width={16}
+                        height={16}
+                        referrerPolicy="no-referrer"
+                        className="h-4 w-4 shrink-0 rounded-[3px]"
+                      />
+                      <span>{spec.name}</span>
                     </span>
                   );
                 })}
@@ -416,12 +498,22 @@ export default function IntelligenceDashboard({
               </p>
             ) : (
               <div className="mt-4 space-y-3">
-                {profile.languages.slice(0, 7).map((lang) => {
+                {profile.languages.slice(0, 12).map((lang) => {
                   const spec = getTechStickerSpec(lang.name);
                   return (
                     <div key={lang.name}>
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-800">{lang.name}</span>
+                        <span className="inline-flex items-center gap-2 font-medium text-slate-800">
+                          <Image
+                            src={`/api/readme/tech-icon?name=${encodeURIComponent(lang.name)}&size=18`}
+                            alt={`${lang.name} icon`}
+                            width={18}
+                            height={18}
+                            referrerPolicy="no-referrer"
+                            className="h-[18px] w-[18px] shrink-0 rounded-[4px]"
+                          />
+                          <span>{lang.name}</span>
+                        </span>
                         <span className="font-mono text-slate-500 tabular-nums">
                           {lang.percentage}% · {lang.repo_count}{' '}
                           {lang.repo_count === 1 ? 'repo' : 'repos'}
@@ -533,7 +625,19 @@ export default function IntelligenceDashboard({
                   <tbody className="divide-y divide-slate-100">
                     {profile.technologies.slice(0, 24).map((tech) => (
                       <tr key={tech.name}>
-                        <td className="py-2 font-medium text-slate-900">{tech.name}</td>
+                        <td className="py-2 font-medium text-slate-900">
+                          <div className="flex items-center gap-2">
+                            <Image
+                              src={`/api/readme/tech-icon?name=${encodeURIComponent(tech.name)}&size=16`}
+                              alt=""
+                              width={16}
+                              height={16}
+                              referrerPolicy="no-referrer"
+                              className="h-4 w-4 shrink-0 rounded-[3px]"
+                            />
+                            <span>{tech.name}</span>
+                          </div>
+                        </td>
                         <td className="py-2 capitalize text-slate-600">{tech.category}</td>
                         <td className="py-2 font-mono text-slate-500">{tech.source_file}</td>
                         <td className="py-2 text-right font-mono text-slate-700 tabular-nums">
@@ -695,7 +799,19 @@ export default function IntelligenceDashboard({
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                       {repo.primary_language && (
-                        <span className="font-medium text-slate-700">{repo.primary_language}</span>
+                        <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                          <Image
+                            src={`/api/readme/tech-icon?name=${encodeURIComponent(
+                              repo.primary_language
+                            )}&size=14`}
+                            alt=""
+                            width={14}
+                            height={14}
+                            referrerPolicy="no-referrer"
+                            className="h-3.5 w-3.5 shrink-0 rounded-[3px]"
+                          />
+                          <span>{repo.primary_language}</span>
+                        </span>
                       )}
                       <span className="inline-flex items-center gap-1 tabular-nums">
                         <Star className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
@@ -801,7 +917,25 @@ export default function IntelligenceDashboard({
                               <td className="py-2 text-slate-600">
                                 {r.fork ? 'Fork' : r.archived ? 'Archived' : 'Original'}
                               </td>
-                              <td className="py-2 text-slate-600">{r.language || '—'}</td>
+                              <td className="py-2 text-slate-600">
+                                {r.language ? (
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <Image
+                                      src={`/api/readme/tech-icon?name=${encodeURIComponent(
+                                        r.language
+                                      )}&size=14`}
+                                      alt=""
+                                      width={14}
+                                      height={14}
+                                      referrerPolicy="no-referrer"
+                                      className="h-3.5 w-3.5 shrink-0 rounded-[3px]"
+                                    />
+                                    <span>{r.language}</span>
+                                  </span>
+                                ) : (
+                                  '—'
+                                )}
+                              </td>
                               <td className="py-2 text-right font-mono tabular-nums">{r.stars}</td>
                               <td className="py-2 text-right font-mono font-semibold text-slate-900 tabular-nums">
                                 {r.total_score}

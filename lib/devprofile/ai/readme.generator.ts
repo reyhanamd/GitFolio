@@ -181,6 +181,57 @@ export async function generateProfileReadmeContent(params: {
   };
 }
 
+export async function generateProfileReadmeContentStream(params: {
+  profile: DeveloperProfile;
+  customization: ReadmeCustomization;
+  mode: 'nvidia-ai' | 'evidence-draft';
+  instruction?: string;
+  signal?: AbortSignal;
+  onDelta?: (delta: string, totalChars: number, modelId: string) => void;
+}): Promise<{
+  output: AiReadmeOutput;
+  sourceMode: 'nvidia-ai' | 'evidence-draft';
+  modelId: string | null;
+  validation: GroundedValidationResult;
+  cached?: boolean;
+}> {
+  if (params.mode === 'evidence-draft') {
+    const output = buildEvidenceOnlyAiShape(
+      params.profile,
+      params.customization.maxFeaturedProjects,
+      params.customization.selectedProjectNames ?? []
+    );
+    return {
+      output,
+      sourceMode: 'evidence-draft',
+      modelId: null,
+      validation: {
+        valid: true,
+        aiWarnings: [],
+        strippedUnsupportedItems: [],
+      },
+      cached: false,
+    };
+  }
+
+  const adapter = new NvidiaModelAdapter();
+  const res = await adapter.generateProfileContentStream({
+    profile: params.profile,
+    customization: params.customization,
+    instruction: params.instruction,
+    signal: params.signal,
+    onDelta: params.onDelta,
+  });
+
+  return {
+    output: res.output,
+    sourceMode: 'nvidia-ai',
+    modelId: res.modelId,
+    validation: res.validation,
+    cached: res.cached,
+  };
+}
+
 export async function regenerateSectionWithAi(params: {
   profile: DeveloperProfile;
   section: ReadmeSectionKey;

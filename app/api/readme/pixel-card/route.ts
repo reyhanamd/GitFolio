@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   renderAboutCardSvg,
   renderActivityCardSvg,
-  renderPixelRoomSvg,
   renderProjectCardSvg,
   renderStatsBarSvg,
   renderTechStackCardSvg,
@@ -14,6 +13,7 @@ import {
   resolveLiveWeather,
 } from '@/lib/devprofile/pixel-studio.server';
 import { isVisualShowcaseTemplate, VisualShowcaseTemplateId } from '@/lib/devprofile/schemas';
+import { getVisualThemeSpec } from '@/lib/devprofile/visual-themes.catalog';
 import { renderVisualThemeHeroSvg, THEME_CARD_PALETTES } from '@/lib/devprofile/visual-themes.svg';
 
 export const dynamic = 'force-dynamic';
@@ -37,12 +37,14 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const type = sp.get('type') || 'room';
   const theme = resolveTheme(sp.get('theme'));
+  const spec = getVisualThemeSpec(theme);
   const palette = THEME_CARD_PALETTES[theme];
 
   let svg = '';
 
   if (type === 'room') {
-    const name = sp.get('name') || sp.get('user') || 'Developer';
+    const user = sp.get('user') || 'developer';
+    const name = sp.get('name') || user;
     const loc = sp.get('loc') || '';
     const commits = (sp.get('commits') || '')
       .split('|')
@@ -53,14 +55,25 @@ export async function GET(req: NextRequest) {
       .map((s) => s.trim())
       .filter(Boolean);
     const weather = await resolveLiveWeather(loc);
-    svg = renderPixelRoomSvg({
+    svg = renderVisualThemeHeroSvg({
+      theme,
+      username: user,
       displayName: name,
+      bio: '',
+      location: loc,
+      repos: 0,
+      stars: 0,
+      events: 0,
+      followers: 0,
+      languages: langs.map((l) => ({ name: l, percentage: 0 })),
       commits,
-      languages: langs,
+      projects: [],
+      avatarDataUri: null,
       weather,
     });
   } else if (type === 'hero') {
     const user = sp.get('user') || 'developer';
+    const avatar = sp.get('avatar') || undefined;
     const name = sp.get('name') || user;
     const bio = sp.get('bio') || '';
     const loc = sp.get('loc') || '';
@@ -87,8 +100,14 @@ export async function GET(req: NextRequest) {
       })
       .filter((p) => Boolean(p.name));
 
-    const avatarPixelGrid =
-      theme === 'showcase-gradient' ? await resolveAvatarPixelGrid(user) : null;
+    const needsAvatar = spec.engine === 'showcase-gradient';
+    const [weather, avatarDataUri, avatarPixelGrid] = await Promise.all([
+      spec.engine === 'pixel-room'
+        ? resolveLiveWeather(loc)
+        : Promise.resolve(undefined),
+      needsAvatar ? resolveAvatarDataUri(user, avatar) : Promise.resolve(null),
+      needsAvatar ? resolveAvatarPixelGrid(user) : Promise.resolve(null),
+    ]);
 
     svg = renderVisualThemeHeroSvg({
       theme,
@@ -107,20 +126,23 @@ export async function GET(req: NextRequest) {
       languages: langs,
       commits,
       projects: projs,
-      avatarDataUri: null,
+      avatarDataUri,
       avatarPixelGrid,
+      weather,
     });
   } else if (type === 'about') {
     const user = sp.get('user') || '';
     const avatar = sp.get('avatar') || undefined;
+    const hideAvatar = sp.get('noavatar') === '1';
     const name = sp.get('name') || user || 'Developer';
     const bio = sp.get('bio') || '';
     const location = sp.get('loc') || '';
     const followers = toInt(sp.get('followers'));
     const repos = toInt(sp.get('repos'));
     const stars = toInt(sp.get('stars'));
-    const avatarDataUri = user ? await resolveAvatarDataUri(user, avatar) : null;
-    const avatarPixelGrid = !avatarDataUri && user ? await resolveAvatarPixelGrid(user) : null;
+    const avatarDataUri = !hideAvatar && user ? await resolveAvatarDataUri(user, avatar) : null;
+    const avatarPixelGrid =
+      !hideAvatar && !avatarDataUri && user ? await resolveAvatarPixelGrid(user) : null;
     svg = renderAboutCardSvg({
       name,
       bio,

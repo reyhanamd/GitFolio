@@ -8,17 +8,16 @@ const RETIRED_NVIDIA_MODELS = new Set([
 ]);
 
 const WAVE_1_MODELS = [
+  'poolside/laguna-xs-2.1',
   'nvidia/nemotron-3.5-lightning-30b-a3b',
-  'nvidia/nemotron-3.5-bolt-e4b',
-  'nvidia/nemotron-3.5-super-vl-120b-a12b',
-  'nvidia/nemotron-3-ultra-550b-a55b',
+  'meta/llama-3.1-8b-instruct',
+  'qwen/qwen2.5-7b-instruct',
 ];
 
 const WAVE_2_MODELS = [
+  'nvidia/nemotron-3.5-super-vl-120b-a12b',
   'stepfun-ai/step-5-preview',
   'thinkingmachines/inkling-2-small',
-  'poolside/laguna-xs-2.1',
-  'google/gemma-3-4b-it',
 ];
 
 export interface NvidiaNimConfig {
@@ -226,7 +225,7 @@ export class NvidiaNimClient {
     }
 
     const temperature = params.temperature ?? 0.25;
-    const maxTokens = params.maxTokens ?? 2600;
+    const maxTokens = params.maxTokens ?? 1350;
 
     const wave1Models = Array.from(new Set([this.config.modelId, ...WAVE_1_MODELS]));
     const wave1 = await this.raceModels({
@@ -234,7 +233,7 @@ export class NvidiaNimClient {
       messages: params.messages,
       temperature,
       maxTokens,
-      timeoutMs: 24000,
+      timeoutMs: 20000,
       signal: params.signal,
     });
 
@@ -248,7 +247,7 @@ export class NvidiaNimClient {
       messages: params.messages,
       temperature,
       maxTokens,
-      timeoutMs: 20000,
+      timeoutMs: 15000,
       signal: params.signal,
     });
 
@@ -262,5 +261,188 @@ export class NvidiaNimClient {
       lastErr?.status || 502,
       lastErr?.code || 'AI_SERVICE_ERROR'
     );
+  }
+
+  private async openStreamModel(params: {
+    model: string;
+    messages: ChatCompletionMessage[];
+    temperature: number;
+    maxTokens: number;
+    timeoutMs: number;
+    raceSignal: AbortSignal;
+    outerSignal?: AbortSignal;
+  }): Promise<{ res: Response; model: string; clearTimer: () => void }> {
+    const endpoint = `${this.config.baseUrl}/chat/completions`;
+    const timeoutController = new AbortController();
+    const timer = setTimeout(() => timeoutController.abort(), params.timeoutMs);
+    const onRaceAbort = () => timeoutController.abort();
+    const onOuterAbort = () => timeoutController.abort();
+    params.raceSignal.addEventListener('abort', onRaceAbort, { once: true });
+    params.outerSignal?.addEventListener('abort', onOuterAbort, { once: true });
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${this.config.apiKey}`,
+        },
+        body: JSON.stringify({
+          model: params.model,
+          messages: params.messages,
+          temperature: params.temperature,
+          max_tokens: params.maxTokens,
+          stream: true,
+        }),
+        signal: timeoutController.signal,
+        cache: 'no-store',
+      });
+
+      // Detach raceSignal immediately once headers succeed so aborting losing models never kills the winner
+      params.raceSignal.removeEventListener('abort', onRaceAbort);
+
+      if (res.status === 401 || res.status === 403) {
+        clearTimeout(timer);
+        params.outerSignal?.removeEventListener('abort', onOuterAbort);
+        throw new AiServiceError(
+          'The AI service rejected the API key. Check your configured API key in server secrets.',
+          502,
+          'AI_AUTH_FAILED'
+        );
+      }
+      if (!res.ok || !res.body) {
+        clearTimeout(timer);
+        params.outerSignal?.removeEventListener('abort', onOuterAbort);
+        const text = await res.text().catch(() => '');
+        throw new AiServiceError(
+          `AI stream (${params.model}) HTTP ${res.status}: ${text.slice(0, 120) || res.statusText}`,
+          res.status === 429 ? 429 : 502,
+          res.status === 429 ? 'AI_RATE_LIMITED' : 'AI_SERVICE_ERROR'
+        );
+      }
+
+      return {
+        res,
+        model: params.model,
+        clearTimer: () => {
+          clearTimeout(timer);
+          params.raceSignal.removeEventListener('abort', onRaceAbort);
+          params.outerSignal?.removeEventListener('abort', onOuterAbort);
+        },
+      };
+    } catch (err) {
+      clearTimeout(timer);
+      params.raceSignal.removeEventListener('abort', onRaceAbort);
+      params.outerSignal?.removeEventListener('abort', onOuterAbort);
+      if (err instanceof AiServiceError) throw err;
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new AiServiceError(`AI stream ${params.model} timed out.`, 504, 'AI_TIMEOUT');
+      }
+      throw new AiServiceError(
+        err instanceof Error ? err.message : 'Failed to stream AI response.',
+        502,
+        'AI_SERVICE_ERROR'
+      );
+    }
+  }
+
+  async createStreamingChatCompletion(params: {
+    messages: ChatCompletionMessage[];
+    temperature?: number;
+    maxTokens?: number;
+    signal?: AbortSignal;
+    onDelta?: (delta: string, totalChars: number, model: string) => void;
+  }): Promise<{ content: string; model: string }> {
+    if (!this.config.configured) {
+      throw new AiServiceError(
+        'AI README generation is not configured yet. Add your API key in server secrets.',
+        503,
+        'AI_NOT_CONFIGURED'
+      );
+    }
+
+    const temperature = params.temperature ?? 0.25;
+    const maxTokens = params.maxTokens ?? 1350;
+    const fastModels = Array.from(new Set([this.config.modelId, ...WAVE_1_MODELS])).slice(0, 4);
+    const raceController = new AbortController();
+
+    let won = false;
+    try {
+      const winner = await Promise.any(
+        fastModels.map(async (model) => {
+          const opened = await this.openStreamModel({
+            model,
+            messages: params.messages,
+            temperature,
+            maxTokens,
+            timeoutMs: 6500,
+            raceSignal: raceController.signal,
+            outerSignal: params.signal,
+          });
+          if (won) {
+            opened.clearTimer();
+            opened.res.body?.cancel().catch(() => {});
+            throw new AiServiceError('Lost stream race.', 499, 'AI_TIMEOUT');
+          }
+          won = true;
+          raceController.abort();
+          return opened;
+        })
+      );
+
+      let content = '';
+      let resolvedModel = winner.model;
+      try {
+        const reader = winner.res.body!.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() ?? '';
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line || !line.startsWith('data:')) continue;
+            const payloadStr = line.slice(5).trim();
+            if (payloadStr === '[DONE]') continue;
+            try {
+              const parsed = JSON.parse(payloadStr) as {
+                model?: string;
+                choices?: Array<{ delta?: { content?: string | null }; message?: { content?: string | null } }>;
+              };
+              if (parsed.model) resolvedModel = parsed.model;
+              const delta =
+                parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content ?? '';
+              if (delta) {
+                content += delta;
+                params.onDelta?.(delta, content.length, resolvedModel);
+              }
+            } catch {
+              // Ignore partial chunk lines
+            }
+          }
+        }
+      } finally {
+        winner.clearTimer();
+      }
+
+      if (content.trim().length > 20) {
+        return { content, model: resolvedModel };
+      }
+    } catch (err) {
+      if (err instanceof AiServiceError && err.code === 'AI_AUTH_FAILED') throw err;
+    }
+
+    // Fallback to fast non-streaming wave race if streaming stream closes empty or fails
+    return this.createChatCompletion({
+      messages: params.messages,
+      temperature,
+      maxTokens,
+      signal: params.signal,
+    });
   }
 }

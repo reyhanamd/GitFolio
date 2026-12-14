@@ -9,12 +9,12 @@ import {
 import {
   renderAboutCardSvg,
   renderActivityCardSvg,
-  renderPixelRoomSvg,
   renderProjectCardSvg,
   renderStatsBarSvg,
   renderTechStackCardSvg,
 } from './pixel-studio.svg';
 import { THEME_CARD_PALETTES, renderVisualThemeHeroSvg } from './visual-themes.svg';
+import { getVisualThemeSpec } from './visual-themes.catalog';
 import {
   GeneratedSvgAsset,
   WeatherCondition,
@@ -335,6 +335,7 @@ export async function generatePixelStudioSvgAssets(params: {
     ? customization.templateId
     : 'pixel-studio';
   const assetDir = getVisualAssetDir(theme);
+  const spec = getVisualThemeSpec(theme);
   const palette = THEME_CARD_PALETTES[theme];
   const act = profile.activity_summary;
 
@@ -345,25 +346,39 @@ export async function generatePixelStudioSvgAssets(params: {
       ? act.recent_commits.map((c) => c.message).slice(0, 5)
       : selectedProjects.slice(0, 4).map((p) => `${p.name}: ${p.language || p.category}`);
 
+  const isPixelRoom = spec.engine === 'pixel-room';
+  const needsHeroAvatar = spec.engine === 'showcase-gradient';
+
   const [weather, resolvedAvatarDataUri, fallbackPixelGrid] = await Promise.all([
-    theme === 'pixel-studio'
+    isPixelRoom
       ? resolveLiveWeather(user.location || '')
       : Promise.resolve('clear-night' as WeatherCondition),
-    resolveAvatarDataUri(user.login, user.avatar_url),
-    resolveAvatarPixelGrid(user.login),
+    needsHeroAvatar ? resolveAvatarDataUri(user.login, user.avatar_url) : Promise.resolve(null),
+    needsHeroAvatar ? resolveAvatarPixelGrid(user.login) : Promise.resolve(null),
   ]);
-  const avatarDataUri = resolvedAvatarDataUri;
-  const avatarPixelGrid = avatarDataUri ? null : fallbackPixelGrid;
 
   const assets: GeneratedSvgAsset[] = [];
 
-  if (theme === 'pixel-studio') {
+  if (isPixelRoom) {
     assets.push({
       path: `${assetDir}/room.svg`,
-      content: renderPixelRoomSvg({
+      content: renderVisualThemeHeroSvg({
+        theme,
+        username: user.login,
         displayName,
+        bio: user.bio || aiOutput.about_section || aiOutput.developer_introduction,
+        location: user.location || '',
+        repos: profile.statistics.original_repos_count,
+        stars: profile.statistics.total_stars,
+        events: act.recent_public_events_count,
+        followers: user.followers,
+        languages: profile.languages.slice(0, 8).map((l) => ({
+          name: l.name,
+          percentage: l.percentage,
+        })),
         commits: commitLines,
-        languages: profile.languages.slice(0, 8).map((l) => l.name),
+        projects: [],
+        avatarDataUri: null,
         weather,
       }),
     });
@@ -394,8 +409,8 @@ export async function generatePixelStudioSvgAssets(params: {
           stars: p.stars,
           language: p.language || 'Code',
         })),
-        avatarDataUri: theme === 'showcase-gradient' ? avatarDataUri : null,
-        avatarPixelGrid: theme === 'showcase-gradient' ? fallbackPixelGrid : null,
+        avatarDataUri: needsHeroAvatar ? resolvedAvatarDataUri : null,
+        avatarPixelGrid: needsHeroAvatar ? fallbackPixelGrid : null,
       }),
     });
   }
@@ -409,8 +424,8 @@ export async function generatePixelStudioSvgAssets(params: {
       followers: user.followers,
       repos: profile.statistics.original_repos_count,
       stars: profile.statistics.total_stars,
-      avatarDataUri,
-      avatarPixelGrid,
+      avatarDataUri: null,
+      avatarPixelGrid: null,
       palette,
     }),
   });
@@ -437,7 +452,7 @@ export async function generatePixelStudioSvgAssets(params: {
         path: `${assetDir}/stack.svg`,
         content: renderTechStackCardSvg({
           username: user.login,
-          languages: profile.languages.slice(0, 6).map((l) => ({
+          languages: profile.languages.slice(0, 12).map((l) => ({
             name: l.name,
             percentage: l.percentage,
           })),

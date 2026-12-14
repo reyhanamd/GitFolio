@@ -10,6 +10,7 @@ import {
   getVisualAssetDir,
   resolveSelectedProjectItems,
 } from './pixel-studio.assets';
+import { getVisualThemeSpec } from './visual-themes.catalog';
 import { THEME_PASTE_CONFIGS } from './visual-themes.svg';
 
 function escapeMdTableCell(text: string): string {
@@ -397,7 +398,9 @@ function renderPureCodeHeroBlock(params: {
   const c1 = fitText(`> ${commitLines[1] || 'clean commits on github'}`, 27);
   const c2 = fitText(`> ${commitLines[2] || 'open source workspace'}`, 27);
 
-  if (theme === 'pixel-studio') {
+  const engine = getVisualThemeSpec(theme).engine;
+
+  if (engine === 'pixel-room') {
     const plaque = centerText(displayName.toUpperCase(), 19);
     const shelf1 = fitText(
       topLangs.slice(0, 2).map((l) => `[${l}]`).join(' ') || '[Code]',
@@ -579,39 +582,40 @@ function getVisualThemeCaption(
   profile: DeveloperProfile,
   topLangsList: string[]
 ): string {
+  const spec = getVisualThemeSpec(theme);
   const location = profile.profile.location;
   const langLabel =
     topLangsList.length > 0 ? topLangsList.join(', ') : 'my public repositories';
 
-  switch (theme) {
-    case 'pixel-studio':
+  switch (spec.engine) {
+    case 'pixel-room':
       return location
-        ? `The window shows the weather in ${location} right now. The monitor scrolls my latest commits; the shelf holds a book for each language I write.`
-        : `The window watches the sky outside. The monitor scrolls my latest commits; the shelf holds a book for each language I write.`;
+        ? `${spec.name} window reflects ${location} weather live; the monitor streams latest commits and shelves hold ${langLabel}.`
+        : `${spec.name} pixel workspace streaming latest commits and bookshelves across ${langLabel}.`;
     case 'showcase-gradient':
       return location
-        ? `Full developer profile snapshot from ${location} — primary stack across ${langLabel}.`
-        : `Full developer profile snapshot — verified public repositories across ${langLabel}.`;
+        ? `${spec.name} profile snapshot from ${location} — primary stack across ${langLabel}.`
+        : `${spec.name} developer snapshot across ${langLabel}.`;
     case 'wow-ascii':
-      return `3D geometric wordmark & live monospace telemetry across ${langLabel}.`;
+      return `${spec.name} geometric wordmark & live monospace telemetry across ${langLabel}.`;
     case 'contribution-city': {
       const yearly = profile.activity_summary.total_contributions_last_year;
-      return `An isometric skyline shaped by ${
+      return `Isometric ${spec.name} skyline shaped by ${
         typeof yearly === 'number'
           ? `${yearly.toLocaleString()} contributions in the last year and `
           : ''
       }${profile.statistics.original_repos_count} public repositories.`;
     }
     case 'repo-galaxy':
-      return `Top public repositories charted as a constellation across ${langLabel}.`;
+      return `${spec.name} plotting top public repositories as a constellation across ${langLabel}.`;
     case 'commit-matrix':
-      return `Live contribution mosaic and latest commit stream across ${langLabel}.`;
+      return `${spec.name} contribution mosaic and live commit stream across ${langLabel}.`;
     case 'bento-dark':
-      return `Bento overview highlighting ${profile.statistics.original_repos_count} original repositories and ${profile.statistics.total_stars} stars.`;
+      return `${spec.name} overview highlighting ${profile.statistics.original_repos_count} original repositories and ${profile.statistics.total_stars} stars.`;
     case 'retro-crt':
-      return `CRT terminal dossier streaming recent commits across ${langLabel}.`;
+      return `${spec.name} CRT terminal dossier streaming recent commits across ${langLabel}.`;
     default:
-      return `Verified GitHub profile across ${langLabel}.`;
+      return `${spec.name} — ${spec.description} (${langLabel}).`;
   }
 }
 
@@ -625,6 +629,7 @@ function compileVisualShowcaseBundleReadme(params: {
   const user = profile.profile;
   const displayName = user.name || user.login;
   const assetDir = getVisualAssetDir(theme);
+  const spec = getVisualThemeSpec(theme);
   const cfg = THEME_PASTE_CONFIGS[theme];
 
   const topLangsList = profile.languages.slice(0, 4).map((l) => l.name);
@@ -637,8 +642,8 @@ function compileVisualShowcaseBundleReadme(params: {
   const linksLine = linksList.map((l) => `[${l.label}](${l.url})`).join(' · ');
 
   const heroImage =
-    theme === 'pixel-studio'
-      ? `![Pixel Studio developer room for ${displayName}](./${assetDir}/room.svg)`
+    spec.engine === 'pixel-room'
+      ? `![${spec.name} developer room for ${displayName}](./${assetDir}/room.svg)`
       : `![${cfg.tagline} hero for ${displayName}](./${assetDir}/hero.svg)`;
 
   const aboutRow = buildVisualAboutRowHtml({
@@ -802,7 +807,7 @@ function compileVisualShowcasePureCodeReadme(params: {
     if (profile.languages.length > 0) {
       stackLines.push(
         `**Languages:** ${profile.languages
-          .slice(0, 6)
+          .slice(0, 12)
           .map((l) => `\`${l.name} (${l.percentage}%)\``)
           .join(' · ')}`
       );

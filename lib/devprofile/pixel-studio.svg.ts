@@ -1,4 +1,5 @@
 import { getTechStickerSpec } from './tech.stickers';
+import { renderTechIconSvg } from './tech.icons.svg';
 
 export type WeatherCondition =
   | 'clear-night'
@@ -160,7 +161,22 @@ export function renderPixelRoomSvg(params: {
   commits: string[];
   languages: string[];
   weather: WeatherCondition;
+  colors?: {
+    wallBg?: string;
+    stripeBg?: string;
+    trimBg?: string;
+    accent?: string;
+    secondaryAccent?: string;
+    label?: string;
+  };
 }): string {
+  const wallBg = params.colors?.wallBg || '#171d2a';
+  const stripeBg = params.colors?.stripeBg || '#1b2232';
+  const trimBg = params.colors?.trimBg || '#252e42';
+  const monitorAccent = params.colors?.accent || '#4ade80';
+  const monitorText = params.colors?.secondaryAccent || '#86efac';
+  const roomLabel = escapeXml((params.colors?.label || 'pixel studio').toLowerCase());
+
   const nameLabel = escapeXml(truncateText((params.displayName || 'DEVELOPER').toUpperCase(), 20));
   const commits =
     params.commits.length > 0
@@ -176,7 +192,7 @@ export function renderPixelRoomSvg(params: {
   // Vertical wallpaper stripes
   const stripes: string[] = [];
   for (let x = 24; x < 840; x += 28) {
-    stripes.push(`<rect x="${x}" y="0" width="12" height="284" fill="#1b2232" opacity="0.55"/>`);
+    stripes.push(`<rect x="${x}" y="0" width="12" height="284" fill="${stripeBg}" opacity="0.55"/>`);
   }
 
   // Floorboards
@@ -247,7 +263,7 @@ export function renderPixelRoomSvg(params: {
     .map((line, i) => {
       const yPos = 114 + i * 14;
       const safe = escapeXml(truncateText(line, 33));
-      return `<text x="328" y="${yPos}" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#86efac">${safe}</text>`;
+      return `<text x="328" y="${yPos}" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="${monitorText}">${safe}</text>`;
     })
     .join('');
 
@@ -287,9 +303,9 @@ export function renderPixelRoomSvg(params: {
   </defs>
   <g clip-path="url(#roomClip)">
     <!-- Wall -->
-    <rect x="0" y="0" width="840" height="284" fill="#171d2a"/>
+    <rect x="0" y="0" width="840" height="284" fill="${wallBg}"/>
     ${stripes.join('')}
-    <rect x="0" y="276" width="840" height="8" fill="#252e42"/>
+    <rect x="0" y="276" width="840" height="8" fill="${trimBg}"/>
 
     <!-- Wood Floor -->
     <rect x="0" y="284" width="840" height="76" fill="#4f3622"/>
@@ -297,7 +313,7 @@ export function renderPixelRoomSvg(params: {
 
     <!-- Top Framed Name Plaque -->
     <rect x="292" y="18" width="256" height="44" fill="#0d1119" stroke="#d8dee9" stroke-width="3"/>
-    <rect x="296" y="22" width="248" height="36" fill="none" stroke="#475569" stroke-width="1"/>
+    <rect x="296" y="22" width="248" height="36" fill="none" stroke="${monitorAccent}" stroke-opacity="0.5" stroke-width="1"/>
     <text x="420" y="46" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="700" letter-spacing="2.2" fill="#f8fafc">${nameLabel}</text>
 
     <!-- Left Window -->
@@ -312,7 +328,7 @@ export function renderPixelRoomSvg(params: {
     <rect x="64" y="166" width="154" height="10" fill="#6b4423"/>
 
     <!-- Desk Lamp Light Glow -->
-    <polygon points="274,142 238,200 310,200" fill="#fde047" opacity="0.08"/>
+    <polygon points="274,142 238,200 310,200" fill="${monitorAccent}" opacity="0.09"/>
     <rect x="266" y="138" width="22" height="12" fill="#94a3b8"/>
     <rect x="275" y="150" width="4" height="50" fill="#64748b"/>
     <rect x="262" y="196" width="30" height="6" fill="#475569"/>
@@ -328,12 +344,12 @@ export function renderPixelRoomSvg(params: {
     <rect x="394" y="286" width="52" height="6" fill="#1e2430"/>
 
     <!-- Monitor & Screen -->
-    <rect x="312" y="88" width="228" height="106" rx="4" fill="#0b0f17" stroke="#334155" stroke-width="2"/>
-    <rect x="320" y="95" width="212" height="92" fill="#0d2219"/>
+    <rect x="312" y="88" width="228" height="106" rx="4" fill="#0b0f17" stroke="${monitorAccent}" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="320" y="95" width="212" height="92" fill="#0b1518"/>
     <rect x="412" y="194" width="28" height="8" fill="#1e293b"/>
     ${commitLinesSvg}
-    <text x="328" y="182" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#4ade80">$ git log --oneline</text>
-    <rect x="454" y="173" width="6" height="10" fill="#4ade80">
+    <text x="328" y="182" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="${monitorAccent}">$ git log --oneline</text>
+    <rect x="454" y="173" width="6" height="10" fill="${monitorAccent}">
       <animate attributeName="opacity" values="1;0;1" dur="1.1s" repeatCount="indefinite"/>
     </rect>
 
@@ -372,7 +388,7 @@ export function renderPixelRoomSvg(params: {
       <animate attributeName="opacity" values="0.9;0.2;0.9" dur="2.6s" repeatCount="indefinite"/>
     </text>
 
-    <text x="822" y="346" text-anchor="end" font-family="ui-monospace, monospace" font-size="10" fill="#94a3b8" opacity="0.6">pixel studio</text>
+    <text x="822" y="346" text-anchor="end" font-family="ui-monospace, monospace" font-size="10" fill="#94a3b8" opacity="0.6">${roomLabel}</text>
   </g>
 </svg>`;
 }
@@ -515,8 +531,7 @@ export function renderProjectCardSvg(params: {
   );
   const langName = params.language || 'Code';
   const langDisplay = truncateText(langName, 12);
-  const langSpec = getTechStickerSpec(langName);
-  const langBoxX = Math.max(248, Math.round(390 - langDisplay.length * 6.8 - 15));
+  const langIconX = Math.max(242, Math.round(390 - langDisplay.length * 6.8 - 20));
   const sprite = renderSymmetricPixelSprite(params.name || 'repo', 18, 28, 64);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="408" height="124" viewBox="0 0 408 124" role="img" aria-label="Project ${safeName}">
@@ -530,7 +545,7 @@ export function renderProjectCardSvg(params: {
     )
     .join('')}
   <text x="98" y="106" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="${p.accent}">★ ${params.stars.toLocaleString()}</text>
-  <rect x="${langBoxX}" y="96" width="10" height="10" rx="2" fill="#${langSpec.hex}"/>
+  ${renderTechIconSvg(langName, langIconX, 94, 14)}
   <text x="390" y="105" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="${p.textMuted}">${escapeXml(langDisplay)}</text>
 </svg>`;
 }
@@ -632,7 +647,7 @@ export function renderTechStackCardSvg(params: {
   palette?: ThemeCardPalette;
 }): string {
   const p = params.palette || DEFAULT_PIXEL_PALETTE;
-  const langs = params.languages.slice(0, 6);
+  const langs = params.languages.slice(0, 12);
   const barWidth = 784;
   const barX = 28;
   const barY = 46;
@@ -653,50 +668,55 @@ export function renderTechStackCardSvg(params: {
     })
     .join('');
 
-  // Language legend items
+  // Language legend items with crisp vector icons (3-column grid so long names never clip)
   const langLegend = langs
     .map((l, idx) => {
-      const spec = getTechStickerSpec(l.name);
-      const lx = 28 + idx * 130;
+      const col = idx % 3;
+      const row = Math.floor(idx / 3);
+      const lx = 28 + col * 262;
+      const ly = 62 + row * 24;
       return `
-        <rect x="${lx}" y="66" width="8" height="8" rx="2" fill="#${spec.hex}"/>
-        <text x="${lx + 13}" y="74" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="${p.textSecondary}">${escapeXml(
-        truncateText(l.name, 10)
+        ${renderTechIconSvg(l.name, lx, ly, 14)}
+        <text x="${lx + 20}" y="${ly + 11}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="${p.textSecondary}">${escapeXml(
+        truncateText(l.name, 16)
       )} ${l.percentage}%</text>`;
     })
     .join('');
 
-  // Flow layout for verified frameworks, tools & stack chips (max 3 rows)
+  const legendRows = Math.ceil(langs.length / 3);
+  const legendBottomY = legendRows > 0 ? 56 + legendRows * 24 : 58;
+
+  // Flow layout for verified frameworks, tools & stack chips with crisp vector icons
   const uniqueChips = Array.from(
     new Set([...langs.map((l) => l.name), ...params.stackItems])
   )
     .filter(Boolean)
-    .slice(0, 21);
+    .slice(0, 24);
 
   const chipEls: string[] = [];
   let chipX = 28;
-  let chipY = 92;
+  let chipY = legendBottomY + 12;
   let rowCount = 1;
   for (const rawName of uniqueChips) {
     const spec = getTechStickerSpec(rawName);
     const label = truncateText(spec.name, 16);
-    const chipW = Math.max(62, Math.round(label.length * 7 + 30));
+    const chipW = Math.max(70, Math.round(label.length * 6.9 + 37));
     if (chipX + chipW > 812) {
-      if (rowCount >= 3) break;
+      if (rowCount >= 4) break;
       chipX = 28;
-      chipY += 30;
+      chipY += 32;
       rowCount += 1;
     }
     chipEls.push(`
-      <rect x="${chipX}" y="${chipY}" width="${chipW}" height="24" rx="5" fill="#0b0f17" stroke="${p.cardBorder}"/>
-      <rect x="${chipX + 9}" y="${chipY + 8}" width="8" height="8" rx="2" fill="#${spec.hex}"/>
-      <text x="${chipX + 22}" y="${chipY + 16}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="${p.textPrimary}">${escapeXml(
+      <rect x="${chipX}" y="${chipY}" width="${chipW}" height="26" rx="6" fill="#0b0f17" stroke="${p.cardBorder}"/>
+      ${renderTechIconSvg(spec.name, chipX + 8, chipY + 6, 14)}
+      <text x="${chipX + 27}" y="${chipY + 17}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="${p.textPrimary}">${escapeXml(
       label
     )}</text>`);
     chipX += chipW + 8;
   }
 
-  const chipBottomY = chipY + 24;
+  const chipBottomY = chipEls.length > 0 ? chipY + 26 : legendBottomY + 8;
   const focusLine =
     params.focusAreas.length > 0
       ? params.focusAreas.slice(0, 3).map((f) => truncateText(f, 28)).join(' · ')

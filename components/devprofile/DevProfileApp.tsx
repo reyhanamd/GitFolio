@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Github } from 'lucide-react';
 import LandingHero from './LandingHero';
 import AnalysisProgressView, { StageState } from './AnalysisProgressView';
@@ -16,11 +17,13 @@ import {
   ReadmeCustomization,
   ReadmeCustomizationSchema,
   ReadmeTemplateId,
+  isValidReadmeTemplateId,
 } from '@/lib/devprofile/schemas';
 import type { ReadmeGenerationRecord } from '@/lib/devprofile/db';
 import { upgradeLegacyVisualAboutMarkdown } from '@/lib/devprofile/pixel-studio.assets';
 
 type AppView = 'landing' | 'analyzing' | 'dashboard' | 'workspace';
+const SESSION_STORAGE_KEY = 'gitfolio_active_session_v1';
 
 interface HealthStatus {
   appUrl?: string;
@@ -55,6 +58,8 @@ export default function DevProfileApp() {
   const [profile, setProfile] = useState<DeveloperProfile | null>(null);
 
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generationStageLabel, setGenerationStageLabel] = useState<string | null>(null);
+  const [streamChars, setStreamChars] = useState(0);
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [generationErrorCode, setGenerationErrorCode] = useState<string | null>(null);
 
@@ -71,6 +76,101 @@ export default function DevProfileApp() {
   const [setupOpen, setSetupOpen] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+  const hydratedRef = useRef(false);
+  const viewRef = useRef<AppView>(view);
+  const profileRef = useRef<DeveloperProfile | null>(profile);
+  const aiOutputRef = useRef<AiReadmeOutput | null>(aiOutput);
+
+  useEffect(() => {
+    viewRef.current = view;
+  }, [view]);
+
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
+
+  useEffect(() => {
+    aiOutputRef.current = aiOutput;
+  }, [aiOutput]);
+
+  const navigateView = useCallback((nextView: AppView, mode: 'push' | 'replace' = 'push') => {
+    setView(nextView);
+    viewRef.current = nextView;
+    if (typeof window === 'undefined') return;
+    const currentState = (window.history.state || {}) as { appView?: AppView; subpage?: string };
+    const nextState = { appView: nextView };
+    if (mode === 'replace' || (currentState.appView === nextView && !currentState.subpage)) {
+      window.history.replaceState(nextState, '');
+    } else {
+      window.history.pushState(nextState, '');
+    }
+  }, []);
+
+  const handleOpenSetup = useCallback(() => {
+    setSetupOpen(true);
+    if (typeof window !== 'undefined') {
+      const currentState = (window.history.state || {}) as { appView?: AppView; subpage?: string };
+      if (currentState.subpage !== 'setup') {
+        window.history.pushState({ appView: viewRef.current, subpage: 'setup' }, '');
+      }
+    }
+  }, []);
+
+  const handleCloseSetup = useCallback(() => {
+    setSetupOpen(false);
+    if (typeof window !== 'undefined') {
+      const currentState = (window.history.state || {}) as { subpage?: string };
+      if (currentState.subpage === 'setup') {
+        window.history.back();
+      }
+    }
+  }, []);
+
+  const handleBackFromWorkspace = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      const currentState = (window.history.state || {}) as { appView?: AppView };
+      if (currentState.appView === 'workspace' && window.history.length > 1) {
+        window.history.back();
+        return;
+      }
+    }
+    navigateView(profileRef.current ? 'dashboard' : 'landing', 'replace');
+  }, [navigateView]);
+
+  const handleBackFromDashboard = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      const currentState = (window.history.state || {}) as { appView?: AppView };
+      if (currentState.appView === 'dashboard' && window.history.length > 1) {
+        window.history.back();
+        return;
+      }
+    }
+    navigateView('landing', 'replace');
+  }, [navigateView]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = (event: PopStateEvent) => {
+      const st = (event.state || {}) as { appView?: AppView; subpage?: string };
+      setSetupOpen(st.subpage === 'setup');
+      const target = st.appView;
+      if (target === 'workspace' && aiOutputRef.current) {
+        setView('workspace');
+      } else if (target === 'dashboard' && profileRef.current) {
+        setView('dashboard');
+      } else if (target === 'analyzing' || target === 'landing') {
+        setView('landing');
+      } else if (!target) {
+        if (viewRef.current === 'workspace') {
+          setView(profileRef.current ? 'dashboard' : 'landing');
+        } else if (viewRef.current === 'dashboard' || viewRef.current === 'analyzing') {
+          setView('landing');
+        }
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const loadHealthAndHistory = useCallback(async (username?: string) => {
     try {
@@ -115,6 +215,109 @@ export default function DevProfileApp() {
     };
   }, []);
 
+  // Hydrate active session and URL ?user=...&template=... return state from /templates
+  useEffect(() => {
+    if (hydratedRef.current) return;
+    hydratedRef.current = true;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const qUser = (sp.get('user') || '').trim();
+        const qTemplate = (sp.get('template') || '').trim();
+        const validQTemplate = isValidReadmeTemplateId(qTemplate) ? qTemplate : null;
+
+        const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw) as {
+            view?: AppView;
+            activeUsername?: string;
+            profile?: DeveloperProfile | null;
+            aiOutput?: AiReadmeOutput | null;
+            markdown?: string;
+            customization?: ReadmeCustomization;
+            sourceMode?: 'nvidia-ai' | 'evidence-draft';
+          };
+          const baseCust = ReadmeCustomizationSchema.parse(saved.customization || {});
+          const nextCust = validQTemplate ? { ...baseCust, templateId: validQTemplate } : baseCust;
+          setCustomization(nextCust);
+
+          if (saved.profile) {
+            setProfile(saved.profile);
+            setActiveUsername(saved.profile.profile.login);
+            if (saved.aiOutput) {
+              setAiOutput(saved.aiOutput);
+              setSourceMode(saved.sourceMode || 'nvidia-ai');
+              if (validQTemplate && validQTemplate !== baseCust.templateId) {
+                setView('workspace');
+                window.history.replaceState({ appView: 'workspace' }, '');
+                fetch('/api/readme/compile', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    profile: saved.profile,
+                    aiOutput: saved.aiOutput,
+                    customization: nextCust,
+                  }),
+                })
+                  .then((r) => (r.ok ? r.json() : null))
+                  .then((d) => {
+                    if (!cancelled && d?.markdown) setMarkdown(d.markdown);
+                  })
+                  .catch(() => {});
+              } else {
+                const targetView = saved.view === 'workspace' ? 'workspace' : 'dashboard';
+                setMarkdown(saved.markdown || '');
+                setView(targetView);
+                window.history.replaceState({ appView: targetView }, '');
+              }
+            } else {
+              setView('dashboard');
+              window.history.replaceState({ appView: 'dashboard' }, '');
+            }
+            return;
+          }
+        }
+
+        window.history.replaceState({ appView: 'landing' }, '');
+
+        if (validQTemplate) {
+          setCustomization((prev) => ({ ...prev, templateId: validQTemplate }));
+        }
+        if (qUser) {
+          setActiveUsername(qUser);
+        }
+      } catch {
+        // Ignore sessionStorage hydration failure
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Persist active state in sessionStorage so /templates navigation preserves profile + generated README
+  useEffect(() => {
+    if (!profile && !aiOutput) return;
+    try {
+      sessionStorage.setItem(
+        SESSION_STORAGE_KEY,
+        JSON.stringify({
+          view: view === 'analyzing' ? 'dashboard' : view,
+          activeUsername,
+          profile,
+          aiOutput,
+          markdown,
+          customization,
+          sourceMode,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [view, activeUsername, profile, aiOutput, markdown, customization, sourceMode]);
+
   const startAnalysis = async (username: string) => {
     if (abortRef.current) {
       abortRef.current.abort();
@@ -128,7 +331,7 @@ export default function DevProfileApp() {
     setAnalysisError(null);
     setGenerationError(null);
     setGenerationErrorCode(null);
-    setView('analyzing');
+    navigateView('analyzing', 'push');
 
     try {
       const response = await fetch(
@@ -204,7 +407,7 @@ export default function DevProfileApp() {
           } else if (eventName === 'complete') {
             const loadedProfile = payload.profile as DeveloperProfile;
             setProfile(loadedProfile);
-            setView('dashboard');
+            navigateView('dashboard', 'replace');
             loadHealthAndHistory(loadedProfile.profile.login);
             return;
           }
@@ -229,7 +432,11 @@ export default function DevProfileApp() {
       abortRef.current.abort();
       abortRef.current = null;
     }
-    setView('landing');
+    if (typeof window !== 'undefined' && (window.history.state as { appView?: string } | null)?.appView === 'analyzing') {
+      window.history.back();
+      return;
+    }
+    navigateView('landing', 'replace');
   };
 
   const runReadmeGeneration = async (
@@ -245,11 +452,17 @@ export default function DevProfileApp() {
       return;
     }
     setIsGenerating(true);
+    setGenerationStageLabel(
+      mode === 'nvidia-ai' ? 'Preparing instant draft & streaming AI...' : 'Compiling grounded draft...'
+    );
+    setStreamChars(0);
     setGenerationError(null);
     setGenerationErrorCode(null);
 
+    let receivedDraft = false;
+
     try {
-      const res = await fetch('/api/readme/generate', {
+      const res = await fetch('/api/readme/generate/stream', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -259,39 +472,95 @@ export default function DevProfileApp() {
           instruction,
         }),
       });
-      const rawText = await res.text();
-      let data: Record<string, unknown> = {};
-      try {
-        data = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {};
-      } catch {
-        data = { error: `README generation failed (HTTP ${res.status}).` };
-      }
 
-      if (!res.ok) {
-        setGenerationError(
-          typeof data.error === 'string' && data.error
-            ? data.error
-            : `README generation failed (HTTP ${res.status}).`
-        );
-        setGenerationErrorCode(typeof data.code === 'string' ? data.code : null);
+      if (!res.ok || !res.body) {
+        const rawText = await res.text().catch(() => '');
+        let msg = `README generation failed (HTTP ${res.status}).`;
+        let code: string | null = null;
+        try {
+          const errJson = rawText ? (JSON.parse(rawText) as { error?: string; code?: string }) : {};
+          if (errJson.error) msg = errJson.error;
+          if (errJson.code) code = errJson.code;
+        } catch {
+          // Keep HTTP message
+        }
+        setGenerationError(msg);
+        setGenerationErrorCode(code);
         return;
       }
 
-      setMarkdown(String(data.markdown ?? ''));
-      setAiOutput(data.aiOutput as AiReadmeOutput);
-      setSourceMode((data.sourceMode as 'nvidia-ai' | 'evidence-draft') ?? mode);
-      const report = data.validationReport as { aiWarnings?: string[] } | undefined;
-      setAiWarnings(report?.aiWarnings ?? []);
-      setView('workspace');
-      await loadHealthAndHistory(profile.profile.login);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const frames = buffer.split('\n\n');
+        buffer = frames.pop() ?? '';
+
+        for (const frame of frames) {
+          if (!frame.trim()) continue;
+          let eventName = 'message';
+          const dataLines: string[] = [];
+          for (const line of frame.split('\n')) {
+            if (line.startsWith('event:')) eventName = line.slice(6).trim();
+            else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+          }
+          if (dataLines.length === 0) continue;
+          const payload = JSON.parse(dataLines.join('\n')) as Record<string, unknown>;
+
+          if (eventName === 'draft') {
+            receivedDraft = true;
+            setMarkdown(String(payload.markdown ?? ''));
+            setAiOutput(payload.aiOutput as AiReadmeOutput);
+            setSourceMode('evidence-draft');
+            setAiWarnings([]);
+            navigateView('workspace', viewRef.current === 'workspace' ? 'replace' : 'push');
+          } else if (eventName === 'stage') {
+            setGenerationStageLabel(String(payload.message || 'Streaming AI narrative...'));
+          } else if (eventName === 'token') {
+            const chars = Number(payload.chars || 0);
+            const modelId = typeof payload.modelId === 'string' ? payload.modelId : '';
+            setStreamChars(chars);
+            if (modelId) {
+              setGenerationStageLabel(`Streaming from ${modelId.split('/').pop()}...`);
+            }
+          } else if (eventName === 'error') {
+            const msg = String(payload.error || 'AI generation failed.');
+            const code = typeof payload.code === 'string' ? payload.code : null;
+            if (receivedDraft && code !== 'AI_NOT_CONFIGURED') {
+              setAiWarnings([`AI enhancement unavailable (${msg}); showing instant verified draft.`]);
+            } else {
+              setGenerationError(msg);
+              setGenerationErrorCode(code);
+            }
+            return;
+          } else if (eventName === 'complete') {
+            setMarkdown(String(payload.markdown ?? ''));
+            setAiOutput(payload.aiOutput as AiReadmeOutput);
+            setSourceMode((payload.sourceMode as 'nvidia-ai' | 'evidence-draft') ?? mode);
+            const report = payload.validationReport as { aiWarnings?: string[] } | undefined;
+            setAiWarnings(report?.aiWarnings ?? []);
+            navigateView('workspace', viewRef.current === 'workspace' ? 'replace' : 'push');
+            await loadHealthAndHistory(profile.profile.login);
+            return;
+          }
+        }
+      }
     } catch (err) {
-      setGenerationError(
-        err instanceof Error && err.message
-          ? `Could not reach README generation endpoint: ${err.message}`
-          : 'Network error communicating with README generation endpoint.'
-      );
+      if (!receivedDraft) {
+        setGenerationError(
+          err instanceof Error && err.message
+            ? `Could not reach README generation endpoint: ${err.message}`
+            : 'Network error communicating with README generation endpoint.'
+        );
+      }
     } finally {
       setIsGenerating(false);
+      setGenerationStageLabel(null);
+      setStreamChars(0);
     }
   };
 
@@ -338,7 +607,7 @@ export default function DevProfileApp() {
 
     if (!profile || profile.profile.login.toLowerCase() !== record.username.toLowerCase()) {
       setActiveUsername(record.username);
-      setView('workspace');
+      navigateView('workspace', viewRef.current === 'workspace' ? 'replace' : 'push');
       if (!profile) {
         try {
           const res = await fetch(
@@ -367,7 +636,7 @@ export default function DevProfileApp() {
         }
       }
     } else {
-      setView('workspace');
+      navigateView('workspace', viewRef.current === 'workspace' ? 'replace' : 'push');
     }
   };
 
@@ -440,7 +709,7 @@ export default function DevProfileApp() {
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-8 px-4 py-4 sm:px-6">
           <button
             type="button"
-            onClick={() => setView('landing')}
+            onClick={() => navigateView('landing', 'push')}
             className="font-display text-lg font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0"
           >
             GitFolio README Studio
@@ -452,7 +721,7 @@ export default function DevProfileApp() {
           >
             <button
               type="button"
-              onClick={() => setView('landing')}
+              onClick={() => navigateView('landing', 'push')}
               className={`whitespace-nowrap shrink-0 transition-colors ${
                 view === 'landing' || view === 'analyzing'
                   ? 'text-slate-950 underline decoration-slate-900 underline-offset-8'
@@ -464,7 +733,7 @@ export default function DevProfileApp() {
             <button
               type="button"
               disabled={!profile}
-              onClick={() => profile && setView('dashboard')}
+              onClick={() => profile && navigateView('dashboard', 'push')}
               className={`whitespace-nowrap shrink-0 transition-colors disabled:cursor-not-allowed disabled:text-slate-300 ${
                 view === 'dashboard'
                   ? 'text-slate-950 underline decoration-slate-900 underline-offset-8'
@@ -476,7 +745,7 @@ export default function DevProfileApp() {
             <button
               type="button"
               disabled={!aiOutput}
-              onClick={() => aiOutput && setView('workspace')}
+              onClick={() => aiOutput && navigateView('workspace', 'push')}
               className={`whitespace-nowrap shrink-0 transition-colors disabled:cursor-not-allowed disabled:text-slate-300 ${
                 view === 'workspace'
                   ? 'text-slate-950 underline decoration-slate-900 underline-offset-8'
@@ -485,6 +754,14 @@ export default function DevProfileApp() {
             >
               Workspace
             </button>
+            <Link
+              href={`/templates${
+                activeUsername ? `?user=${encodeURIComponent(activeUsername)}&template=${encodeURIComponent(customization.templateId)}` : `?template=${encodeURIComponent(customization.templateId)}`
+              }`}
+              className="whitespace-nowrap shrink-0 text-slate-600 transition-colors hover:text-slate-900"
+            >
+              Templates
+            </Link>
           </nav>
 
           <div className="shrink-0">
@@ -508,7 +785,7 @@ export default function DevProfileApp() {
           >
             <button
               type="button"
-              onClick={() => setView('landing')}
+              onClick={() => navigateView('landing', 'push')}
               className={`whitespace-nowrap transition-colors ${
                 view === 'landing' || view === 'analyzing'
                   ? 'text-slate-950 underline decoration-slate-900 underline-offset-4'
@@ -520,7 +797,7 @@ export default function DevProfileApp() {
             <button
               type="button"
               disabled={!profile}
-              onClick={() => profile && setView('dashboard')}
+              onClick={() => profile && navigateView('dashboard', 'push')}
               className={`whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:text-slate-300 ${
                 view === 'dashboard'
                   ? 'text-slate-950 underline decoration-slate-900 underline-offset-4'
@@ -532,7 +809,7 @@ export default function DevProfileApp() {
             <button
               type="button"
               disabled={!aiOutput}
-              onClick={() => aiOutput && setView('workspace')}
+              onClick={() => aiOutput && navigateView('workspace', 'push')}
               className={`whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:text-slate-300 ${
                 view === 'workspace'
                   ? 'text-slate-950 underline decoration-slate-900 underline-offset-4'
@@ -541,6 +818,14 @@ export default function DevProfileApp() {
             >
               Workspace
             </button>
+            <Link
+              href={`/templates${
+                activeUsername ? `?user=${encodeURIComponent(activeUsername)}&template=${encodeURIComponent(customization.templateId)}` : `?template=${encodeURIComponent(customization.templateId)}`
+              }`}
+              className="whitespace-nowrap text-slate-600"
+            >
+              Templates
+            </Link>
           </nav>
         )}
       </header>
@@ -562,7 +847,7 @@ export default function DevProfileApp() {
             errorMessage={analysisError}
             onCancel={handleCancelAnalysis}
             onRetry={() => startAnalysis(activeUsername)}
-            onBack={() => setView('landing')}
+            onBack={() => navigateView('landing', 'replace')}
           />
         )}
 
@@ -579,11 +864,14 @@ export default function DevProfileApp() {
               setCustomization((prev) => ({ ...prev, selectedProjectNames }))
             }
             isGenerating={isGenerating}
+            generationStageLabel={generationStageLabel}
+            streamChars={streamChars}
             generationError={generationError}
             generationErrorCode={generationErrorCode}
             onGenerateAiReadme={(instruction) => runReadmeGeneration('nvidia-ai', instruction)}
             onCompileEvidenceDraft={() => runReadmeGeneration('evidence-draft')}
-            onOpenSetup={() => setSetupOpen(true)}
+            onOpenSetup={handleOpenSetup}
+            onBack={handleBackFromDashboard}
           />
         )}
 
@@ -598,6 +886,9 @@ export default function DevProfileApp() {
             historyItems={historyItems}
             githubOAuthConfigured={Boolean(health?.githubOAuth.configured)}
             aiConfigured={Boolean(health?.ai.configured)}
+            isStreamingAi={isGenerating}
+            streamingStageLabel={generationStageLabel}
+            streamChars={streamChars}
             onMarkdownChange={setMarkdown}
             onCustomizationChange={handleCustomizationChange}
             onRegenerateFull={() =>
@@ -607,7 +898,8 @@ export default function DevProfileApp() {
             }
             onRestoreRecord={handleRestoreHistory}
             onDeleteRecord={handleDeleteHistory}
-            onOpenSetup={() => setSetupOpen(true)}
+            onOpenSetup={handleOpenSetup}
+            onBack={handleBackFromWorkspace}
           />
         )}
       </main>
@@ -637,7 +929,7 @@ export default function DevProfileApp() {
           </div>
           <button
             type="button"
-            onClick={() => setSetupOpen(true)}
+            onClick={handleOpenSetup}
             className="text-left underline decoration-slate-300 underline-offset-4 hover:text-slate-800 sm:text-right"
           >
             Setup
@@ -645,7 +937,7 @@ export default function DevProfileApp() {
         </div>
       </footer>
 
-      <SetupStatusModal open={setupOpen} health={health} onClose={() => setSetupOpen(false)} />
+      <SetupStatusModal open={setupOpen} health={health} onClose={handleCloseSetup} />
     </div>
   );
 }

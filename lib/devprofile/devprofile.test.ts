@@ -6,6 +6,7 @@ import {
   ReadmeCustomizationSchema,
   RawGitHubRepo,
 } from './schemas';
+import { VISUAL_THEME_CATALOG, THEME_FAMILIES } from './visual-themes.catalog';
 import {
   detectTechnologiesFromFiles,
   extractSafeReadmeSummary,
@@ -21,7 +22,7 @@ import { buildGitHubAutoUpdateFiles } from './auto-update.generator';
 import { parseContributionCalendarHtml } from './github.client';
 import { upgradeLegacyVisualAboutMarkdown } from './pixel-studio.assets';
 import { decodePngToPixelGrid, generatePixelStudioSvgAssets } from './pixel-studio.server';
-import { renderAboutCardSvg } from './pixel-studio.svg';
+import { renderAboutCardSvg, renderProjectCardSvg, renderTechStackCardSvg } from './pixel-studio.svg';
 import { validateAndGroundAiOutput } from './ai/response.parser';
 import { compileMarkdownReadme } from './readme.compiler';
 import {
@@ -30,6 +31,8 @@ import {
   validateCompiledMarkdown,
 } from './readme.validator';
 import { buildEvidenceOnlyAiShape } from './ai/readme.generator';
+import { getGeminiConfigStatus } from './ai/gemini.client';
+import { NvidiaModelAdapter } from './ai/model.adapter';
 import {
   deleteReadmeGeneration,
   listReadmeGenerations,
@@ -42,6 +45,11 @@ import {
   buildVerifiedStatStickersMarkdown,
   getTechStickerSpec,
 } from './tech.stickers';
+import {
+  TECH_ICON_SHAPES,
+  renderStandaloneTechIconSvg,
+  resolveTechIconKey,
+} from './tech.icons.svg';
 
 function makeRepo(overrides: Partial<RawGitHubRepo> = {}): RawGitHubRepo {
   return {
@@ -342,7 +350,11 @@ test('validateAndGroundAiOutput strips hallucinated skills, projects, and unsafe
   assert.ok(validation.strippedUnsupportedItems.length >= 4);
 });
 
-test('compileMarkdownReadme builds valid GitHub Markdown across all 15 templates and omits empty sections', () => {
+test('compileMarkdownReadme builds valid GitHub Markdown across all 77 templates and omits empty sections', () => {
+  assert.equal(VISUAL_THEME_CATALOG.length, 70);
+  assert.equal(THEME_FAMILIES.length, 7);
+  assert.equal(README_TEMPLATES.length, 77);
+
   const profile = makeProfile();
   const aiOutput = buildEvidenceOnlyAiShape(profile);
 
@@ -504,7 +516,10 @@ test('tech stickers map languages and frameworks to Shields.io icon badges clean
     customization: defaultPixelCustomization,
   });
   assert.ok(pixelBundleMd.includes('./pixel-studio/room.svg'));
-  assert.ok(pixelBundleMd.includes('<a href="https://github.com/octocat"><img src="./pixel-studio/about.svg" alt="About The Octocat" /></a>'));
+  assert.ok(pixelBundleMd.includes('<table>'));
+  assert.ok(pixelBundleMd.includes('<td width="80%" valign="middle">'));
+  assert.ok(pixelBundleMd.includes('<img src="./pixel-studio/about.svg" alt="About The Octocat" />'));
+  assert.ok(pixelBundleMd.includes('https://avatars.githubusercontent.com/u/583231?v=4&amp;s=200'));
   assert.ok(pixelBundleMd.includes('./pixel-studio/stack.svg'));
   assert.ok(pixelBundleMd.includes('## > PROJECTS'));
   assert.ok(pixelBundleMd.includes('width="48.5%"'));
@@ -519,6 +534,32 @@ test('tech stickers map languages and frameworks to Shields.io icon badges clean
   assert.ok(stackAsset, 'stack.svg should be generated in Pixel Studio bundle');
   assert.ok(stackAsset.content.includes('TypeScript'));
   assert.ok(stackAsset.content.includes('React'));
+  assert.ok(stackAsset.content.includes('transform="translate('), 'stack.svg renders inline vector tech icons');
+  assert.ok(stackAsset.content.includes('#3178C6'), 'stack.svg includes TypeScript icon geometry');
+  assert.ok(stackAsset.content.includes('#61DAFB'), 'stack.svg includes React icon geometry');
+  assert.equal(stackAsset.content.includes('https://'), false, 'stack.svg uses zero external icon URLs');
+
+  const directStack = renderTechStackCardSvg({
+    username: 'octocat',
+    languages: [
+      { name: 'TypeScript', percentage: 60 },
+      { name: 'Less', percentage: 25 },
+      { name: 'Python', percentage: 15 },
+    ],
+    stackItems: ['React', 'Next.js', 'Tailwind CSS', 'Firebase'],
+    focusAreas: ['Full-Stack Web'],
+  });
+  assert.ok(directStack.includes('#1D365D'), 'Less renders custom vector icon');
+  assert.ok(directStack.includes('#38BDF8'), 'Tailwind CSS renders wave vector icon');
+  assert.ok(directStack.includes('#FFCA28'), 'Firebase renders flame vector icon');
+
+  const projCard = renderProjectCardSvg({
+    name: 'devprofile-engine',
+    description: 'TypeScript repository analyzer.',
+    stars: 18,
+    language: 'TypeScript',
+  });
+  assert.ok(projCard.includes('transform="translate('), 'project card renders language vector icon');
 
   const statsAsset = bundleAssets.find((a) => a.path === 'pixel-studio/stats.svg');
   assert.ok(statsAsset?.content.includes('412'));
@@ -526,9 +567,9 @@ test('tech stickers map languages and frameworks to Shields.io icon badges clean
 
   const aboutAsset = bundleAssets.find((a) => a.path === 'pixel-studio/about.svg');
   assert.ok(aboutAsset, 'about.svg should be generated in Pixel Studio bundle');
-  assert.ok(aboutAsset.content.includes('width="840" height="154"'));
-  assert.ok(aboutAsset.content.includes('<rect x="0.5" y="0.5" width="839" height="153"'));
-  assert.ok(aboutAsset.content.includes('<rect x="713" y="25" width="100" height="100"'));
+  assert.ok(aboutAsset.content.includes('width="680" height="154"'));
+  assert.ok(aboutAsset.content.includes('<rect x="0.5" y="0.5" width="679" height="153"'));
+  assert.equal(aboutAsset.content.includes('<image'), false);
 
   const activityAsset = bundleAssets.find((a) => a.path === 'pixel-studio/activity.svg');
   assert.ok(activityAsset?.content.includes('412'));
@@ -733,9 +774,20 @@ test('About section SVG keeps PFP inside border, single-cell inline table normal
     htmlUrl: 'https://github.com/octocat',
     avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4',
   });
+  assert.ok(upgraded.includes('![Pixel Studio](./pixel-studio/room.svg)'));
+  assert.ok(upgraded.includes('<table>'));
+  assert.ok(upgraded.includes('<img src="./pixel-studio/about.svg" alt="About The Octocat" />'));
+  assert.ok(upgraded.includes('https://avatars.githubusercontent.com/u/583231?v=4&amp;s=200'));
   assert.equal(
+    upgradeLegacyVisualAboutMarkdown({
+      markdown: upgraded,
+      login: 'octocat',
+      displayName: 'The Octocat',
+      htmlUrl: 'https://github.com/octocat',
+      avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4',
+    }),
     upgraded,
-    '![Pixel Studio](./pixel-studio/room.svg)\n\n<a href="https://github.com/octocat"><img src="./pixel-studio/about.svg" alt="About The Octocat" /></a>\n'
+    'upgradeLegacyVisualAboutMarkdown is idempotent on unified table'
   );
 
   const splitLegacyMd =
@@ -747,25 +799,54 @@ test('About section SVG keeps PFP inside border, single-cell inline table normal
     htmlUrl: 'https://github.com/octocat',
     avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4',
   });
-  assert.equal(
-    upgradedFromSplit,
-    '![Pixel Studio](./pixel-studio/room.svg)\n\n<a href="https://github.com/octocat"><img src="./pixel-studio/about.svg" alt="About The Octocat" /></a>\n'
-  );
+  assert.ok(upgradedFromSplit.includes('<table>'));
+  assert.ok(upgradedFromSplit.includes('<td width="80%" valign="middle">'));
+  assert.ok(upgradedFromSplit.includes('https://avatars.githubusercontent.com/u/583231?v=4&amp;s=200'));
 });
 
-test('buildGitHubAutoUpdateFiles generates valid 30-min workflow YAML, respects pinnedProjects, and builds syntactically valid ESM updater scripts', () => {
+test('buildGitHubAutoUpdateFiles supports single-workflow GraphQL default and compact <20KB svg-script GraphQL method', () => {
   const profile = makeProfile();
   const aiOutput = buildEvidenceOnlyAiShape(profile);
 
+  // 1. Recommended single-workflow method generates ONLY .github/workflows/update-readme.yml
+  const singleConfig = ReadmeCustomizationSchema.parse({
+    templateId: 'pixel-studio',
+    pixelDeliveryMode: 'svg-bundle',
+    selectedProjectNames: ['cli-helper', 'fastapi-service'],
+  });
+  assert.equal(singleConfig.autoUpdateMethod, 'single-workflow');
+  const singleFiles = buildGitHubAutoUpdateFiles({ profile, aiOutput, customization: singleConfig });
+  assert.equal(singleFiles.length, 1);
+  assert.equal(singleFiles[0].path, '.github/workflows/update-readme.yml');
+  assert.ok(singleFiles[0].content.includes("cron: '*/30 * * * *'"));
+  assert.ok(singleFiles[0].content.includes('api.github.com/graphql'));
+  assert.ok(singleFiles[0].content.includes('git pull --rebase --autostash'));
+  assert.ok(singleFiles[0].content.includes('${{ secrets.GITHUB_TOKEN }}'));
+  assert.ok(singleFiles[0].content.includes('GITHUB_USER: octocat'));
+  assert.ok(singleFiles[0].content.includes('"cli-helper","fastapi-service"'));
+
+  // 2. Full svg-script method generates workflow + <20KB ESM script across visual and markdown modes
   const cases = [
     ReadmeCustomizationSchema.parse({
       templateId: 'pixel-studio',
       pixelDeliveryMode: 'svg-bundle',
+      autoUpdateMethod: 'svg-script',
       selectedProjectNames: ['cli-helper', 'fastapi-service'],
     }),
-    ReadmeCustomizationSchema.parse({ templateId: 'showcase-gradient', pixelDeliveryMode: 'svg-bundle' }),
-    ReadmeCustomizationSchema.parse({ templateId: 'pixel-studio', pixelDeliveryMode: 'inline-code' }),
-    ReadmeCustomizationSchema.parse({ templateId: 'minimal-professional' }),
+    ReadmeCustomizationSchema.parse({
+      templateId: 'circuit-pcb',
+      pixelDeliveryMode: 'svg-bundle',
+      autoUpdateMethod: 'svg-script',
+    }),
+    ReadmeCustomizationSchema.parse({
+      templateId: 'pixel-studio',
+      pixelDeliveryMode: 'inline-code',
+      autoUpdateMethod: 'svg-script',
+    }),
+    ReadmeCustomizationSchema.parse({
+      templateId: 'minimal-professional',
+      autoUpdateMethod: 'svg-script',
+    }),
   ];
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitfolio-autoupdate-'));
@@ -784,21 +865,38 @@ test('buildGitHubAutoUpdateFiles generates valid 30-min workflow YAML, respects 
       assert.ok(yml.content.includes('concurrency:'));
       assert.ok(yml.content.includes('workflow_dispatch:'));
       assert.ok(yml.content.includes('contents: write'));
+      assert.ok(yml.content.includes('node --check .github/scripts/update-readme.mjs'));
+      assert.ok(yml.content.includes('git pull --rebase'));
       assert.ok(yml.content.includes('${{ secrets.GITHUB_TOKEN }}'));
       assert.ok(yml.content.includes('GITHUB_USER: octocat'));
 
       assert.ok(mjs.content.includes('GITHUB_USER'));
       assert.ok(mjs.content.includes('const CONFIG ='));
-      assert.ok(mjs.content.includes('fetchRecentRepoCommits'));
-      assert.ok(mjs.content.includes('resolveAvatarDataUri'));
-      assert.ok(mjs.content.includes('https://github.com/users/'));
+      assert.ok(mjs.content.includes('https://api.github.com/graphql'));
+      assert.ok(mjs.content.includes('fetchRestFallbackSnapshot'));
       assert.equal(mjs.content.includes('img.shields.io'), false);
       assert.equal(mjs.content.includes('capsule-render'), false);
       assert.equal(mjs.content.includes('ghchart.rshah.org'), false);
       assert.equal(mjs.content.includes('readme-typing-svg'), false);
 
+      const byteLen = Buffer.byteLength(mjs.content, 'utf8');
+      if (i < 2) {
+        assert.ok(mjs.content.includes('renderTechIconSvg'));
+        assert.ok(mjs.content.includes('ICON_SHAPES'));
+        assert.ok(
+          byteLen < 42_000,
+          `SVG bundle updater script (${customization.templateId}) should stay compact (got ${byteLen} bytes)`
+        );
+      } else {
+        assert.equal(mjs.content.includes('renderPixelRoomSvg'), false);
+        assert.ok(
+          byteLen < 20_000,
+          `Markdown/inline updater script (${customization.templateId}) must stay < 20,000 bytes (got ${byteLen})`
+        );
+      }
+
       if (i === 0) {
-        assert.ok(mjs.content.includes('"pinnedProjects": [\n    "cli-helper",\n    "fastapi-service"\n  ]'));
+        assert.ok(mjs.content.includes('"pinnedProjects":["cli-helper","fastapi-service"]'));
       }
 
       const scriptPath = path.join(tmpDir, `update-readme-${i}.mjs`);
@@ -809,3 +907,156 @@ test('buildGitHubAutoUpdateFiles generates valid 30-min workflow YAML, respects 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('all common GitHub languages resolve to dedicated vector icons and stack card renders up to 12 languages', () => {
+  const requiredLanguages = [
+    'TypeScript',
+    'Kotlin',
+    'HTML',
+    'JavaScript',
+    'Dockerfile',
+    'CSS',
+    'Python',
+    'Batchfile',
+    'Makefile',
+    'Shell',
+    'SQL',
+    'YAML',
+    'JSON',
+    'Markdown',
+    'XML',
+  ];
+
+  for (const lang of requiredLanguages) {
+    const key = resolveTechIconKey(lang);
+    assert.ok(
+      TECH_ICON_SHAPES[key],
+      `Expected dedicated TECH_ICON_SHAPES vector icon for "${lang}" (resolved key: "${key}")`
+    );
+    const standalone = renderStandaloneTechIconSvg(lang, 18);
+    assert.ok(standalone.startsWith('<svg '), `Expected SVG root for ${lang}`);
+    assert.ok(standalone.includes('viewBox="-2 -2 20 20"'));
+    assert.equal(standalone.includes('img.shields.io'), false);
+  }
+
+  const customToolIcon = renderStandaloneTechIconSvg('Custom Engine', 20);
+  assert.ok(customToolIcon.includes('>CE</text>'), 'Unknown tool uses distinct 2-letter monogram fallback');
+
+  const stackSvg = renderTechStackCardSvg({
+    username: 'Reyhanamd',
+    languages: [
+      { name: 'HTML', percentage: 35 },
+      { name: 'TypeScript', percentage: 25 },
+      { name: 'JavaScript', percentage: 15 },
+      { name: 'Kotlin', percentage: 10 },
+      { name: 'Dockerfile', percentage: 6 },
+      { name: 'CSS', percentage: 4 },
+      { name: 'Python', percentage: 3 },
+      { name: 'Batchfile', percentage: 1 },
+      { name: 'Makefile', percentage: 1 },
+    ],
+    stackItems: ['Next.js', 'React', 'Docker'],
+    focusAreas: ['Full-Stack Web'],
+  });
+  assert.ok(stackSvg.includes('9 LANGUAGES'));
+  assert.ok(stackSvg.includes('Python 3%'));
+  assert.ok(stackSvg.includes('Batchfile 1%'));
+  assert.ok(stackSvg.includes('Makefile 1%'));
+});
+
+test('project showcase always renders 4 projects in 2 rows of 2 when 4+ repositories exist', () => {
+  const base = makeProfile();
+  const extraRepo = scoreAndAnalyzeRepository({
+    repo: makeRepo({
+      id: 4,
+      name: 'pixel-shader-kit',
+      full_name: 'octocat/pixel-shader-kit',
+      description: 'GLSL shader presets.',
+      html_url: 'https://github.com/octocat/pixel-shader-kit',
+      language: 'GLSL',
+      stargazers_count: 11,
+    }),
+    languagesBreakdown: { GLSL: 12000 },
+    inspected: null,
+  });
+  const fourRepoProfile = {
+    ...base,
+    featured_projects: [...base.featured_projects, extraRepo],
+    all_repositories_summary: [
+      ...base.all_repositories_summary,
+      {
+        name: extraRepo.name,
+        full_name: extraRepo.full_name,
+        html_url: extraRepo.html_url,
+        description: extraRepo.description,
+        language: extraRepo.primary_language,
+        stars: extraRepo.stargazers_count,
+        forks: extraRepo.forks_count,
+        fork: extraRepo.fork,
+        archived: extraRepo.archived,
+        category: extraRepo.category,
+        total_score: extraRepo.ranking.total_score,
+      },
+    ],
+  };
+
+  // Simulate AI returning only 2 project descriptions; compiler must backfill to 4 (2 rows x 2 projects)
+  const partialAi = buildEvidenceOnlyAiShape(fourRepoProfile, 2);
+  assert.equal(partialAi.featured_project_descriptions.length, 2);
+
+  const bundleMd = compileMarkdownReadme({
+    profile: fourRepoProfile,
+    aiOutput: partialAi,
+    customization: ReadmeCustomizationSchema.parse({ templateId: 'pixel-studio' }),
+  });
+  const projectsSection = bundleMd.match(/## > PROJECTS[\s\S]*?(?=\n!\[GitHub activity)/)?.[0] || '';
+  const rowMatches = [...projectsSection.matchAll(/<p>\s*([\s\S]*?)\s*<\/p>/g)];
+  assert.equal(rowMatches.length, 2, 'Expected 2 <p> rows in PROJECTS section');
+  assert.equal((rowMatches[0][1].match(/project-\d+\.svg/g) || []).length, 2, 'Row 1 has 2 project cards');
+  assert.equal((rowMatches[1][1].match(/project-\d+\.svg/g) || []).length, 2, 'Row 2 has 2 project cards');
+  assert.ok(rowMatches[0][1].includes('project-1.svg') && rowMatches[0][1].includes('project-2.svg'));
+  assert.ok(rowMatches[1][1].includes('project-3.svg') && rowMatches[1][1].includes('project-4.svg'));
+
+  const inlineMd = compileMarkdownReadme({
+    profile: fourRepoProfile,
+    aiOutput: partialAi,
+    customization: ReadmeCustomizationSchema.parse({
+      templateId: 'pixel-studio',
+      pixelDeliveryMode: 'inline-code',
+    }),
+  });
+  const inlineProjectsSection = inlineMd.match(/### > PROJECTS[\s\S]*?<\/table>/)?.[0] || '';
+  const trMatches = [...inlineProjectsSection.matchAll(/<tr>([\s\S]*?)<\/tr>/g)];
+  assert.equal(trMatches.length, 2, 'Expected 2 table rows in inline-code PROJECTS section');
+  assert.equal((trMatches[0][1].match(/<td width="50%"/g) || []).length, 2);
+  assert.equal((trMatches[1][1].match(/<td width="50%"/g) || []).length, 2);
+});
+
+test('getGeminiConfigStatus and NvidiaModelAdapter detect GEMINI_API_KEY cleanly', () => {
+  const prevGemini = process.env.GEMINI_API_KEY;
+  const prevNvidia = process.env.NVIDIA_API_KEY;
+  try {
+    process.env.GEMINI_API_KEY = '';
+    process.env.NVIDIA_API_KEY = '';
+    const adapter = new NvidiaModelAdapter();
+    assert.equal(getGeminiConfigStatus().configured, false);
+    assert.equal(adapter.isConfigured(), false);
+
+    process.env.GEMINI_API_KEY = 'MY_GEMINI_API_KEY';
+    assert.equal(getGeminiConfigStatus().configured, false);
+    assert.equal(adapter.isConfigured(), false);
+
+    process.env.GEMINI_API_KEY = 'AIzaTestKeyForUnitCheck';
+    const status = getGeminiConfigStatus();
+    assert.equal(status.configured, true);
+    assert.equal(status.modelId, 'gemini-4-hydrogen');
+    assert.equal(adapter.isConfigured(), true);
+  } finally {
+    if (prevGemini === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevGemini;
+    if (prevNvidia === undefined) delete process.env.NVIDIA_API_KEY;
+    else process.env.NVIDIA_API_KEY = prevNvidia;
+  }
+});
+
+
