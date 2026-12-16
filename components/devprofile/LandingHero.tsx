@@ -77,7 +77,7 @@ export default function LandingHero({
                     setInputValue(e.target.value);
                     if (validationError) setValidationError(null);
                   }}
-                  placeholder="e.g. octocat or https://github.com/octocat"
+                  placeholder="e.g. Reyhanamd or https://github.com/Reyhanamd"
                   autoComplete="off"
                   spellCheck={false}
                   aria-describedby={validationError ? 'username-error' : undefined}
@@ -102,13 +102,13 @@ export default function LandingHero({
                 type="button"
                 disabled={isAnalyzing}
                 onClick={() => {
-                  setInputValue('octocat');
+                  setInputValue('Reyhanamd');
                   setValidationError(null);
-                  onAnalyze('octocat');
+                  onAnalyze('Reyhanamd');
                 }}
                 className="font-mono font-semibold text-slate-800 underline decoration-slate-300 underline-offset-4 transition-colors hover:text-blue-600 disabled:opacity-50"
               >
-                Try demo (@octocat)
+                Try demo (@Reyhanamd)
               </button>
             </div>
 
