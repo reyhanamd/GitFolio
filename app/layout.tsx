@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import {
-  Bricolage_Grotesque,
+  Outfit,
   JetBrains_Mono,
   Plus_Jakarta_Sans,
 } from 'next/font/google';
 import './globals.css';
 
-const bricolage = Bricolage_Grotesque({
+const outfit = Outfit({
   subsets: ['latin'],
-  variable: '--font-bricolage',
+  variable: '--font-outfit',
   display: 'swap',
 });
 
@@ -25,24 +25,24 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'GitFolio README Studio',
+  title: 'GitFolio Studio — Anime & Pixel GitHub README Workbench',
   description:
-    'Analyze public GitHub repositories, inspect verified technology stacks, and generate cleanly arranged, evidence-backed GitHub Profile READMEs with AI.',
+    'Analyze public GitHub repositories, inspect verified technology stacks, and craft anime key visual, Pixel Studio, and evidence-backed GitHub Profile READMEs.',
   icons: {
     icon: '/app-logo.jpg',
     apple: '/app-logo.jpg',
   },
   openGraph: {
-    title: 'GitFolio README Studio',
+    title: 'GitFolio Studio — Anime & Pixel GitHub README Workbench',
     description:
-      'Turn your public GitHub activity into an evidence-backed developer intelligence profile and custom GitHub Profile README.',
+      'Turn public GitHub activity into real anime key visual hero banners, Pixel Studio rooms, and verified GitHub Profile READMEs.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'GitFolio README Studio',
+    title: 'GitFolio Studio — Anime & Pixel GitHub README Workbench',
     description:
-      'Turn your public GitHub activity into an evidence-backed developer intelligence profile and custom GitHub Profile README.',
+      'Turn public GitHub activity into real anime key visual hero banners, Pixel Studio rooms, and verified GitHub Profile READMEs.',
   },
 };
 
@@ -50,9 +50,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${bricolage.variable} ${jakarta.variable} ${jetbrains.variable}`}
+      className={`${outfit.variable} ${jakarta.variable} ${jetbrains.variable}`}
     >
-      <body suppressHydrationWarning className="antialiased">
+      <body suppressHydrationWarning className="bg-[#fbf8f5] text-[#181526] antialiased">
         {children}
       </body>
     </html>

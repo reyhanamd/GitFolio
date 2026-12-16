@@ -9,12 +9,14 @@ import {
   DeveloperProfile,
   ReadmeTemplateId,
   VisualShowcaseTemplateId,
+  isValidReadmeTemplateId,
 } from '@/lib/devprofile/schemas';
 import {
   THEME_FAMILIES,
   ThemeFamilyId,
   VISUAL_THEME_CATALOG,
 } from '@/lib/devprofile/visual-themes.catalog';
+import { getThemeUiProfile } from '@/lib/devprofile/ui-theme';
 import { buildVisualHeroPreviewUrl } from './VisualThemeGallery';
 
 const FALLBACK_PREVIEW_PROFILE: DeveloperProfile = {
@@ -226,7 +228,7 @@ export default function TemplatesDirectoryClient({
   const [selectedFamily, setSelectedFamily] = useState<'all' | ThemeFamilyId>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(
-    initialTemplate || 'pixel-studio'
+    initialTemplate || 'anime-naruto-shinobi'
   );
 
   useEffect(() => {
@@ -298,20 +300,33 @@ export default function TemplatesDirectoryClient({
     );
   };
 
+  const uiProfile = useMemo(
+    () =>
+      getThemeUiProfile(
+        isValidReadmeTemplateId(selectedTemplateId)
+          ? selectedTemplateId
+          : 'anime-naruto-shinobi'
+      ),
+    [selectedTemplateId]
+  );
+
   const backHref = initialUser
-    ? `/?user=${encodeURIComponent(initialUser)}`
-    : '/';
+    ? `/?user=${encodeURIComponent(initialUser)}&template=${encodeURIComponent(selectedTemplateId)}`
+    : `/?template=${encodeURIComponent(selectedTemplateId)}`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-900">
+    <div
+      style={uiProfile.uiVars}
+      className="min-h-screen flex flex-col bg-[var(--studio-bg)] text-[var(--studio-ink)] transition-colors duration-200"
+    >
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-8 px-4 py-4 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-[var(--studio-border-soft)] bg-[var(--studio-bg)]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
           <Link
-            href="/"
-            className="font-display text-lg font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0"
+            href={backHref}
+            className="font-display text-lg font-bold tracking-tight text-[var(--studio-ink)] whitespace-nowrap shrink-0 transition-colors hover:text-[var(--studio-link)]"
           >
-            GitFolio README Studio
+            GitFolio Studio
           </Link>
 
           <nav
@@ -320,19 +335,19 @@ export default function TemplatesDirectoryClient({
           >
             <Link
               href={backHref}
-              className="whitespace-nowrap shrink-0 text-slate-600 transition-colors hover:text-slate-900"
+              className="whitespace-nowrap shrink-0 text-[var(--studio-muted)] transition-colors hover:text-[var(--studio-ink)]"
             >
               Studio
             </Link>
-            <span className="whitespace-nowrap shrink-0 text-slate-950 underline decoration-slate-900 underline-offset-8">
-              Templates ({VISUAL_THEME_CATALOG.length})
+            <span className="whitespace-nowrap shrink-0 text-[var(--studio-ink)] underline decoration-[var(--studio-accent)] decoration-2 underline-offset-8">
+              Anime &amp; Visuals ({VISUAL_THEME_CATALOG.length})
             </span>
           </nav>
 
           <div className="flex items-center gap-3 shrink-0">
             <Link
               href={backHref}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 text-xs font-semibold text-[var(--studio-ink)] shadow-[2px_2px_0_var(--studio-shadow)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[var(--studio-surface-alt)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Back to Studio</span>
@@ -342,90 +357,93 @@ export default function TemplatesDirectoryClient({
               target="_blank"
               rel="noreferrer"
               aria-label="GitHub profile"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-ink)] transition-colors hover:border-[var(--studio-border)] hover:bg-[var(--studio-surface-alt)]"
             >
-              <Github className="h-5 w-5" aria-hidden="true" />
+              <Github className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-6">
-        {/* Header & Search */}
-        <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 lg:flex-row lg:items-end">
-          <div>
-            <h1 className="font-display text-2xl font-bold text-slate-950 sm:text-3xl">
-              {VISUAL_THEME_CATALOG.length} Visual README Showcase Themes
-            </h1>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Live SVG previews rendered for{' '}
-              <span className="font-mono font-semibold text-slate-900">
-                @{activeProfile.profile.login}
-              </span>{' '}
-              across 7 design families. Select any theme to apply it in the Studio.
-            </p>
+      <main className="mx-auto w-full max-w-[1280px] flex-1 anime-screentone px-4 py-8 sm:px-6">
+        {/* Centered Title & Compact Search */}
+        <div className="text-center">
+          <p className="font-mono text-xs font-semibold tracking-wider text-[var(--studio-link)] uppercase">
+            {uiProfile.env.worldLabel} · {uiProfile.env.heroSubtitle}
+          </p>
+          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-[var(--studio-ink)] sm:text-4xl">
+            Anime, Fights, Cartoons &amp; Marvel Themes
+          </h1>
+          <p className="mx-auto mt-2 max-w-2xl text-sm text-[var(--studio-muted)]">
+            {VISUAL_THEME_CATALOG.length} uniform 21:9 live SVG themes rendered for{' '}
+            <span className="font-mono font-semibold text-[var(--studio-ink)]">
+              @{activeProfile.profile.login}
+            </span>{' '}
+            across Anime Heroes, Iconic Anime Fights, Cartoons (Oggy, Tom &amp; Jerry, Ben 10, SpongeBob), Marvel Heroes &amp; Battles, and Pixel Studio rooms.
+          </p>
+        </div>
+
+        {/* Family Tabs & Search */}
+        <div className="mt-7 flex flex-col gap-3 border-b border-[var(--studio-border-soft)] pb-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+            <button
+              type="button"
+              onClick={() => setSelectedFamily('all')}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all ${
+                selectedFamily === 'all'
+                  ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)]'
+                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-border)]'
+              }`}
+            >
+              All ({VISUAL_THEME_CATALOG.length})
+            </button>
+            {THEME_FAMILIES.map((fam) => {
+              const count = VISUAL_THEME_CATALOG.filter((t) => t.family === fam.id).length;
+              const active = selectedFamily === fam.id;
+              return (
+                <button
+                  key={fam.id}
+                  type="button"
+                  onClick={() => setSelectedFamily(fam.id)}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-all ${
+                    active
+                      ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)]'
+                      : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-muted)] hover:border-[var(--studio-border)] hover:text-[var(--studio-ink)]'
+                  }`}
+                >
+                  {fam.label} ({count})
+                </button>
+              );
+            })}
           </div>
 
-          <div className="relative w-full lg:w-80">
+          <div className="relative w-full lg:w-64 shrink-0">
             <Search
-              className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-400"
+              className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[var(--studio-muted)]"
               aria-hidden="true"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search themes, families, or styles..."
+              placeholder="Search Naruto, Gojo, Oggy, Tom & Jerry, Iron Man, Spider-Man..."
               aria-label="Search visual showcase themes"
-              className="h-10 w-full rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+              className="h-9 w-full rounded-lg border-2 border-[var(--studio-border)] bg-[var(--studio-surface)] pr-3 pl-9 text-xs text-[var(--studio-ink)] placeholder:text-[var(--studio-muted)] placeholder:opacity-75 focus:border-[var(--studio-accent)] focus:outline-none"
             />
           </div>
         </div>
 
-        {/* Family Tabs */}
-        <div className="mt-5 flex flex-wrap items-center gap-2 border-b border-slate-200 pb-4">
-          <button
-            type="button"
-            onClick={() => setSelectedFamily('all')}
-            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-              selectedFamily === 'all'
-                ? 'bg-slate-900 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            All ({VISUAL_THEME_CATALOG.length})
-          </button>
-          {THEME_FAMILIES.map((fam) => {
-            const count = VISUAL_THEME_CATALOG.filter((t) => t.family === fam.id).length;
-            const active = selectedFamily === fam.id;
-            return (
-              <button
-                key={fam.id}
-                type="button"
-                onClick={() => setSelectedFamily(fam.id)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  active
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                {fam.label} ({count})
-              </button>
-            );
-          })}
-        </div>
-
         {/* Active Family Subtitle */}
         {selectedFamily !== 'all' && (
-          <p className="mt-4 text-xs text-slate-500">
+          <p className="mt-4 text-xs font-medium text-[var(--studio-muted)]">
             {THEME_FAMILIES.find((f) => f.id === selectedFamily)?.description}
           </p>
         )}
 
-        {/* Live Template Grid */}
+        {/* Live 3-Column Template Grid */}
         {filteredThemes.length === 0 ? (
-          <div className="mt-10 border border-slate-200 rounded-xl p-10 text-center">
-            <p className="text-sm font-medium text-slate-700">
+          <div className="mt-10 rounded-xl border-2 border-[var(--studio-border)] bg-[var(--studio-surface)] p-10 text-center shadow-[4px_4px_0_var(--studio-shadow)]">
+            <p className="text-sm font-medium text-[var(--studio-ink)]">
               No showcase themes match &ldquo;{searchQuery}&rdquo;.
             </p>
             <button
@@ -434,13 +452,13 @@ export default function TemplatesDirectoryClient({
                 setSearchQuery('');
                 setSelectedFamily('all');
               }}
-              className="mt-3 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+              className="mt-3 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--studio-accent-fg)] hover:bg-[var(--studio-accent-hover)]"
             >
               Reset Filters
             </button>
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {filteredThemes.map((tpl) => {
               const isSelected = selectedTemplateId === tpl.id;
               const previewUrl = buildVisualHeroPreviewUrl(tpl.id, activeProfile);
@@ -450,13 +468,19 @@ export default function TemplatesDirectoryClient({
               return (
                 <article
                   key={tpl.id}
-                  className={`flex flex-col overflow-hidden rounded-xl border bg-white transition-all ${
+                  className={`group flex flex-col overflow-hidden rounded-xl border-2 bg-[var(--studio-surface)] transition-all ${
                     isSelected
-                      ? 'border-emerald-600 ring-1 ring-emerald-600'
-                      : 'border-slate-200 hover:border-slate-400'
+                      ? 'border-[var(--studio-accent)] shadow-[4px_4px_0_var(--studio-accent)]'
+                      : 'border-[var(--studio-border)] shadow-[3px_3px_0_var(--studio-shadow)] hover:-translate-y-0.5'
                   }`}
                 >
-                  <div className="relative aspect-[16/7] w-full overflow-hidden bg-slate-950 p-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTemplateId(tpl.id)}
+                    title={`Preview ${tpl.name} theme environment`}
+                    className="relative aspect-[21/9] w-full overflow-hidden text-left"
+                    style={{ backgroundColor: tpl.palette.cardBg }}
+                  >
                     <Image
                       src={previewUrl}
                       alt={`${tpl.name} SVG preview`}
@@ -464,51 +488,45 @@ export default function TemplatesDirectoryClient({
                       height={360}
                       loading="lazy"
                       referrerPolicy="no-referrer"
-                      className="h-full w-full rounded object-contain"
+                      className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.01]"
                     />
                     {isSelected && (
                       <span
                         aria-label="Current active theme"
-                        className="absolute right-2.5 bottom-2.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm"
+                        className="absolute top-2.5 right-2.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-sm"
                       >
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     )}
-                  </div>
+                  </button>
 
-                  <div className="flex flex-1 flex-col justify-between p-4">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ backgroundColor: tpl.accent }}
-                            aria-hidden="true"
-                          />
-                          <h2 className="truncate font-display text-sm font-bold text-slate-950">
-                            {tpl.name}
-                          </h2>
-                        </div>
-                        <span className="shrink-0 font-mono text-[10px] text-slate-500">
-                          {tpl.tag}
-                        </span>
+                  <div className="flex flex-1 items-center justify-between gap-3 p-3.5 sm:p-4">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/30"
+                          style={{ backgroundColor: tpl.accent }}
+                          aria-hidden="true"
+                        />
+                        <h2 className="truncate font-display text-sm font-bold text-[var(--studio-ink)]">
+                          {tpl.name}
+                        </h2>
                       </div>
-                      <p className="mt-1 text-[11px] font-medium text-slate-400">{familyLabel}</p>
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
-                        {tpl.description}
+                      <p className="mt-1 truncate text-[11px] font-medium text-[var(--studio-muted)]">
+                        {familyLabel} · {tpl.tag}
                       </p>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => handleUseTheme(tpl.id)}
-                      className={`mt-4 inline-flex h-9 w-full items-center justify-center rounded-lg text-xs font-semibold transition-colors ${
+                      className={`inline-flex h-8 shrink-0 items-center justify-center rounded-lg px-3.5 text-xs font-semibold transition-colors ${
                         isSelected
-                          ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                          : 'bg-slate-900 text-white hover:bg-slate-800'
+                          ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] hover:bg-[var(--studio-accent-hover)]'
+                          : 'border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)] hover:bg-[var(--studio-accent)] hover:text-[var(--studio-accent-fg)]'
                       }`}
                     >
-                      {isSelected ? 'Continue with Theme' : 'Use This Theme'}
+                      {isSelected ? 'Selected' : 'Use Theme'}
                     </button>
                   </div>
                 </article>

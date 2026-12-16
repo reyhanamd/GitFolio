@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
@@ -12,7 +12,7 @@ import {
   isVisualShowcaseTemplate,
 } from '@/lib/devprofile/schemas';
 import { encodeContributionWeeks } from '@/lib/devprofile/pixel-studio.assets';
-import { getVisualThemeSpec } from '@/lib/devprofile/visual-themes.catalog';
+import { THEME_FAMILIES, getVisualThemeSpec } from '@/lib/devprofile/visual-themes.catalog';
 
 interface VisualThemeGalleryProps {
   profile: DeveloperProfile;
@@ -97,15 +97,24 @@ export function buildVisualHeroPreviewUrl(
 }
 
 const FEATURED_VISUAL_IDS: ReadonlyArray<VisualShowcaseTemplateId> = [
-  'pixel-studio',
-  'showcase-gradient',
-  'wow-ascii',
-  'contribution-city',
-  'repo-galaxy',
-  'commit-matrix',
-  'bento-dark',
-  'retro-crt',
+  'fight-gojo-sukuna',
+  'fight-naruto-sasuke',
+  'cartoon-oggy-house',
+  'cartoon-tom-jerry',
+  'marvel-ironman-thanos',
+  'marvel-spiderman-swing',
+  'anime-naruto-shinobi',
+  'anime-obito-moon',
 ];
+
+const GALLERY_FILTER_TABS = [
+  { id: 'featured', label: 'Featured Mix' },
+  { id: 'anime-fights', label: 'Anime Fights & Viral' },
+  { id: 'cartoon-studio', label: 'Cartoons' },
+  { id: 'marvel-studio', label: 'Marvel Heroes & Fights' },
+  { id: 'anime-studio', label: 'Anime Heroes' },
+  { id: 'pixel-arcade', label: 'Pixel Studio' },
+] as const;
 
 export default function VisualThemeGallery({
   profile,
@@ -116,20 +125,28 @@ export default function VisualThemeGallery({
   showViewMore = true,
   viewMoreHref,
 }: VisualThemeGalleryProps) {
+  const [activeTab, setActiveTab] = useState<(typeof GALLERY_FILTER_TABS)[number]['id']>('featured');
+
   const allVisualTemplates = useMemo(
     () => README_TEMPLATES.filter((tpl) => tpl.category === 'visual'),
     []
   );
 
   const displayedTemplates = useMemo(() => {
-    const featured = FEATURED_VISUAL_IDS.map((id) =>
-      allVisualTemplates.find((t) => t.id === id)
-    ).filter((t): t is (typeof allVisualTemplates)[number] => Boolean(t));
+    let basePool: typeof allVisualTemplates;
+    if (activeTab === 'featured') {
+      const featured = FEATURED_VISUAL_IDS.map((id) =>
+        allVisualTemplates.find((t) => t.id === id)
+      ).filter((t): t is (typeof allVisualTemplates)[number] => Boolean(t));
+      basePool = featured.length >= maxItems ? featured : allVisualTemplates;
+    } else {
+      basePool = allVisualTemplates.filter((t) => t.family === activeTab);
+    }
 
-    const basePool = featured.length >= maxItems ? featured : allVisualTemplates;
     const sliced = basePool.slice(0, maxItems);
 
     if (
+      activeTab === 'featured' &&
       isVisualShowcaseTemplate(selectedTemplateId) &&
       !sliced.some((t) => t.id === selectedTemplateId)
     ) {
@@ -139,7 +156,7 @@ export default function VisualThemeGallery({
       }
     }
     return sliced;
-  }, [allVisualTemplates, maxItems, selectedTemplateId]);
+  }, [activeTab, allVisualTemplates, maxItems, selectedTemplateId]);
 
   const previewUrls = useMemo(() => {
     const map: Record<string, string> = {};
@@ -157,6 +174,26 @@ export default function VisualThemeGallery({
 
   return (
     <div>
+      <div className="mb-3.5 flex items-center gap-1.5 overflow-x-auto pb-1">
+        {GALLERY_FILTER_TABS.map((tab) => {
+          const isCurrent = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all ${
+                isCurrent
+                  ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)]'
+                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-muted)] hover:border-[var(--studio-border)] hover:text-[var(--studio-ink)]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       <div
         className={`grid gap-4 ${
           compact
@@ -166,19 +203,23 @@ export default function VisualThemeGallery({
       >
         {displayedTemplates.map((tpl) => {
           const active = selectedTemplateId === tpl.id;
+          const spec = getVisualThemeSpec(tpl.id as VisualShowcaseTemplateId);
           return (
             <button
               key={tpl.id}
               type="button"
               onClick={() => onSelectTemplate(tpl.id)}
               aria-pressed={active}
-              className={`group relative flex flex-col overflow-hidden rounded-xl border text-left transition-all ${
+              className={`group relative flex flex-col overflow-hidden rounded-xl border-2 text-left transition-all ${
                 active
-                  ? 'border-emerald-600 bg-white ring-1 ring-emerald-600'
-                  : 'border-slate-200 bg-white hover:border-slate-400'
+                  ? 'border-[var(--studio-accent)] bg-[var(--studio-surface)] shadow-[3px_3px_0_var(--studio-accent)]'
+                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] hover:border-[var(--studio-border)] hover:shadow-[3px_3px_0_var(--studio-shadow)]'
               }`}
             >
-              <div className="relative aspect-[16/7] w-full overflow-hidden bg-slate-950 p-1.5">
+              <div
+                className="relative aspect-[21/9] w-full overflow-hidden"
+                style={{ backgroundColor: spec.palette.cardBg }}
+              >
                 <Image
                   src={previewUrls[tpl.id]}
                   alt={`${tpl.name} preview for ${profile.profile.login}`}
@@ -186,12 +227,12 @@ export default function VisualThemeGallery({
                   height={360}
                   loading="lazy"
                   referrerPolicy="no-referrer"
-                  className="h-full w-full rounded object-contain transition-transform duration-200 group-hover:scale-[1.01]"
+                  className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.01]"
                 />
                 {active && (
                   <span
                     aria-label="Selected theme"
-                    className="absolute right-2.5 bottom-2.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm"
+                    className="absolute right-2.5 bottom-2.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-sm"
                   >
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
@@ -201,12 +242,14 @@ export default function VisualThemeGallery({
               <div className="flex flex-1 flex-col justify-between p-3.5">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-sm font-bold text-slate-950">
+                    <span className="font-display text-sm font-bold text-[var(--studio-ink)]">
                       {tpl.name}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-500">{tpl.tag}</span>
+                    <span className="font-mono text-[10px] text-[var(--studio-muted)]">
+                      {tpl.tag}
+                    </span>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--studio-muted)]">
                     {tpl.description}
                   </p>
                 </div>
@@ -217,13 +260,13 @@ export default function VisualThemeGallery({
       </div>
 
       {showViewMore && allVisualTemplates.length > displayedTemplates.length && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 text-xs">
-          <span className="text-slate-500">
-            Showing {displayedTemplates.length} featured showcase styles · {allVisualTemplates.length} total themes across 7 families
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--studio-border-soft)] pt-3.5 text-xs">
+          <span className="text-[var(--studio-muted)]">
+            Showing {displayedTemplates.length} previews · {allVisualTemplates.length} total themes across {THEME_FAMILIES.length} universes
           </span>
           <Link
             href={resolvedViewMoreHref}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-900 transition-colors hover:bg-slate-50"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 font-semibold text-[var(--studio-ink)] shadow-[2px_2px_0_var(--studio-shadow)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[var(--studio-surface-alt)]"
           >
             <span>View More Templates (All {allVisualTemplates.length})</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

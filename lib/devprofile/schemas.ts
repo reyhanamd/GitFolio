@@ -135,7 +135,7 @@ export type ReadmeSectionKey =
   | 'links';
 
 export const ReadmeCustomizationSchema = z.object({
-  templateId: z.enum(ALL_TEMPLATE_IDS).default('pixel-studio'),
+  templateId: z.enum(ALL_TEMPLATE_IDS).default('anime-naruto-shinobi'),
   tone: z.enum(['professional', 'concise', 'storytelling', 'technical']).default('professional'),
   showStats: z.boolean().default(true),
   showLanguages: z.boolean().default(true),

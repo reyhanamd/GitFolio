@@ -19,6 +19,8 @@ import {
   ReadmeTemplateId,
   isValidReadmeTemplateId,
 } from '@/lib/devprofile/schemas';
+import { VISUAL_THEME_CATALOG } from '@/lib/devprofile/visual-themes.catalog';
+import { getThemeUiProfile } from '@/lib/devprofile/ui-theme';
 import type { ReadmeGenerationRecord } from '@/lib/devprofile/db';
 import { upgradeLegacyVisualAboutMarkdown } from '@/lib/devprofile/pixel-studio.assets';
 
@@ -249,7 +251,10 @@ export default function DevProfileApp() {
             if (saved.aiOutput) {
               setAiOutput(saved.aiOutput);
               setSourceMode(saved.sourceMode || 'nvidia-ai');
-              if (validQTemplate && validQTemplate !== baseCust.templateId) {
+              const hasMismatchedPixelMarkdown =
+                nextCust.templateId !== 'pixel-studio' &&
+                (saved.markdown || '').includes('./pixel-studio/');
+              if (validQTemplate || hasMismatchedPixelMarkdown) {
                 setView('workspace');
                 window.history.replaceState({ appView: 'workspace' }, '');
                 fetch('/api/readme/compile', {
@@ -702,17 +707,22 @@ export default function DevProfileApp() {
       }
     : null;
 
+  const uiProfile = getThemeUiProfile(customization.templateId);
+
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-900">
+    <div
+      style={uiProfile.uiVars}
+      className="min-h-screen flex flex-col bg-[var(--studio-bg)] text-[var(--studio-ink)] transition-colors duration-200"
+    >
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-8 px-4 py-4 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-[var(--studio-border-soft)] bg-[var(--studio-bg)]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
           <button
             type="button"
             onClick={() => navigateView('landing', 'push')}
-            className="font-display text-lg font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0"
+            className="font-display text-lg font-bold tracking-tight text-[var(--studio-ink)] whitespace-nowrap shrink-0 transition-colors hover:text-[var(--studio-link)]"
           >
-            GitFolio README Studio
+            GitFolio Studio
           </button>
 
           <nav
@@ -724,8 +734,8 @@ export default function DevProfileApp() {
               onClick={() => navigateView('landing', 'push')}
               className={`whitespace-nowrap shrink-0 transition-colors ${
                 view === 'landing' || view === 'analyzing'
-                  ? 'text-slate-950 underline decoration-slate-900 underline-offset-8'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'text-[var(--studio-ink)] underline decoration-[var(--studio-accent)] decoration-2 underline-offset-8'
+                  : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
               }`}
             >
               Analyze
@@ -734,10 +744,10 @@ export default function DevProfileApp() {
               type="button"
               disabled={!profile}
               onClick={() => profile && navigateView('dashboard', 'push')}
-              className={`whitespace-nowrap shrink-0 transition-colors disabled:cursor-not-allowed disabled:text-slate-300 ${
+              className={`whitespace-nowrap shrink-0 transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
                 view === 'dashboard'
-                  ? 'text-slate-950 underline decoration-slate-900 underline-offset-8'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'text-[var(--studio-ink)] underline decoration-[var(--studio-accent)] decoration-2 underline-offset-8'
+                  : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
               }`}
             >
               Intelligence
@@ -746,21 +756,25 @@ export default function DevProfileApp() {
               type="button"
               disabled={!aiOutput}
               onClick={() => aiOutput && navigateView('workspace', 'push')}
-              className={`whitespace-nowrap shrink-0 transition-colors disabled:cursor-not-allowed disabled:text-slate-300 ${
+              className={`whitespace-nowrap shrink-0 transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
                 view === 'workspace'
-                  ? 'text-slate-950 underline decoration-slate-900 underline-offset-8'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'text-[var(--studio-ink)] underline decoration-[var(--studio-accent)] decoration-2 underline-offset-8'
+                  : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
               }`}
             >
               Workspace
             </button>
             <Link
               href={`/templates${
-                activeUsername ? `?user=${encodeURIComponent(activeUsername)}&template=${encodeURIComponent(customization.templateId)}` : `?template=${encodeURIComponent(customization.templateId)}`
+                activeUsername
+                  ? `?user=${encodeURIComponent(activeUsername)}&template=${encodeURIComponent(
+                      customization.templateId
+                    )}`
+                  : `?template=${encodeURIComponent(customization.templateId)}`
               }`}
-              className="whitespace-nowrap shrink-0 text-slate-600 transition-colors hover:text-slate-900"
+              className="whitespace-nowrap shrink-0 text-[var(--studio-muted)] transition-colors hover:text-[var(--studio-link)]"
             >
-              Templates
+              {VISUAL_THEME_CATALOG.length} Anime &amp; Visuals
             </Link>
           </nav>
 
@@ -770,10 +784,11 @@ export default function DevProfileApp() {
               target="_blank"
               rel="noreferrer"
               aria-label="GitHub profile"
-              title="GitHub"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950"
+              title="GitHub (@Reyhanamd)"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 text-xs font-semibold text-[var(--studio-ink)] shadow-[2px_2px_0_var(--studio-shadow)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[var(--studio-surface-alt)]"
             >
-              <Github className="h-5 w-5" aria-hidden="true" />
+              <Github className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">@Reyhanamd</span>
             </a>
           </div>
         </div>
@@ -781,15 +796,15 @@ export default function DevProfileApp() {
         {(profile || aiOutput) && (
           <nav
             aria-label="Mobile workflow navigation"
-            className="flex items-center gap-5 border-t border-slate-100 px-4 py-2 text-xs font-medium sm:hidden"
+            className="flex items-center gap-5 border-t border-[var(--studio-border-soft)] px-4 py-2 text-xs font-medium sm:hidden"
           >
             <button
               type="button"
               onClick={() => navigateView('landing', 'push')}
               className={`whitespace-nowrap transition-colors ${
                 view === 'landing' || view === 'analyzing'
-                  ? 'text-slate-950 underline decoration-slate-900 underline-offset-4'
-                  : 'text-slate-600'
+                  ? 'text-[var(--studio-ink)] underline decoration-[var(--studio-accent)] decoration-2 underline-offset-4'
+                  : 'text-[var(--studio-muted)]'
               }`}
             >
               Analyze
@@ -798,10 +813,10 @@ export default function DevProfileApp() {
               type="button"
               disabled={!profile}
               onClick={() => profile && navigateView('dashboard', 'push')}
-              className={`whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:text-slate-300 ${
+              className={`whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
                 view === 'dashboard'
-                  ? 'text-slate-950 underline decoration-slate-900 underline-offset-4'
-                  : 'text-slate-600'
+                  ? 'text-[var(--studio-ink)] underline decoration-[var(--studio-accent)] decoration-2 underline-offset-4'
+                  : 'text-[var(--studio-muted)]'
               }`}
             >
               Intelligence
@@ -810,33 +825,41 @@ export default function DevProfileApp() {
               type="button"
               disabled={!aiOutput}
               onClick={() => aiOutput && navigateView('workspace', 'push')}
-              className={`whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:text-slate-300 ${
+              className={`whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
                 view === 'workspace'
-                  ? 'text-slate-950 underline decoration-slate-900 underline-offset-4'
-                  : 'text-slate-600'
+                  ? 'text-[var(--studio-ink)] underline decoration-[var(--studio-accent)] decoration-2 underline-offset-4'
+                  : 'text-[var(--studio-muted)]'
               }`}
             >
               Workspace
             </button>
             <Link
               href={`/templates${
-                activeUsername ? `?user=${encodeURIComponent(activeUsername)}&template=${encodeURIComponent(customization.templateId)}` : `?template=${encodeURIComponent(customization.templateId)}`
+                activeUsername
+                  ? `?user=${encodeURIComponent(activeUsername)}&template=${encodeURIComponent(
+                      customization.templateId
+                    )}`
+                  : `?template=${encodeURIComponent(customization.templateId)}`
               }`}
-              className="whitespace-nowrap text-slate-600"
+              className="whitespace-nowrap text-[var(--studio-muted)]"
             >
-              Templates
+              Themes
             </Link>
           </nav>
         )}
       </header>
 
-      <main className="flex-1">
+      <main className="flex-1 anime-screentone">
         {view === 'landing' && (
           <LandingHero
             isAnalyzing={false}
             onAnalyze={startAnalysis}
             historyItems={historyItems}
             onRestoreHistory={handleRestoreHistory}
+            selectedTemplateId={customization.templateId}
+            onSelectTemplate={(templateId: ReadmeTemplateId) =>
+              setCustomization((prev) => ({ ...prev, templateId }))
+            }
           />
         )}
 
@@ -904,24 +927,24 @@ export default function DevProfileApp() {
         )}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1280px] flex-col justify-between gap-3 px-4 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6">
+      <footer className="border-t border-[var(--studio-border-soft)] bg-[var(--studio-surface)]">
+        <div className="mx-auto flex max-w-[1280px] flex-col justify-between gap-3 px-4 py-4 text-xs text-[var(--studio-muted)] sm:flex-row sm:items-center sm:px-6">
           <div className="flex items-center gap-2.5">
             <Image
               src="/app-logo.jpg"
-              alt="GitFolio README Studio logo"
+              alt="GitFolio Studio logo"
               width={28}
               height={28}
               referrerPolicy="no-referrer"
-              className="h-7 w-7 rounded-md object-cover"
+              className="h-7 w-7 rounded-md border border-[var(--studio-border-soft)] object-cover"
             />
             <span>
-              GitFolio README Studio ·{' '}
+              GitFolio Studio · {uiProfile.env.worldLabel} ·{' '}
               <a
                 href="https://github.com/Reyhanamd"
                 target="_blank"
                 rel="noreferrer"
-                className="font-medium text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-slate-950"
+                className="font-medium text-[var(--studio-ink)] underline decoration-[var(--studio-border-soft)] underline-offset-4 hover:text-[var(--studio-link)]"
               >
                 github.com/Reyhanamd
               </a>
@@ -930,7 +953,7 @@ export default function DevProfileApp() {
           <button
             type="button"
             onClick={handleOpenSetup}
-            className="text-left underline decoration-slate-300 underline-offset-4 hover:text-slate-800 sm:text-right"
+            className="text-left underline decoration-[var(--studio-border-soft)] underline-offset-4 hover:text-[var(--studio-ink)] sm:text-right"
           >
             Setup
           </button>

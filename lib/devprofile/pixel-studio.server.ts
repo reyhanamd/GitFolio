@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import zlib from 'node:zlib';
 import {
   AiReadmeOutput,
@@ -32,7 +34,50 @@ const g = globalThis as unknown as {
   __pixel_weather_cache__?: Map<string, CachedValue<WeatherCondition>>;
   __pixel_avatar_cache__?: Map<string, CachedValue<string | null>>;
   __pixel_avatar_grid_cache__?: Map<string, CachedValue<string[][] | null>>;
+  __anime_artwork_cache__?: Map<string, string | null>;
 };
+
+const ANIME_EMBED_FILE_MAP: Record<string, string> = {
+  'anime-naruto-shinobi': 'naruto-shinobi.jpg',
+  'anime-obito-moon': 'obito-moon.jpg',
+  'anime-baki-arena': 'baki-arena.jpg',
+  'anime-gojo-void': 'gojo-void.jpg',
+  'anime-flame-slayer': 'flame-slayer.jpg',
+  'anime-shadow-monarch': 'shadow-monarch.jpg',
+  'anime-shinkai-sky': 'shinkai-studio.jpg',
+  'anime-sakura-shrine': 'sakura-shrine.jpg',
+  'anime-akiba-night': 'cyber-akiba.jpg',
+  'anime-mecha-hangar': 'mecha-hangar.jpg',
+  'anime-ghibli-loft': 'ghibli-loft.jpg',
+  'anime-crimson-moon': 'katana-moon.jpg',
+};
+
+export function resolveAnimeArtworkDataUri(themeId: string): string | null {
+  const filename = ANIME_EMBED_FILE_MAP[themeId];
+  if (!filename) return null;
+
+  if (!g.__anime_artwork_cache__) g.__anime_artwork_cache__ = new Map();
+  const cache = g.__anime_artwork_cache__;
+  if (cache.has(themeId)) {
+    return cache.get(themeId) ?? null;
+  }
+
+  let dataUri: string | null = null;
+  try {
+    const filePath = path.join(process.cwd(), 'public', 'anime', 'embed', filename);
+    if (fs.existsSync(filePath)) {
+      const buf = fs.readFileSync(filePath);
+      if (buf.length > 0) {
+        dataUri = `data:image/jpeg;base64,${buf.toString('base64')}`;
+      }
+    }
+  } catch {
+    dataUri = null;
+  }
+
+  cache.set(themeId, dataUri);
+  return dataUri;
+}
 
 function getWeatherCache() {
   if (!g.__pixel_weather_cache__) g.__pixel_weather_cache__ = new Map();
@@ -347,7 +392,14 @@ export async function generatePixelStudioSvgAssets(params: {
       : selectedProjects.slice(0, 4).map((p) => `${p.name}: ${p.language || p.category}`);
 
   const isPixelRoom = spec.engine === 'pixel-room';
-  const needsHeroAvatar = spec.engine === 'showcase-gradient';
+  const isAnimeScene = spec.engine === 'anime-scene';
+  const needsHeroAvatar =
+    spec.engine === 'showcase-gradient' ||
+    isAnimeScene ||
+    spec.engine === 'anime-battle' ||
+    spec.engine === 'cartoon-scene' ||
+    spec.engine === 'marvel-scene';
+  const artworkDataUri = isAnimeScene ? resolveAnimeArtworkDataUri(theme) : null;
 
   const [weather, resolvedAvatarDataUri, fallbackPixelGrid] = await Promise.all([
     isPixelRoom
@@ -411,9 +463,16 @@ export async function generatePixelStudioSvgAssets(params: {
         })),
         avatarDataUri: needsHeroAvatar ? resolvedAvatarDataUri : null,
         avatarPixelGrid: needsHeroAvatar ? fallbackPixelGrid : null,
+        artworkDataUri,
       }),
     });
   }
+
+  const isUniverseTheme =
+    spec.family === 'anime-studio' ||
+    spec.family === 'anime-fights' ||
+    spec.family === 'cartoon-studio' ||
+    spec.family === 'marvel-studio';
 
   assets.push({
     path: `${assetDir}/about.svg`,
@@ -427,6 +486,7 @@ export async function generatePixelStudioSvgAssets(params: {
       avatarDataUri: null,
       avatarPixelGrid: null,
       palette,
+      sectionTitle: isUniverseTheme ? spec.environment.aboutLabel : undefined,
     }),
   });
 
@@ -459,6 +519,7 @@ export async function generatePixelStudioSvgAssets(params: {
           stackItems,
           focusAreas: profile.developer_interests.map((i) => i.domain),
           palette,
+          sectionTitle: isUniverseTheme ? spec.environment.stackLabel : undefined,
         }),
       });
     }
@@ -493,6 +554,7 @@ export async function generatePixelStudioSvgAssets(params: {
         pullRequests: act.pull_requests_count,
         contributionWeeks: act.contribution_weeks,
         palette,
+        sectionTitle: isUniverseTheme ? spec.environment.activityLabel : undefined,
       }),
     });
   }

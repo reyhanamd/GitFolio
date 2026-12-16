@@ -2,16 +2,27 @@
 @import "tw-animate-css";
 
 @theme inline {
-  --font-display: var(--font-bricolage), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-outfit), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: #ffffff;
-  color: #0f172a;
+  background-color: var(--studio-bg, #fbf8f5);
+  color: var(--studio-ink, #181526);
 }
+
+.anime-screentone {
+  background-image: radial-gradient(var(--studio-dot, rgba(24, 21, 38, 0.065)) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.anime-cel-frame {
+  border: 1.5px solid var(--studio-border, #181526);
+  box-shadow: 4px 4px 0 var(--studio-shadow, #181526);
+}
+
 
 /* GitHub-flavored Markdown Preview Styles */
 .github-markdown {
@@ -157,6 +168,15 @@ body {
 .github-markdown img[src*="pixel-card"] {
   margin: 0;
   border-radius: 10px;
+}
+
+.github-markdown img[src*="type=hero"],
+.github-markdown img[src*="type=room"] {
+  display: block;
+  width: 100%;
+  aspect-ratio: 21 / 9;
+  height: auto;
+  object-fit: contain;
 }
 
 .github-markdown p > img[src*="pixel-card"]:not([src*="type=project"]):not([src*="project-"]),
@@ -314,5 +334,71 @@ body {
 .github-markdown.github-markdown-dark hr {
   background-color: #21262d;
 }
+
+/* Theme-Synced GitHub Preview matching Anime & Visual Showcase palettes */
+.github-markdown.github-markdown-themed {
+  background-color: var(--md-bg, #0d1117);
+  color: var(--md-text, #e6edf3);
+}
+
+.github-markdown.github-markdown-themed h1,
+.github-markdown.github-markdown-themed h4 {
+  color: var(--md-text, #f0f6fc);
+  border-bottom-color: var(--md-border, #21262d);
+}
+
+.github-markdown.github-markdown-themed h2,
+.github-markdown.github-markdown-themed h3 {
+  color: var(--md-accent, #3fb950);
+  border-bottom-color: var(--md-border, #21262d);
+}
+
+.github-markdown.github-markdown-themed a {
+  color: var(--md-secondary, #4493f8);
+}
+
+.github-markdown.github-markdown-themed p,
+.github-markdown.github-markdown-themed li,
+.github-markdown.github-markdown-themed strong {
+  color: var(--md-text, #e6edf3);
+}
+
+.github-markdown.github-markdown-themed blockquote {
+  color: var(--md-muted, #8b949e);
+  border-left-color: var(--md-accent, #30363d);
+}
+
+.github-markdown.github-markdown-themed code {
+  background-color: rgba(110, 118, 129, 0.24);
+  color: var(--md-text, #e6edf3);
+}
+
+.github-markdown.github-markdown-themed pre {
+  background-color: var(--md-surface, #161b22);
+  border-color: var(--md-border, #30363d);
+  color: var(--md-text, #e6edf3);
+}
+
+.github-markdown.github-markdown-themed table th,
+.github-markdown.github-markdown-themed table td {
+  background-color: var(--md-surface, #11161f);
+  border-color: var(--md-border, #252c38);
+  color: var(--md-text, #e6edf3);
+}
+
+.github-markdown.github-markdown-themed table th {
+  color: var(--md-text, #f0f6fc);
+}
+
+.github-markdown.github-markdown-themed hr {
+  background-color: var(--md-border, #21262d);
+}
+
+.github-markdown.github-markdown-themed td img[align="right"],
+.github-markdown.github-markdown-themed table:has(img[src*="type=about"]) td img[src*="/api/readme/avatar"],
+.github-markdown.github-markdown-themed table:has(img[src*="type=about"]) td img[src*="avatars.githubusercontent.com"] {
+  border-color: var(--md-border, #30363d);
+}
+
 
 

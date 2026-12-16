@@ -48,6 +48,7 @@ import {
   isVisualShowcaseTemplate,
 } from '@/lib/devprofile/schemas';
 import { VISUAL_THEME_CATALOG } from '@/lib/devprofile/visual-themes.catalog';
+import { getThemeUiProfile } from '@/lib/devprofile/ui-theme';
 import {
   extractMarkdownSections,
   replaceMarkdownSection,
@@ -91,9 +92,28 @@ async function copyTextSafely(text: string): Promise<boolean> {
 }
 
 const FEATURED_WORKSPACE_THEME_IDS = new Set([
+  'anime-naruto-shinobi',
+  'anime-obito-moon',
+  'anime-baki-arena',
+  'anime-gojo-void',
+  'fight-gojo-sukuna',
+  'fight-naruto-sasuke',
+  'fight-luffy-gear5',
+  'fight-goku-jiren',
+  'cartoon-oggy-house',
+  'cartoon-tom-jerry',
+  'cartoon-ben10-omnitrix',
+  'cartoon-spongebob-reef',
+  'marvel-ironman-thanos',
+  'marvel-spiderman-swing',
+  'marvel-cap-mjolnir',
+  'marvel-deadpool-wolverine',
+  'anime-flame-slayer',
+  'anime-shadow-monarch',
   'pixel-studio',
   'pixel-observatory',
   'pixel-tokyo',
+  'pixel-orbital',
   'showcase-gradient',
   'wow-ascii',
   'contribution-city',
@@ -102,6 +122,17 @@ const FEATURED_WORKSPACE_THEME_IDS = new Set([
   'bento-dark',
   'retro-crt',
 ]);
+
+const WORKSPACE_UNIVERSE_TABS = [
+  { id: 'featured', label: 'Featured Mix' },
+  { id: 'anime-fights', label: 'Anime Fights' },
+  { id: 'cartoon-studio', label: 'Cartoons' },
+  { id: 'marvel-studio', label: 'Marvel' },
+  { id: 'anime-studio', label: 'Anime Heroes' },
+  { id: 'pixel-arcade', label: 'Pixel Studio' },
+] as const;
+
+type WorkspaceUniverseTab = (typeof WORKSPACE_UNIVERSE_TABS)[number]['id'];
 
 const GITHUB_SANITIZE_SCHEMA = {
   ...defaultSchema,
@@ -212,6 +243,7 @@ export default function ReadmeWorkspace({
   const [activeSubpage, setActiveSubpage] = useState<WorkspaceSubpage | null>(null);
   const [projectSearch, setProjectSearch] = useState('');
   const [showGallery, setShowGallery] = useState(false);
+  const [workspaceThemeTab, setWorkspaceThemeTab] = useState<WorkspaceUniverseTab>('featured');
   const [publishTab, setPublishTab] = useState<'manual' | 'oauth'>(
     githubOAuthConfigured ? 'oauth' : 'manual'
   );
@@ -395,6 +427,10 @@ export default function ReadmeWorkspace({
   const isVisualShowcase = isVisualShowcaseTemplate(customization.templateId);
   const activeTemplateMeta =
     README_TEMPLATES.find((t) => t.id === customization.templateId) || README_TEMPLATES[0];
+  const uiProfile = useMemo(
+    () => getThemeUiProfile(customization.templateId),
+    [customization.templateId]
+  );
 
   const effectivePreviewTheme: 'light' | 'dark' =
     previewThemeOverride ?? (isVisualShowcase ? 'dark' : 'light');
@@ -1031,8 +1067,8 @@ export default function ReadmeWorkspace({
 
   return (
     <section className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6">
-      {/* Unboxed Studio Header */}
-      <div className="border-b border-slate-200 pb-5">
+      {/* Theme-Synced Studio Header & Toolbar */}
+      <div className="rounded-2xl border-2 border-[var(--studio-border)] bg-[var(--studio-surface)] p-5 shadow-[4px_4px_0_var(--studio-shadow)] transition-colors">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -1041,21 +1077,24 @@ export default function ReadmeWorkspace({
                   type="button"
                   onClick={onBack}
                   aria-label="Back to Profile Intelligence"
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] px-2.5 text-xs font-medium text-[var(--studio-ink)] transition-colors hover:border-[var(--studio-border)] active:scale-[0.98]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Back</span>
                 </button>
               )}
-              <h1 className="font-display text-xl font-bold text-slate-950">
-                README Studio — <span className="font-mono">@{profile.profile.login}</span>
+              <h1 className="font-display text-xl font-bold text-[var(--studio-ink)]">
+                {uiProfile.env.worldLabel} —{' '}
+                <span className="font-mono text-[var(--studio-accent)]">
+                  @{profile.profile.login}
+                </span>
               </h1>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[var(--studio-muted)]">
                 {sourceMode === 'nvidia-ai' ? 'AI Generated & Arranged' : 'Quick Draft'}
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Edit Markdown, switch layouts, customize sections, or publish straight to GitHub.
+            <p className="mt-1 text-xs text-[var(--studio-muted)]">
+              {uiProfile.env.heroSubtitle} · Edit Markdown, switch character &amp; scene themes, or publish straight to GitHub.
             </p>
           </div>
 
@@ -1071,11 +1110,9 @@ export default function ReadmeWorkspace({
               }
               aria-expanded={activeSubpage === 'customize'}
               className={`inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 text-xs font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] ${
-                activeSubpage === 'customize'
-                  ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm'
-                  : hasCustomOptions
-                  ? 'border-indigo-300 bg-indigo-50 text-indigo-900 hover:bg-indigo-100'
-                  : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50'
+                activeSubpage === 'customize' || hasCustomOptions
+                  ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)]'
+                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-border)] hover:bg-[var(--studio-surface-alt)]'
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1089,11 +1126,9 @@ export default function ReadmeWorkspace({
               }
               aria-expanded={activeSubpage === 'projects'}
               className={`inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 text-xs font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] ${
-                activeSubpage === 'projects'
-                  ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
-                  : selectedProjectNames.length > 0
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
-                  : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50'
+                activeSubpage === 'projects' || selectedProjectNames.length > 0
+                  ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)]'
+                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-border)] hover:bg-[var(--studio-surface-alt)]'
               }`}
             >
               <FolderGit2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1112,8 +1147,8 @@ export default function ReadmeWorkspace({
               aria-expanded={activeSubpage === 'history'}
               className={`inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 text-xs font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] ${
                 activeSubpage === 'history'
-                  ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-                  : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50'
+                  ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)]'
+                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-border)] hover:bg-[var(--studio-surface-alt)]'
               }`}
             >
               <History className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1136,10 +1171,10 @@ export default function ReadmeWorkspace({
               }}
               className={`inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 text-xs font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] disabled:cursor-wait ${
                 isRegeneratingAll
-                  ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
+                  ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)]'
                   : regeneratedJustNow
-                  ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
-                  : 'border-slate-300 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50/70 hover:text-blue-900'
+                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-border)] hover:bg-[var(--studio-surface-alt)]'
               }`}
             >
               {isRegeneratingAll ? (
@@ -1163,8 +1198,8 @@ export default function ReadmeWorkspace({
               onClick={handleCopyMarkdown}
               className={`inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 text-xs font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] ${
                 copied
-                  ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
-                  : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50'
+                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-border)] hover:bg-[var(--studio-surface-alt)]'
               }`}
             >
               {copied ? (
@@ -1179,12 +1214,12 @@ export default function ReadmeWorkspace({
               type="button"
               disabled={downloadingZip}
               onClick={handleDownloadZipBundle}
-              className={`inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-xs font-semibold text-white transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] disabled:cursor-wait ${
+              className={`inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--studio-border)] px-4 text-xs font-semibold shadow-[2px_2px_0_var(--studio-shadow)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] disabled:cursor-wait ${
                 downloadingZip
-                  ? 'bg-blue-600 shadow-sm'
+                  ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)]'
                   : downloadedZipJustNow
-                  ? 'bg-emerald-600 shadow-sm'
-                  : 'bg-slate-900 hover:bg-slate-800'
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-[var(--studio-ink)] text-[var(--studio-bg)] hover:opacity-90'
               }`}
             >
               {downloadingZip ? (
@@ -1209,11 +1244,7 @@ export default function ReadmeWorkspace({
                 activeSubpage === 'publish' ? closeSubpage() : handleOpenPublishModal()
               }
               aria-expanded={activeSubpage === 'publish'}
-              className={`inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-xs font-semibold text-white shadow-sm transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] ${
-                activeSubpage === 'publish'
-                  ? 'bg-emerald-700 ring-2 ring-emerald-600/30 ring-offset-1'
-                  : 'bg-emerald-600 hover:bg-emerald-700'
-              }`}
+              className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--studio-border)] bg-[var(--studio-accent)] px-4 text-xs font-semibold text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--studio-accent-hover)] active:scale-[0.98]"
             >
               <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Publish to GitHub</span>
@@ -1221,16 +1252,16 @@ export default function ReadmeWorkspace({
           </div>
         </div>
 
-        {/* Clean Unboxed Style Selector */}
-        <div className="mt-5">
+        {/* Anime & Visual Style Selector */}
+        <div className="mt-5 border-t border-[var(--studio-border-soft)] pt-4">
           {isStreamingAi && (
-            <div className="mb-3 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-700" aria-hidden="true" />
+            <div className="mb-3 flex items-center gap-2 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] px-3 py-2 text-xs text-[var(--studio-ink)]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--studio-accent)]" aria-hidden="true" />
               <span className="font-medium">
                 {streamingStageLabel || 'Streaming AI narrative & layout polish...'}
               </span>
               {streamChars > 0 && (
-                <span className="font-mono text-[11px] text-emerald-700 tabular-nums">
+                <span className="font-mono text-[11px] text-[var(--studio-accent)] tabular-nums">
                   ({streamChars} chars received)
                 </span>
               )}
@@ -1239,18 +1270,22 @@ export default function ReadmeWorkspace({
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-slate-700">
-                Visual Showcase Themes ({VISUAL_THEME_CATALOG.length})
+              <span className="text-xs font-semibold text-[var(--studio-ink)]">
+                Anime &amp; Visual Themes ({VISUAL_THEME_CATALOG.length})
               </span>
-              <span className="text-[11px] text-slate-500">· {activeTemplateMeta.description}</span>
+              <span className="text-[11px] text-[var(--studio-muted)]">· {activeTemplateMeta.description}</span>
             </div>
             <div className="flex items-center gap-2">
-              {isRecompiling && <span className="text-xs text-blue-600">Updating layout...</span>}
+              {isRecompiling && (
+                <span className="text-xs font-medium text-[var(--studio-accent)]">
+                  Updating layout...
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => setShowGallery((v) => !v)}
                 aria-expanded={showGallery}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] px-2.5 py-1 text-xs font-medium text-[var(--studio-ink)] hover:border-[var(--studio-border)]"
               >
                 <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{showGallery ? 'Hide Previews' : 'Preview Featured'}</span>
@@ -1259,7 +1294,7 @@ export default function ReadmeWorkspace({
                 href={`/templates?user=${encodeURIComponent(
                   profile.profile.login
                 )}&template=${encodeURIComponent(customization.templateId)}`}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] px-2.5 py-1 text-xs font-semibold text-[var(--studio-ink)] shadow-[2px_2px_0_var(--studio-shadow)] hover:bg-[var(--studio-accent)] hover:text-[var(--studio-accent-fg)]"
               >
                 <span>View More (All {VISUAL_THEME_CATALOG.length})</span>
                 <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -1267,12 +1302,34 @@ export default function ReadmeWorkspace({
             </div>
           </div>
 
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {README_TEMPLATES.filter(
-              (tpl) =>
-                tpl.category === 'visual' &&
-                (FEATURED_WORKSPACE_THEME_IDS.has(tpl.id) || customization.templateId === tpl.id)
-            ).map((tpl) => {
+          <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-1">
+            {WORKSPACE_UNIVERSE_TABS.map((tab) => {
+              const isTabActive = workspaceThemeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setWorkspaceThemeTab(tab.id)}
+                  className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                    isTabActive
+                      ? 'border-[var(--studio-border)] bg-[var(--studio-ink)] text-[var(--studio-bg)]'
+                      : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] text-[var(--studio-muted)] hover:border-[var(--studio-border)] hover:text-[var(--studio-ink)]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {README_TEMPLATES.filter((tpl) => {
+              if (tpl.category !== 'visual') return false;
+              if (workspaceThemeTab === 'featured') {
+                return FEATURED_WORKSPACE_THEME_IDS.has(tpl.id) || customization.templateId === tpl.id;
+              }
+              return tpl.family === workspaceThemeTab;
+            }).map((tpl) => {
               const active = customization.templateId === tpl.id;
               return (
                 <button
@@ -1280,21 +1337,21 @@ export default function ReadmeWorkspace({
                   type="button"
                   title={tpl.description}
                   onClick={() => handleTemplateSelect(tpl.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all ${
                     active
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80'
+                      ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)]'
+                      : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)] hover:border-[var(--studio-border)]'
                   }`}
                 >
                   <span
-                    className="h-2 w-2 rounded-full"
+                    className="h-2 w-2 rounded-full border border-white/40"
                     style={{ backgroundColor: tpl.accent }}
                     aria-hidden="true"
                   />
                   <span>{tpl.name}</span>
                   <span
                     className={`text-[10px] ${
-                      active ? 'text-slate-300' : 'text-slate-400'
+                      active ? 'opacity-85' : 'text-[var(--studio-muted)]'
                     }`}
                   >
                     {tpl.tag}
@@ -1305,7 +1362,7 @@ export default function ReadmeWorkspace({
           </div>
 
           {showGallery && (
-            <div className="mt-4 border-t border-slate-100 pt-4">
+            <div className="mt-4 border-t border-[var(--studio-border-soft)] pt-4">
               <VisualThemeGallery
                 profile={profile}
                 selectedTemplateId={customization.templateId}
@@ -1323,7 +1380,9 @@ export default function ReadmeWorkspace({
           )}
 
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[11px] font-medium text-slate-500">Markdown Layouts:</span>
+            <span className="mr-1 text-[11px] font-semibold text-[var(--studio-muted)]">
+              Markdown Layouts:
+            </span>
             {README_TEMPLATES.filter((tpl) => tpl.category === 'markdown').map((tpl) => {
               const active = customization.templateId === tpl.id;
               return (
@@ -1332,10 +1391,10 @@ export default function ReadmeWorkspace({
                   type="button"
                   title={tpl.description}
                   onClick={() => handleTemplateSelect(tpl.id)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
                     active
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-[var(--studio-ink)] text-[var(--studio-bg)]'
+                      : 'text-[var(--studio-muted)] hover:bg-[var(--studio-surface-alt)] hover:text-[var(--studio-ink)]'
                   }`}
                 >
                   {tpl.name}
@@ -1345,16 +1404,16 @@ export default function ReadmeWorkspace({
           </div>
 
           {isVisualShowcase && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--studio-border-soft)] pt-3 text-xs">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-slate-600">Code Mode:</span>
+                <span className="font-semibold text-[var(--studio-muted)]">Code Mode:</span>
                 <button
                   type="button"
                   onClick={() => handlePixelDeliveryChange('svg-bundle')}
-                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                  className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
                     customization.pixelDeliveryMode !== 'inline-code'
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)]'
+                      : 'bg-[var(--studio-surface-alt)] text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
                   }`}
                 >
                   SVG Artwork + README.md (Exact Visual)
@@ -1362,16 +1421,16 @@ export default function ReadmeWorkspace({
                 <button
                   type="button"
                   onClick={() => handlePixelDeliveryChange('inline-code')}
-                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                  className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
                     customization.pixelDeliveryMode === 'inline-code'
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)]'
+                      : 'bg-[var(--studio-surface-alt)] text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
                   }`}
                 >
                   Single-File ASCII (Paste Only)
                 </button>
               </div>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-[var(--studio-muted)]">
                 {customization.pixelDeliveryMode === 'inline-code'
                   ? '100% single-file Markdown & ASCII code — paste README.md directly into GitHub with no extra files.'
                   : `All ${
@@ -1384,16 +1443,16 @@ export default function ReadmeWorkspace({
       </div>
 
       {/* Section Regeneration Strip */}
-      <div className="flex flex-col justify-between gap-3 border-b border-slate-200 py-3.5 lg:flex-row lg:items-center">
+      <div className="flex flex-col justify-between gap-3 border-b border-[var(--studio-border-soft)] py-3.5 lg:flex-row lg:items-center">
         <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="section-select" className="text-xs font-medium text-slate-700">
+          <label htmlFor="section-select" className="text-xs font-semibold text-[var(--studio-ink)]">
             Refine section:
           </label>
           <select
             id="section-select"
             value={selectedSectionIdx}
             onChange={(e) => setSelectedSectionIdx(Number(e.target.value))}
-            className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800"
+            className="h-8 rounded-md border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-2 text-xs text-[var(--studio-ink)] focus:border-[var(--studio-accent)] focus:outline-none"
           >
             {sections.map((sec, idx) => (
               <option key={`${sec.lineNumber}-${sec.key}`} value={idx}>
@@ -1407,27 +1466,29 @@ export default function ReadmeWorkspace({
             onChange={(e) => setSectionInstruction(e.target.value)}
             placeholder="Instruction (e.g. make tighter)"
             aria-label="Section regeneration instruction"
-            className="h-8 w-56 rounded-md border border-slate-300 bg-white px-2.5 text-xs text-slate-900 placeholder:text-slate-400"
+            className="h-8 w-56 rounded-md border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-2.5 text-xs text-[var(--studio-ink)] placeholder:text-[var(--studio-muted)] focus:border-[var(--studio-accent)] focus:outline-none"
           />
           <button
             type="button"
             disabled={isRegeneratingSection || sections.length === 0}
             onClick={handleRegenerateSection}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3 text-xs font-semibold text-[var(--studio-ink)] hover:border-[var(--studio-border)] hover:bg-[var(--studio-surface-alt)] disabled:opacity-50"
           >
             {isRegeneratingSection && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
             Rewrite Section
           </button>
-          {sectionStatus && <span className="text-xs text-blue-600">{sectionStatus}</span>}
+          {sectionStatus && (
+            <span className="text-xs font-medium text-[var(--studio-accent)]">{sectionStatus}</span>
+          )}
         </div>
 
-        <div className="text-xs text-slate-500 tabular-nums">
+        <div className="text-xs text-[var(--studio-muted)] tabular-nums">
           {validation.errors.length > 0 ? (
-            <span className="font-semibold text-red-600">{validation.errors[0]}</span>
+            <span className="font-semibold text-red-500">{validation.errors[0]}</span>
           ) : validation.warnings.length > 0 || aiWarnings.length > 0 ? (
-            <span className="text-amber-700">{aiWarnings[0] || validation.warnings[0]}</span>
+            <span className="text-amber-500">{aiWarnings[0] || validation.warnings[0]}</span>
           ) : (
-            <span className="text-emerald-700">
+            <span className="font-medium text-emerald-500">
               Valid Markdown · {markdown.split('\n').length} lines
             </span>
           )}
@@ -1442,10 +1503,10 @@ export default function ReadmeWorkspace({
             role="tab"
             aria-selected={mobileTab === 'editor'}
             onClick={() => setMobileTab('editor')}
-            className={`flex-1 rounded-lg border py-2 text-xs font-semibold ${
+            className={`flex-1 rounded-lg border-2 py-2 text-xs font-semibold ${
               mobileTab === 'editor'
-                ? 'border-slate-900 bg-slate-900 text-white'
-                : 'border-slate-300 bg-white text-slate-700'
+                ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)]'
+                : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-ink)]'
             }`}
           >
             Code Editor
@@ -1455,10 +1516,10 @@ export default function ReadmeWorkspace({
             role="tab"
             aria-selected={mobileTab === 'preview'}
             onClick={() => setMobileTab('preview')}
-            className={`flex-1 rounded-lg border py-2 text-xs font-semibold ${
+            className={`flex-1 rounded-lg border-2 py-2 text-xs font-semibold ${
               mobileTab === 'preview'
-                ? 'border-slate-900 bg-slate-900 text-white'
-                : 'border-slate-300 bg-white text-slate-700'
+                ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)]'
+                : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-ink)]'
             }`}
           >
             GitHub Preview
@@ -1466,7 +1527,7 @@ export default function ReadmeWorkspace({
         </div>
 
         <div
-          className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 lg:inline-flex"
+          className="hidden items-center gap-1 rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-1 lg:inline-flex"
           role="tablist"
           aria-label="Workspace layout mode"
         >
@@ -1477,8 +1538,8 @@ export default function ReadmeWorkspace({
             onClick={() => setWorkspaceLayout('split')}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
               workspaceLayout === 'split'
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-sm'
+                : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
             }`}
           >
             <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1491,8 +1552,8 @@ export default function ReadmeWorkspace({
             onClick={() => setWorkspaceLayout('preview')}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
               workspaceLayout === 'preview'
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-sm'
+                : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
             }`}
           >
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1505,8 +1566,8 @@ export default function ReadmeWorkspace({
             onClick={() => setWorkspaceLayout('editor')}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
               workspaceLayout === 'editor'
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-sm'
+                : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
             }`}
           >
             <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1515,10 +1576,12 @@ export default function ReadmeWorkspace({
         </div>
       </div>
 
-      {/* Unified Clean Split Editor & Live Preview */}
+      {/* Unified Anime Cel Split Editor & Live Preview */}
       <div
-        className={`mt-4 grid overflow-hidden rounded-xl border border-slate-200 bg-white ${
-          workspaceLayout === 'split' ? 'lg:grid-cols-2 lg:divide-x lg:divide-slate-200' : 'lg:grid-cols-1'
+        className={`mt-4 grid overflow-hidden rounded-2xl border-2 border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-[4px_4px_0_var(--studio-shadow)] ${
+          workspaceLayout === 'split'
+            ? 'lg:grid-cols-2 lg:divide-x lg:divide-[var(--studio-border-soft)]'
+            : 'lg:grid-cols-1'
         }`}
       >
         <div
@@ -1526,23 +1589,23 @@ export default function ReadmeWorkspace({
             workspaceLayout === 'preview' ? 'lg:hidden' : 'lg:block'
           }`}
         >
-          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-4 py-2">
+          <div className="flex items-center justify-between border-b border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] px-4 py-2">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-medium text-slate-700">
+              <span className="font-mono text-xs font-semibold text-[var(--studio-ink)]">
                 {resolvedActiveCodeFile}
               </span>
               {loadingSvgFiles && (
-                <Loader2 className="h-3 w-3 animate-spin text-slate-400" aria-hidden="true" />
+                <Loader2 className="h-3 w-3 animate-spin text-[var(--studio-accent)]" aria-hidden="true" />
               )}
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleCopyActiveFile}
-                className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                className="inline-flex items-center gap-1 rounded border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--studio-ink)] hover:border-[var(--studio-border)]"
               >
                 {copiedActiveFile ? (
-                  <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                  <Check className="h-3 w-3 text-emerald-500" aria-hidden="true" />
                 ) : (
                   <Copy className="h-3 w-3" aria-hidden="true" />
                 )}
@@ -1552,12 +1615,12 @@ export default function ReadmeWorkspace({
                 type="button"
                 onClick={handleDownloadActiveFile}
                 title={`Download ${activeSvgAsset ? activeSvgAsset.path.split('/').pop() : 'README.md'}`}
-                className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                className="inline-flex items-center gap-1 rounded border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--studio-ink)] hover:border-[var(--studio-border)]"
               >
                 <Download className="h-3 w-3" aria-hidden="true" />
                 <span className="hidden sm:inline">Download</span>
               </button>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-[var(--studio-muted)]">
                 {activeSvgAsset
                   ? activeSvgAsset.path.endsWith('.yml')
                     ? 'Workflow YAML'
@@ -1569,14 +1632,14 @@ export default function ReadmeWorkspace({
             </div>
           </div>
           {visibleSvgFiles.length > 0 && (
-            <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50/40 px-3 py-1.5">
+            <div className="flex items-center gap-1 overflow-x-auto border-b border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] px-3 py-1.5">
               <button
                 type="button"
                 onClick={() => setActiveCodeFile('README.md')}
-                className={`shrink-0 rounded px-2 py-1 font-mono text-[11px] font-medium transition-colors ${
+                className={`shrink-0 rounded px-2 py-1 font-mono text-[11px] font-semibold transition-colors ${
                   resolvedActiveCodeFile === 'README.md'
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                    ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)]'
+                    : 'text-[var(--studio-muted)] hover:bg-[var(--studio-surface)] hover:text-[var(--studio-ink)]'
                 }`}
               >
                 README.md
@@ -1590,10 +1653,10 @@ export default function ReadmeWorkspace({
                     type="button"
                     title={asset.path}
                     onClick={() => setActiveCodeFile(asset.path)}
-                    className={`shrink-0 rounded px-2 py-1 font-mono text-[11px] font-medium transition-colors ${
+                    className={`shrink-0 rounded px-2 py-1 font-mono text-[11px] font-semibold transition-colors ${
                       isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                        ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)]'
+                        : 'text-[var(--studio-muted)] hover:bg-[var(--studio-surface)] hover:text-[var(--studio-ink)]'
                     }`}
                   >
                     {fileName}
@@ -1606,6 +1669,11 @@ export default function ReadmeWorkspace({
             <CodeMirror
               value={activeSvgAsset ? activeSvgAsset.content : markdown}
               height="720px"
+              theme={
+                uiProfile.env.uiMode === 'dark' || effectivePreviewTheme === 'dark'
+                  ? 'dark'
+                  : 'light'
+              }
               editable={!activeSvgAsset}
               extensions={activeSvgAsset ? [] : [markdownLang(), EditorView.lineWrapping]}
               onChange={(value) => {
@@ -1627,17 +1695,17 @@ export default function ReadmeWorkspace({
             workspaceLayout === 'editor' ? 'lg:hidden' : 'lg:block'
           }`}
         >
-          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-4 py-2">
-            <span className="font-mono text-xs font-medium text-slate-700">Preview</span>
+          <div className="flex items-center justify-between border-b border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] px-4 py-2">
+            <span className="font-mono text-xs font-semibold text-[var(--studio-ink)]">Preview</span>
             <div className="flex items-center gap-2">
-              <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 text-[11px]">
+              <div className="inline-flex rounded-md border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setPreviewThemeOverride('light')}
-                  className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                  className={`rounded px-2 py-0.5 font-semibold transition-colors ${
                     effectivePreviewTheme === 'light'
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)]'
+                      : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
                   }`}
                 >
                   Light
@@ -1645,13 +1713,13 @@ export default function ReadmeWorkspace({
                 <button
                   type="button"
                   onClick={() => setPreviewThemeOverride('dark')}
-                  className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                  className={`rounded px-2 py-0.5 font-semibold transition-colors ${
                     effectivePreviewTheme === 'dark'
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)]'
+                      : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
                   }`}
                 >
-                  Dark
+                  {isVisualShowcase ? 'Theme' : 'Dark'}
                 </button>
               </div>
               <button
@@ -1664,7 +1732,7 @@ export default function ReadmeWorkspace({
                     ? 'Switch to split editor and preview'
                     : 'Expand full GitHub README preview'
                 }
-                className="hidden items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 lg:inline-flex"
+                className="hidden items-center gap-1 rounded border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--studio-ink)] hover:border-[var(--studio-border)] lg:inline-flex"
               >
                 {workspaceLayout === 'preview' ? (
                   <>
@@ -1678,12 +1746,18 @@ export default function ReadmeWorkspace({
                   </>
                 )}
               </button>
-              <span className="hidden text-[11px] text-slate-400 sm:inline">GitHub Preview</span>
+              <span className="max-w-[155px] truncate text-[11px] font-medium text-[var(--studio-muted)] sm:max-w-none">
+                {uiProfile.env.worldLabel}
+              </span>
             </div>
           </div>
           <div
             className={`github-markdown ${
-              effectivePreviewTheme === 'dark' ? 'github-markdown-dark' : ''
+              effectivePreviewTheme === 'dark'
+                ? isVisualShowcase
+                  ? 'github-markdown-dark github-markdown-themed'
+                  : 'github-markdown-dark'
+                : ''
             } ${
               workspaceLayout === 'preview' ? 'min-h-[720px] p-6 sm:p-8' : 'h-[720px] p-5 sm:p-6'
             } overflow-auto transition-colors`}
@@ -1729,7 +1803,9 @@ export default function ReadmeWorkspace({
                 },
                 img: ({ src, alt, ...props }: React.ImgHTMLAttributes<HTMLImageElement>) => {
                   const rawSrc = typeof src === 'string' ? src : '';
-                  const isGitHubAvatar = rawSrc.includes('avatars.githubusercontent.com');
+                  const isGitHubAvatar = /^https:\/\/avatars\.githubusercontent\.com\//i.test(
+                    rawSrc.trim()
+                  );
                   const proxiedSrc = isGitHubAvatar
                     ? `/api/readme/avatar?user=${encodeURIComponent(
                         profile.profile.login
@@ -1776,7 +1852,7 @@ export default function ReadmeWorkspace({
             onClick={(e) => {
               if (e.target === e.currentTarget) closeSubpage();
             }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           >
             <motion.div
               initial={{ opacity: 0, y: 18, scale: 0.99 }}
@@ -1784,20 +1860,20 @@ export default function ReadmeWorkspace({
               exit={{ opacity: 0, y: 12, scale: 0.99 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className={`flex w-full flex-col overflow-hidden bg-white shadow-2xl sm:rounded-2xl sm:border sm:border-slate-200 ${
+              className={`flex w-full flex-col overflow-hidden bg-[var(--studio-bg)] sm:rounded-2xl sm:border-2 sm:border-[var(--studio-border)] sm:shadow-[6px_6px_0_var(--studio-shadow)] ${
                 activeSubpage === 'projects' || activeSubpage === 'publish'
                   ? 'max-h-[92dvh] rounded-t-2xl sm:max-h-[88dvh] sm:max-w-2xl'
                   : 'max-h-[90dvh] rounded-t-2xl sm:max-h-[86dvh] sm:max-w-xl'
               }`}
             >
               {/* Sticky Subpage Header */}
-              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-6">
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-[var(--studio-border)] bg-[var(--studio-surface)] px-4 py-3.5 sm:px-6">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <button
                     type="button"
                     onClick={closeSubpage}
                     aria-label="Go back to workspace"
-                    className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
+                    className="inline-flex h-9 items-center gap-1 rounded-lg border-2 border-[var(--studio-border)] bg-[var(--studio-surface-alt)] px-2.5 text-xs font-semibold text-[var(--studio-ink)] transition-colors hover:bg-[var(--studio-accent)] hover:text-[var(--studio-accent-fg)] active:scale-[0.98]"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Back</span>
@@ -1805,14 +1881,14 @@ export default function ReadmeWorkspace({
                   <div className="min-w-0">
                     <h2
                       id={`subpage-title-${activeSubpage}`}
-                      className="truncate font-display text-base font-bold text-slate-950"
+                      className="truncate font-display text-base font-bold text-[var(--studio-ink)]"
                     >
                       {activeSubpage === 'customize' && 'Customize README Layout'}
                       {activeSubpage === 'projects' && 'Select Featured Projects'}
                       {activeSubpage === 'history' && 'Saved README History'}
                       {activeSubpage === 'publish' && 'Publish to GitHub'}
                     </h2>
-                    <p className="truncate text-[11px] text-slate-500">
+                    <p className="truncate text-[11px] text-[var(--studio-muted)]">
                       {activeSubpage === 'customize' &&
                         'Adjust tone, badges, project limit, and visible sections live.'}
                       {activeSubpage === 'projects' &&
@@ -1833,21 +1909,21 @@ export default function ReadmeWorkspace({
                   type="button"
                   aria-label="Close panel"
                   onClick={closeSubpage}
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--studio-muted)] transition-colors hover:bg-[var(--studio-surface-alt)] hover:text-[var(--studio-accent)]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 
               {/* Scrollable Subpage Body */}
-              <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+              <div className="flex-1 overflow-y-auto overscroll-contain bg-[var(--studio-bg)] px-4 py-5 sm:px-6">
                 {activeSubpage === 'customize' && (
                   <div className="space-y-6">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>
                         <label
                           htmlFor="tone-select"
-                          className="block text-xs font-semibold text-slate-700"
+                          className="block text-xs font-semibold text-[var(--studio-ink)]"
                         >
                           Narrative Tone
                         </label>
@@ -1860,7 +1936,7 @@ export default function ReadmeWorkspace({
                               tone: e.target.value as ReadmeCustomization['tone'],
                             })
                           }
-                          className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-slate-900 focus:outline-none"
+                          className="mt-1.5 h-10 w-full rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3 text-xs font-medium text-[var(--studio-ink)] focus:border-[var(--studio-accent)] focus:outline-none"
                         >
                           <option value="professional">Professional</option>
                           <option value="concise">Concise</option>
@@ -1872,7 +1948,7 @@ export default function ReadmeWorkspace({
                       <div>
                         <label
                           htmlFor="max-projects-select"
-                          className="block text-xs font-semibold text-slate-700"
+                          className="block text-xs font-semibold text-[var(--studio-ink)]"
                         >
                           Featured Projects Count
                         </label>
@@ -1885,7 +1961,7 @@ export default function ReadmeWorkspace({
                               maxFeaturedProjects: Number(e.target.value),
                             })
                           }
-                          className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-slate-900 focus:outline-none"
+                          className="mt-1.5 h-10 w-full rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3 text-xs font-medium text-[var(--studio-ink)] focus:border-[var(--studio-accent)] focus:outline-none"
                         >
                           {[1, 2, 3, 4, 5, 6].map((n) => (
                             <option key={n} value={n}>
@@ -1898,7 +1974,7 @@ export default function ReadmeWorkspace({
                       <div>
                         <label
                           htmlFor="sticker-style-select"
-                          className="block text-xs font-semibold text-slate-700"
+                          className="block text-xs font-semibold text-[var(--studio-ink)]"
                         >
                           Badge Style
                         </label>
@@ -1912,7 +1988,7 @@ export default function ReadmeWorkspace({
                               stickerStyle: e.target.value as StickerStyle,
                             })
                           }
-                          className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-slate-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400"
+                          className="mt-1.5 h-10 w-full rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3 text-xs font-medium text-[var(--studio-ink)] focus:border-[var(--studio-accent)] focus:outline-none disabled:opacity-50"
                         >
                           <option value="for-the-badge">For the Badge (Large)</option>
                           <option value="flat-square">Flat Square</option>
@@ -1924,7 +2000,7 @@ export default function ReadmeWorkspace({
                       <div>
                         <label
                           htmlFor="decoration-style-select"
-                          className="block text-xs font-semibold text-slate-700"
+                          className="block text-xs font-semibold text-[var(--studio-ink)]"
                         >
                           Visual Style
                         </label>
@@ -1937,7 +2013,7 @@ export default function ReadmeWorkspace({
                               decorationStyle: e.target.value as ReadmeCustomization['decorationStyle'],
                             })
                           }
-                          className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 focus:border-slate-900 focus:outline-none"
+                          className="mt-1.5 h-10 w-full rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3 text-xs font-medium text-[var(--studio-ink)] focus:border-[var(--studio-accent)] focus:outline-none"
                         >
                           <option value="minimal">Minimal Clean</option>
                           <option value="expressive">Expressive Icons</option>
@@ -1946,8 +2022,10 @@ export default function ReadmeWorkspace({
                       </div>
                     </div>
 
-                    <div className="border-t border-slate-200 pt-5">
-                      <p className="text-xs font-semibold text-slate-900">Visible Sections &amp; Elements</p>
+                    <div className="border-t border-[var(--studio-border-soft)] pt-5">
+                      <p className="text-xs font-semibold text-[var(--studio-ink)]">
+                        Visible Sections &amp; Elements
+                      </p>
                       <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
                         {[
                           {
@@ -1983,10 +2061,10 @@ export default function ReadmeWorkspace({
                         ].map((item) => (
                           <label
                             key={item.key}
-                            className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-medium transition-colors ${
+                            className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2.5 text-xs font-semibold transition-colors ${
                               item.checked
-                                ? 'border-indigo-300 bg-indigo-50/70 text-indigo-950'
-                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                                ? 'border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)]'
+                                : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-muted)] hover:border-[var(--studio-border)]'
                             }`}
                           >
                             <span>{item.label}</span>
@@ -1999,7 +2077,7 @@ export default function ReadmeWorkspace({
                                   [item.key]: e.target.checked,
                                 })
                               }
-                              className="h-4 w-4 rounded accent-indigo-600"
+                              className="h-4 w-4 rounded accent-[var(--studio-accent)]"
                             />
                           </label>
                         ))}
@@ -2011,14 +2089,14 @@ export default function ReadmeWorkspace({
                 {activeSubpage === 'projects' && (
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-[var(--studio-muted)]">
                         Pick up to 6 repositories in priority order. Selection updates README.md, SVGs, and auto-update workflows.
                       </p>
                       {selectedProjectNames.length > 0 && (
                         <button
                           type="button"
                           onClick={handleResetAutoProjects}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-2.5 text-xs font-semibold text-[var(--studio-ink)] hover:border-[var(--studio-border)]"
                         >
                           <RotateCcw className="h-3 w-3" aria-hidden="true" />
                           <span>Reset to Auto-Top</span>
@@ -2027,7 +2105,7 @@ export default function ReadmeWorkspace({
                     </div>
 
                     {selectedProjectNames.length > 0 && (
-                      <div className="flex flex-wrap gap-2 border-y border-slate-200 py-3">
+                      <div className="flex flex-wrap gap-2 border-y border-[var(--studio-border-soft)] py-3">
                         {selectedProjectNames.map((name, idx) => (
                           <div
                             key={name}
@@ -2069,7 +2147,7 @@ export default function ReadmeWorkspace({
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="relative min-w-[200px] flex-1">
                         <Search
-                          className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-400"
+                          className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[var(--studio-muted)]"
                           aria-hidden="true"
                         />
                         <input
@@ -2077,10 +2155,10 @@ export default function ReadmeWorkspace({
                           value={projectSearch}
                           onChange={(e) => setProjectSearch(e.target.value)}
                           placeholder="Filter repositories by name, description, or language..."
-                          className="h-10 w-full rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                          className="h-10 w-full rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] pr-3 pl-9 text-xs text-[var(--studio-ink)] placeholder:text-[var(--studio-muted)] focus:border-[var(--studio-accent)] focus:outline-none"
                         />
                       </div>
-                      <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                      <span className="text-[11px] font-medium text-[var(--studio-muted)] tabular-nums">
                         {filteredRepos.length} / {availableRepos.length} repos
                       </span>
                     </div>
@@ -2097,33 +2175,33 @@ export default function ReadmeWorkspace({
                             onClick={() => handleToggleProject(repo.name)}
                             className={`flex items-start justify-between gap-2.5 rounded-xl border p-3 text-left text-xs transition-colors ${
                               isSelected
-                                ? 'border-emerald-500 bg-emerald-50/80 text-slate-950'
-                                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-45'
+                                ? 'border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)]'
+                                : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-muted)] hover:border-[var(--studio-border)] disabled:opacity-45'
                             }`}
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
-                                <span className="truncate font-mono font-semibold text-slate-900">
+                                <span className="truncate font-mono font-semibold text-[var(--studio-ink)]">
                                   {repo.name}
                                 </span>
                                 {repo.fork && (
-                                  <span className="text-[10px] font-medium text-amber-700">Fork</span>
+                                  <span className="text-[10px] font-medium text-amber-500">Fork</span>
                                 )}
                               </div>
-                              <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                              <p className="mt-0.5 truncate text-[11px] text-[var(--studio-muted)]">
                                 {repo.language || 'Code'} · Score {repo.total_score}
                               </p>
                             </div>
                             <div className="flex shrink-0 flex-col items-end gap-1">
-                              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-600 tabular-nums">
+                              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--studio-muted)] tabular-nums">
                                 <Star className="h-3 w-3 text-amber-500" aria-hidden="true" />
                                 {repo.stars}
                               </span>
                               <span
                                 className={`inline-flex h-4 w-4 items-center justify-center rounded border ${
                                   isSelected
-                                    ? 'border-emerald-600 bg-emerald-600 text-white'
-                                    : 'border-slate-300 bg-white'
+                                    ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)]'
+                                    : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)]'
                                 }`}
                               >
                                 {isSelected && <Check className="h-3 w-3" aria-hidden="true" />}
@@ -2140,16 +2218,16 @@ export default function ReadmeWorkspace({
                   <div>
                     {historyItems.length === 0 ? (
                       <div className="py-10 text-center">
-                        <History className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
-                        <p className="mt-2 text-sm font-medium text-slate-700">
+                        <History className="mx-auto h-8 w-8 text-[var(--studio-muted)] opacity-50" aria-hidden="true" />
+                        <p className="mt-2 text-sm font-medium text-[var(--studio-ink)]">
                           No saved generations yet
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-[var(--studio-muted)]">
                           Generate or regenerate a README to save a snapshot here.
                         </p>
                       </div>
                     ) : (
-                      <ul className="divide-y divide-slate-200">
+                      <ul className="divide-y divide-[var(--studio-border-soft)]">
                         {historyItems.map((rec) => (
                           <li
                             key={rec.id}
@@ -2157,15 +2235,15 @@ export default function ReadmeWorkspace({
                           >
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-mono font-semibold text-slate-900">
+                                <span className="font-mono font-semibold text-[var(--studio-ink)]">
                                   @{rec.username}
                                 </span>
-                                <span className="text-slate-600">{rec.template_id}</span>
-                                <span className="text-slate-400">
+                                <span className="text-[var(--studio-muted)]">{rec.template_id}</span>
+                                <span className="text-[var(--studio-muted)] opacity-80">
                                   · {rec.source_mode === 'nvidia-ai' ? 'AI' : 'Draft'}
                                 </span>
                               </div>
-                              <p className="mt-0.5 font-mono text-[11px] text-slate-400 tabular-nums">
+                              <p className="mt-0.5 font-mono text-[11px] text-[var(--studio-muted)] tabular-nums">
                                 {rec.created_at.slice(0, 16).replace('T', ' ')}
                               </p>
                             </div>
@@ -2179,7 +2257,7 @@ export default function ReadmeWorkspace({
                                   }
                                   onRestoreRecord(rec);
                                 }}
-                                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+                                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--studio-accent)] px-3 text-xs font-semibold text-[var(--studio-accent-fg)] transition-colors hover:bg-[var(--studio-accent-hover)]"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>Restore</span>
@@ -2188,7 +2266,7 @@ export default function ReadmeWorkspace({
                                 type="button"
                                 aria-label={`Delete saved README for ${rec.username}`}
                                 onClick={() => onDeleteRecord(rec.id)}
-                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 text-red-600 transition-colors hover:bg-red-50"
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-400/50 text-red-500 transition-colors hover:bg-red-500/10"
                               >
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
@@ -2206,7 +2284,7 @@ export default function ReadmeWorkspace({
                       <div
                         role="tablist"
                         aria-label="Publish mode"
-                        className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1"
+                        className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] p-1"
                       >
                         <button
                           type="button"
@@ -2215,8 +2293,8 @@ export default function ReadmeWorkspace({
                           onClick={() => setPublishTab('oauth')}
                           className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors ${
                             publishTab === 'oauth'
-                              ? 'bg-white text-slate-950 shadow-sm'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-sm'
+                              : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
                           }`}
                         >
                           <Github className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2229,8 +2307,8 @@ export default function ReadmeWorkspace({
                           onClick={() => setPublishTab('manual')}
                           className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors ${
                             publishTab === 'manual'
-                              ? 'bg-white text-slate-950 shadow-sm'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-sm'
+                              : 'text-[var(--studio-muted)] hover:text-[var(--studio-ink)]'
                           }`}
                         >
                           <FolderArchive className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2245,16 +2323,16 @@ export default function ReadmeWorkspace({
                         {!oauthConnected ? (
                           githubOAuthConfigured ? (
                             <div className="space-y-4">
-                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--studio-border-soft)] pb-3">
                                 <div>
-                                  <p className="text-sm font-semibold text-slate-950">
+                                  <p className="text-sm font-semibold text-[var(--studio-ink)]">
                                     1-Tap Direct Commit to{' '}
                                     <code className="font-mono">
                                       {publicRepoInfo?.repoName ||
                                         `${profile.profile.login}/${profile.profile.login}`}
                                     </code>
                                   </p>
-                                  <p className="mt-1 leading-relaxed text-slate-600">
+                                  <p className="mt-1 leading-relaxed text-[var(--studio-muted)]">
                                     Authorize GitHub once to push{' '}
                                     <code className="font-mono">README.md</code>
                                     {showSvgTabs && visibleSvgFiles.length > 0
@@ -2290,7 +2368,7 @@ export default function ReadmeWorkspace({
                                     target="_blank"
                                     rel="noreferrer"
                                     onClick={startOAuthPolling}
-                                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3.5 text-xs font-medium text-[var(--studio-ink)] hover:border-[var(--studio-border)]"
                                   >
                                     <span>Open in New Tab</span>
                                     <ExternalLink className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
@@ -2300,18 +2378,18 @@ export default function ReadmeWorkspace({
                                 <button
                                   type="button"
                                   onClick={() => setPublishTab('manual')}
-                                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] px-3.5 text-xs font-medium text-[var(--studio-ink)] hover:border-[var(--studio-border)]"
                                 >
                                   <span>Use Manual Upload Instead</span>
                                 </button>
                               </div>
                             </div>
                           ) : (
-                            <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-                              <p className="font-semibold text-amber-950">
+                            <div className="space-y-3 rounded-xl border border-amber-400/50 bg-[var(--studio-surface)] p-4">
+                              <p className="font-semibold text-[var(--studio-ink)]">
                                 1-Tap GitHub OAuth requires server credentials
                               </p>
-                              <p className="leading-relaxed text-amber-900">
+                              <p className="leading-relaxed text-[var(--studio-muted)]">
                                 Add <code className="font-mono">GITHUB_CLIENT_ID</code> and{' '}
                                 <code className="font-mono">GITHUB_CLIENT_SECRET</code> in server
                                 Secrets to enable 1-tap commits, or switch to Manual Upload &amp; Files right now.
@@ -2320,7 +2398,7 @@ export default function ReadmeWorkspace({
                                 <button
                                   type="button"
                                   onClick={() => setPublishTab('manual')}
-                                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-slate-800"
+                                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--studio-accent)] px-3.5 text-xs font-semibold text-[var(--studio-accent-fg)] hover:bg-[var(--studio-accent-hover)]"
                                 >
                                   <FolderArchive className="h-3.5 w-3.5" aria-hidden="true" />
                                   <span>Open Manual Upload &amp; Files</span>
@@ -2334,7 +2412,7 @@ export default function ReadmeWorkspace({
                                     }
                                     onOpenSetup();
                                   }}
-                                  className="inline-flex h-9 items-center rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-amber-950 hover:bg-amber-50"
+                                  className="inline-flex h-9 items-center rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] px-3 text-xs font-semibold text-[var(--studio-ink)] hover:border-[var(--studio-border)]"
                                 >
                                   View Setup Guide
                                 </button>
@@ -2343,62 +2421,62 @@ export default function ReadmeWorkspace({
                           )
                         ) : (
                           <div className="space-y-4">
-                            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                              <span>
+                            <div className="flex items-center justify-between border-b border-[var(--studio-border-soft)] pb-3">
+                              <span className="text-[var(--studio-ink)]">
                                 Connected as <strong className="font-mono">@{oauthLogin}</strong>
                               </span>
                               <button
                                 type="button"
                                 onClick={handleDisconnectGitHub}
-                                className="font-medium text-slate-600 hover:text-red-600"
+                                className="font-medium text-[var(--studio-muted)] hover:text-red-500"
                               >
                                 Disconnect
                               </button>
                             </div>
 
                             {checkingPublish ? (
-                              <p className="flex items-center gap-2 text-slate-600">
+                              <p className="flex items-center gap-2 text-[var(--studio-muted)]">
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                                 Inspecting {oauthLogin}/{oauthLogin}...
                               </p>
                             ) : publishCheck ? (
-                              <div className="space-y-3 border-b border-slate-200 pb-4">
-                                <p className="font-semibold text-slate-900">
+                              <div className="space-y-3 border-b border-[var(--studio-border-soft)] pb-4">
+                                <p className="font-semibold text-[var(--studio-ink)]">
                                   Target Repository:{' '}
                                   <code className="font-mono">{publishCheck.repoName}</code>
                                 </p>
                                 {!publishCheck.repoExists ? (
-                                  <label className="flex items-center gap-2 text-slate-700">
+                                  <label className="flex items-center gap-2 text-[var(--studio-ink)]">
                                     <input
                                       type="checkbox"
                                       checked={createRepoIfMissing}
                                       onChange={(e) => setCreateRepoIfMissing(e.target.checked)}
-                                      className="h-4 w-4 rounded accent-emerald-600"
+                                      className="h-4 w-4 rounded accent-[var(--studio-accent)]"
                                     />
                                     Create public repository {publishCheck.repoName} automatically
                                   </label>
                                 ) : publishCheck.readmeExists ? (
                                   <div className="space-y-2">
-                                    <p className="font-semibold text-amber-800">
+                                    <p className="font-semibold text-amber-500">
                                       Existing README.md detected.
                                     </p>
                                     {publishCheck.existingPreview && (
-                                      <pre className="max-h-28 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-2 font-mono text-[11px] text-slate-700">
+                                      <pre className="max-h-28 overflow-auto rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-2 font-mono text-[11px] text-[var(--studio-muted)]">
                                         {publishCheck.existingPreview}
                                       </pre>
                                     )}
-                                    <label className="flex items-center gap-2 font-semibold text-slate-900">
+                                    <label className="flex items-center gap-2 font-semibold text-[var(--studio-ink)]">
                                       <input
                                         type="checkbox"
                                         checked={confirmOverwrite}
                                         onChange={(e) => setConfirmOverwrite(e.target.checked)}
-                                        className="h-4 w-4 rounded accent-emerald-600"
+                                        className="h-4 w-4 rounded accent-[var(--studio-accent)]"
                                       />
                                       Confirm replacing existing README.md in {publishCheck.repoName}
                                     </label>
                                   </div>
                                 ) : (
-                                  <p className="text-emerald-700">
+                                  <p className="text-emerald-500">
                                     Repository exists and has no README.md yet. Ready to commit.
                                   </p>
                                 )}
@@ -2408,7 +2486,7 @@ export default function ReadmeWorkspace({
                             <div>
                               <label
                                 htmlFor="commit-msg-input"
-                                className="block font-semibold text-slate-700"
+                                className="block font-semibold text-[var(--studio-ink)]"
                               >
                                 Commit Message
                               </label>
@@ -2417,12 +2495,12 @@ export default function ReadmeWorkspace({
                                 type="text"
                                 value={commitMessage}
                                 onChange={(e) => setCommitMessage(e.target.value)}
-                                className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-xs text-slate-900 focus:border-slate-900 focus:outline-none"
+                                className="mt-1.5 h-10 w-full rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3 text-xs text-[var(--studio-ink)] focus:border-[var(--studio-accent)] focus:outline-none"
                               />
                             </div>
 
                             {publishResult && (
-                              <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 font-medium text-emerald-800">
+                              <p className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 font-medium text-emerald-500">
                                 Published{' '}
                                 {publishResult.filesCommitted
                                   ? `${publishResult.filesCommitted} file${
@@ -2448,8 +2526,8 @@ export default function ReadmeWorkspace({
                     {/* Manual Upload & Commit Files Flow */}
                     {!oauthConnected && publishTab === 'manual' && (
                       <div className="space-y-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                          <span className="font-semibold text-slate-900">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--studio-border-soft)] pb-3">
+                          <span className="font-semibold text-[var(--studio-ink)]">
                             Target Repo:{' '}
                             <code className="font-mono">
                               {publicRepoInfo?.repoName ||
@@ -2458,27 +2536,27 @@ export default function ReadmeWorkspace({
                           </span>
                           {loadingRepoInfo ? (
                             <Loader2
-                              className="h-3.5 w-3.5 animate-spin text-slate-400"
+                              className="h-3.5 w-3.5 animate-spin text-[var(--studio-muted)]"
                               aria-hidden="true"
                             />
                           ) : publicRepoInfo?.repoExists ? (
-                            <span className="text-[11px] font-semibold text-emerald-700">
+                            <span className="text-[11px] font-semibold text-emerald-500">
                               {publicRepoInfo.readmeExists
                                 ? `README.md found (${publicRepoInfo.defaultBranch})`
                                 : `Ready on ${publicRepoInfo.defaultBranch}`}
                             </span>
                           ) : (
-                            <span className="text-[11px] font-semibold text-amber-700">
+                            <span className="text-[11px] font-semibold text-amber-500">
                               Create profile repo first
                             </span>
                           )}
                         </div>
 
                         <div>
-                          <p className="text-xs font-semibold text-slate-900">
+                          <p className="text-xs font-semibold text-[var(--studio-ink)]">
                             GitHub Auto-Update Method
                           </p>
-                          <p className="mt-0.5 text-[11px] text-slate-500">
+                          <p className="mt-0.5 text-[11px] text-[var(--studio-muted)]">
                             Refreshes stats, stars, commits &amp; projects automatically every 30 minutes:
                           </p>
                           <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
@@ -2492,15 +2570,15 @@ export default function ReadmeWorkspace({
                               }
                               className={`rounded-xl border p-3 text-left transition-colors ${
                                 customization.autoUpdateMethod !== 'svg-script'
-                                  ? 'border-emerald-600 bg-emerald-50/70'
-                                  : 'border-slate-200 bg-white hover:border-slate-300'
+                                  ? 'border-[var(--studio-border)] bg-[var(--studio-surface-alt)]'
+                                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] hover:border-[var(--studio-border)]'
                               }`}
                             >
-                              <div className="flex items-center justify-between gap-1 text-xs font-semibold text-slate-900">
+                              <div className="flex items-center justify-between gap-1 text-xs font-semibold text-[var(--studio-ink)]">
                                 <span>Single-File GraphQL</span>
-                                <span className="text-[11px] text-emerald-700">Recommended</span>
+                                <span className="text-[11px] text-[var(--studio-accent)]">Recommended</span>
                               </div>
-                              <p className="mt-1 text-[11px] leading-snug text-slate-600">
+                              <p className="mt-1 text-[11px] leading-snug text-[var(--studio-muted)]">
                                 Uses 1 GraphQL query in <code className="font-mono">update-readme.yml</code>{' '}
                                 only (no <code className="font-mono">.mjs</code> script).
                               </p>
@@ -2516,14 +2594,14 @@ export default function ReadmeWorkspace({
                               }
                               className={`rounded-xl border p-3 text-left transition-colors ${
                                 customization.autoUpdateMethod === 'svg-script'
-                                  ? 'border-emerald-600 bg-emerald-50/70'
-                                  : 'border-slate-200 bg-white hover:border-slate-300'
+                                  ? 'border-[var(--studio-border)] bg-[var(--studio-surface-alt)]'
+                                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] hover:border-[var(--studio-border)]'
                               }`}
                             >
-                              <div className="text-xs font-semibold text-slate-900">
+                              <div className="text-xs font-semibold text-[var(--studio-ink)]">
                                 Full SVG Script (.yml + .mjs)
                               </div>
-                              <p className="mt-1 text-[11px] leading-snug text-slate-600">
+                              <p className="mt-1 text-[11px] leading-snug text-[var(--studio-muted)]">
                                 Compact <code className="font-mono">.mjs</code> GraphQL updater for
                                 every SVG card + tech stack icon.
                               </p>
@@ -2532,21 +2610,21 @@ export default function ReadmeWorkspace({
                         </div>
 
                         {publicRepoInfo?.autoUpdateBroken ? (
-                          <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-red-950">
-                            <strong>Fix Required: GitHub Actions Script Failed.</strong> Replace{' '}
-                            <code className="font-mono">.github/workflows/update-readme.yml</code> with
+                          <div className="rounded-xl border border-red-400/50 bg-[var(--studio-surface)] px-3.5 py-2.5 text-[11px] leading-relaxed text-[var(--studio-ink)]">
+                            <strong className="text-red-500">Fix Required: GitHub Actions Script Failed.</strong>{' '}
+                            Replace <code className="font-mono">.github/workflows/update-readme.yml</code> with
                             Single-File GraphQL above and enable <strong>Read and write permissions</strong>{' '}
                             in repo Actions Settings.
                           </div>
                         ) : publicRepoInfo?.autoUpdateOutdated ? (
-                          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-950">
-                            <strong>Workflow Upgrade Available:</strong> Replace{' '}
+                          <div className="rounded-xl border border-amber-400/50 bg-[var(--studio-surface)] px-3.5 py-2.5 text-[11px] leading-relaxed text-[var(--studio-ink)]">
+                            <strong className="text-amber-500">Workflow Upgrade Available:</strong> Replace{' '}
                             <code className="font-mono">.github/workflows/update-readme.yml</code> for
                             conflict-safe 30-minute pushes.
                           </div>
                         ) : (
-                          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-emerald-950">
-                            <strong>
+                          <div className="rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] px-3.5 py-2.5 text-[11px] leading-relaxed text-[var(--studio-ink)]">
+                            <strong className="text-[var(--studio-accent)]">
                               {publicRepoInfo?.autoUpdateConfigured
                                 ? 'Auto-Update Active in Repo:'
                                 : 'Live Auto-Update Ready:'}
@@ -2566,15 +2644,16 @@ export default function ReadmeWorkspace({
                         )}
 
                         {publicRepoInfo?.liveReadmeUsesOldAbout && isVisualShowcase && (
-                          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-950">
-                            <strong>Update About Row for Profile Picture:</strong> your live README still
-                            uses an older About block. Copy the updated <code className="font-mono">README.md</code>{' '}
-                            below and commit it with <code className="font-mono">about.svg</code>.
+                          <div className="rounded-xl border border-amber-400/50 bg-[var(--studio-surface)] px-3.5 py-2.5 text-[11px] leading-relaxed text-[var(--studio-ink)]">
+                            <strong className="text-amber-500">Update About Row for Profile Picture:</strong>{' '}
+                            your live README still uses an older About block. Copy the updated{' '}
+                            <code className="font-mono">README.md</code> below and commit it with{' '}
+                            <code className="font-mono">about.svg</code>.
                           </div>
                         )}
 
                         {isVisualShowcase && customization.pixelDeliveryMode === 'svg-bundle' ? (
-                          <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
+                          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--studio-border-soft)] pt-4">
                             <button
                               type="button"
                               onClick={() => handleCopyPublishAsset('README.md', markdown)}
@@ -2598,7 +2677,7 @@ export default function ReadmeWorkspace({
                               target="_blank"
                               rel="noreferrer"
                               onClick={() => handleCopyPublishAsset('README.md', markdown)}
-                              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+                              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--studio-accent)] px-3.5 text-xs font-semibold text-[var(--studio-accent-fg)] transition-colors hover:bg-[var(--studio-accent-hover)]"
                             >
                               <Github className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Edit on GitHub</span>
@@ -2609,7 +2688,7 @@ export default function ReadmeWorkspace({
                               type="button"
                               disabled={downloadingZip}
                               onClick={handleDownloadZipBundle}
-                              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+                              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3 text-xs font-semibold text-[var(--studio-ink)] hover:border-[var(--studio-border)] disabled:opacity-60"
                             >
                               {downloadingZip ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -2629,7 +2708,7 @@ export default function ReadmeWorkspace({
                               }
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3 text-xs font-medium text-[var(--studio-ink)] hover:border-[var(--studio-border)]"
                             >
                               <span>
                                 {publicRepoInfo && !publicRepoInfo.repoExists
@@ -2640,7 +2719,7 @@ export default function ReadmeWorkspace({
                             </a>
                           </div>
                         ) : (
-                          <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
+                          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--studio-border-soft)] pt-4">
                             <a
                               href={
                                 publicRepoInfo?.editUrl ||
@@ -2649,7 +2728,7 @@ export default function ReadmeWorkspace({
                               target="_blank"
                               rel="noreferrer"
                               onClick={handleCopyForPublish}
-                              className="inline-flex h-10 items-center gap-2 rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+                              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[var(--studio-accent)] px-4 text-xs font-semibold text-[var(--studio-accent-fg)] transition-colors hover:bg-[var(--studio-accent-hover)]"
                             >
                               <Github className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>
@@ -2664,7 +2743,7 @@ export default function ReadmeWorkspace({
                               type="button"
                               disabled={downloadingZip}
                               onClick={handleDownloadZipBundle}
-                              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+                              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3 text-xs font-semibold text-[var(--studio-ink)] hover:border-[var(--studio-border)] disabled:opacity-60"
                             >
                               {downloadingZip ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -2677,7 +2756,7 @@ export default function ReadmeWorkspace({
                             <button
                               type="button"
                               onClick={handleDownloadMarkdown}
-                              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3 text-xs font-medium text-[var(--studio-ink)] hover:border-[var(--studio-border)]"
                             >
                               <Download className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>README.md</span>
@@ -2686,22 +2765,22 @@ export default function ReadmeWorkspace({
                         )}
 
                         {copiedForPublish && (
-                          <p className="text-[11px] font-medium text-emerald-700">
+                          <p className="text-[11px] font-medium text-emerald-500">
                             Single-file ASCII README copied — paste it in the GitHub editor and commit.
                           </p>
                         )}
 
                         {visibleSvgFiles.length > 0 && (
-                          <div className="border-t border-slate-200 pt-4">
+                          <div className="border-t border-[var(--studio-border-soft)] pt-4">
                             <div className="flex items-center justify-between gap-2">
-                              <p className="font-semibold text-slate-900">
+                              <p className="font-semibold text-[var(--studio-ink)]">
                                 All files to commit ({visibleSvgFiles.length + 1})
                               </p>
-                              <span className="text-[11px] text-slate-500">
+                              <span className="text-[11px] text-[var(--studio-muted)]">
                                 Tap Copy or Open to upload to GitHub
                               </span>
                             </div>
-                            <ul className="mt-2.5 divide-y divide-slate-200/80 rounded-xl border border-slate-200 bg-white">
+                            <ul className="mt-2.5 divide-y divide-[var(--studio-border-soft)] rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)]">
                               {[{ path: 'README.md', content: markdown }, ...visibleSvgFiles]
                                 .sort((a, b) => {
                                   if (
@@ -2740,10 +2819,10 @@ export default function ReadmeWorkspace({
                                       className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-[11px]"
                                     >
                                       <div className="min-w-0 flex-1">
-                                        <span className="block break-all font-mono font-medium text-slate-800">
+                                        <span className="block break-all font-mono font-medium text-[var(--studio-ink)]">
                                           {file.path}
                                         </span>
-                                        <span className="font-mono text-[10px] text-slate-400">
+                                        <span className="font-mono text-[10px] text-[var(--studio-muted)]">
                                           {sizeKb}
                                         </span>
                                       </div>
@@ -2756,7 +2835,7 @@ export default function ReadmeWorkspace({
                                           className={`inline-flex h-7 items-center gap-1 rounded-md border px-2.5 font-medium transition-colors ${
                                             isCopied
                                               ? 'border-emerald-600 bg-emerald-600 text-white'
-                                              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                                              : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)] hover:border-[var(--studio-border)]'
                                           }`}
                                         >
                                           {isCopied ? (
@@ -2773,7 +2852,7 @@ export default function ReadmeWorkspace({
                                           onClick={() =>
                                             handleCopyPublishAsset(file.path, file.content)
                                           }
-                                          className="inline-flex h-7 items-center gap-1 rounded-md bg-slate-900 px-2.5 font-medium text-white hover:bg-slate-800"
+                                          className="inline-flex h-7 items-center gap-1 rounded-md bg-[var(--studio-accent)] px-2.5 font-medium text-[var(--studio-accent-fg)] hover:bg-[var(--studio-accent-hover)]"
                                         >
                                           <span>{fileExistsOnGitHub ? 'Edit' : 'Open'}</span>
                                           <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
@@ -2789,7 +2868,7 @@ export default function ReadmeWorkspace({
                     )}
 
                     {publishError && (
-                      <p role="alert" className="font-semibold text-red-600">
+                      <p role="alert" className="font-semibold text-red-500">
                         {publishError}
                       </p>
                     )}
@@ -2798,10 +2877,12 @@ export default function ReadmeWorkspace({
               </div>
 
               {/* Sticky Subpage Footer */}
-              <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-4 py-3 sm:px-6">
-                <div className="text-xs text-slate-500">
+              <div className="flex shrink-0 items-center justify-between gap-3 border-t-2 border-[var(--studio-border)] bg-[var(--studio-surface)] px-4 py-3 sm:px-6">
+                <div className="text-xs text-[var(--studio-muted)]">
                   {activeSubpage === 'customize' && isRecompiling && (
-                    <span className="font-medium text-blue-600">Updating preview...</span>
+                    <span className="font-semibold text-[var(--studio-accent)]">
+                      Updating preview...
+                    </span>
                   )}
                   {activeSubpage === 'projects' && (
                     <span className="tabular-nums">
@@ -2837,7 +2918,7 @@ export default function ReadmeWorkspace({
                           includeVerificationNote: true,
                         })
                       }
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] px-3 text-xs font-semibold text-[var(--studio-ink)] hover:border-[var(--studio-border)]"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Reset</span>
@@ -2849,7 +2930,7 @@ export default function ReadmeWorkspace({
                       <button
                         type="button"
                         onClick={closeSubpage}
-                        className="h-9 rounded-lg border border-slate-300 bg-white px-4 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        className="h-9 rounded-lg border-2 border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] px-4 text-xs font-semibold text-[var(--studio-ink)] hover:border-[var(--studio-border)]"
                       >
                         Close
                       </button>
@@ -2862,7 +2943,7 @@ export default function ReadmeWorkspace({
                           Boolean(publishCheck && !publishCheck.repoExists && !createRepoIfMissing)
                         }
                         onClick={handlePublishReadme}
-                        className="inline-flex h-9 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                        className="inline-flex h-9 items-center gap-2 rounded-lg border-2 border-[var(--studio-border)] bg-[var(--studio-accent)] px-4 text-xs font-semibold text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)] hover:bg-[var(--studio-accent-hover)] disabled:opacity-50"
                       >
                         {publishing && (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -2874,7 +2955,7 @@ export default function ReadmeWorkspace({
                     <button
                       type="button"
                       onClick={closeSubpage}
-                      className="inline-flex h-9 items-center rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+                      className="inline-flex h-9 items-center rounded-lg border-2 border-[var(--studio-border)] bg-[var(--studio-accent)] px-4 text-xs font-semibold text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)] transition-colors hover:bg-[var(--studio-accent-hover)]"
                     >
                       Done
                     </button>

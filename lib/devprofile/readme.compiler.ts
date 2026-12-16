@@ -426,6 +426,28 @@ function renderPureCodeHeroBlock(params: {
     ].join('\n');
   }
 
+  if (engine === 'anime-battle' || engine === 'cartoon-scene' || engine === 'marvel-scene') {
+    const spec = getVisualThemeSpec(theme);
+    const bannerTitle = fitText(`${spec.name.toUpperCase()} :: @${user.login.toUpperCase()}`, 66);
+    const sub = fitText(spec.environment.heroSubtitle, 66);
+    const stackLine = fitText(`STACK: ${topLangs.join(' · ') || 'Open Source'}`, 66);
+    const kpiLine = fitText(
+      `${contribMetricLabel.toUpperCase()} · REPOS: ${profile.statistics.original_repos_count} · STARS: ★ ${profile.statistics.total_stars}`,
+      66
+    );
+    return [
+      '```text',
+      '+====================================================================+',
+      `| ${bannerTitle} |`,
+      `| ${sub} |`,
+      '|--------------------------------------------------------------------|',
+      `| ${stackLine} |`,
+      `| ${kpiLine} |`,
+      '+====================================================================+',
+      '```',
+    ].join('\n');
+  }
+
   if (theme === 'wow-ascii') {
     const header = centerText(`WOW PROFILE :: @${user.login.toUpperCase()}`, 64);
     const nameLine = fitText(displayName.toUpperCase(), 32);
@@ -588,6 +610,11 @@ function getVisualThemeCaption(
     topLangsList.length > 0 ? topLangsList.join(', ') : 'my public repositories';
 
   switch (spec.engine) {
+    case 'anime-scene':
+    case 'anime-battle':
+    case 'cartoon-scene':
+    case 'marvel-scene':
+      return `${spec.environment.worldLabel} — ${spec.environment.heroSubtitle} · ${langLabel}.`;
     case 'pixel-room':
       return location
         ? `${spec.name} window reflects ${location} weather live; the monitor streams latest commits and shelves hold ${langLabel}.`
@@ -669,13 +696,25 @@ function compileVisualShowcaseBundleReadme(params: {
     blocks.push(`![Tech stack and languages for ${user.login}](./${assetDir}/stack.svg)`);
   }
 
+  const isUniverseTheme =
+    spec.family === 'anime-studio' ||
+    spec.family === 'anime-fights' ||
+    spec.family === 'cartoon-studio' ||
+    spec.family === 'marvel-studio';
+  const env = spec.environment;
+  const projectsHeading = isUniverseTheme ? `## > ${env.projectsLabel}` : '## > PROJECTS';
+  const focusHeading = isUniverseTheme ? `## > ${env.focusLabel}` : '## > FOCUS';
+  const footerLine = isUniverseTheme
+    ? `${env.footerSignoff} · generated with GitFolio README Studio`
+    : `${cfg.tagline} · generated with GitFolio README Studio`;
+
   const projects = resolveSelectedProjectItems({ profile, aiOutput, customization });
   if (projects.length > 0) {
     const cards = projects.map(
       (p, idx) =>
         `<a href="${escapeHtml(p.html_url)}"><img src="./${assetDir}/project-${idx + 1}.svg" width="48.5%" alt="${escapeHtml(p.name)}" /></a>`
     );
-    const rows: string[] = ['## > PROJECTS', ''];
+    const rows: string[] = [projectsHeading, ''];
     for (let i = 0; i < cards.length; i += 2) {
       rows.push(`<p>\n  ${cards.slice(i, i + 2).join('\n  ')}\n</p>`);
     }
@@ -688,7 +727,7 @@ function compileVisualShowcaseBundleReadme(params: {
 
   if (customization.showCurrentFocus && aiOutput.current_focus_notes.length > 0) {
     blocks.push(
-      ['## > FOCUS', '', ...aiOutput.current_focus_notes.slice(0, 4).map((n) => `- ${n}`)].join('\n')
+      [focusHeading, '', ...aiOutput.current_focus_notes.slice(0, 4).map((n) => `- ${n}`)].join('\n')
     );
   }
 
@@ -701,7 +740,7 @@ function compileVisualShowcaseBundleReadme(params: {
   }
 
   if (customization.includeVerificationNote) {
-    blocks.push(`${cfg.tagline} · generated with GitFolio README Studio`);
+    blocks.push(footerLine);
   }
 
   return blocks.filter(Boolean).join('\n\n') + '\n';
@@ -716,6 +755,13 @@ function compileVisualShowcasePureCodeReadme(params: {
   const { theme, profile, aiOutput, customization } = params;
   const user = profile.profile;
   const displayName = user.name || user.login;
+  const spec = getVisualThemeSpec(theme);
+  const env = spec.environment;
+  const isUniverseTheme =
+    spec.family === 'anime-studio' ||
+    spec.family === 'anime-fights' ||
+    spec.family === 'cartoon-studio' ||
+    spec.family === 'marvel-studio';
   const cfg = THEME_PASTE_CONFIGS[theme];
   const act = profile.activity_summary;
 
@@ -759,8 +805,17 @@ function compileVisualShowcasePureCodeReadme(params: {
     ? user.avatar_url
     : `https://avatars.githubusercontent.com/${encodeURIComponent(user.login)}?s=120`;
 
+  const aboutHeading = isUniverseTheme ? `### > ${env.aboutLabel}` : '### > ABOUT';
+  const stackHeading = isUniverseTheme ? `### > ${env.stackLabel}` : '### > TECH STACK';
+  const projectsHeading = isUniverseTheme ? `### > ${env.projectsLabel}` : '### > PROJECTS';
+  const activityHeading = isUniverseTheme ? `### > ${env.activityLabel}` : '### > ACTIVITY';
+  const focusHeading = isUniverseTheme ? `### > ${env.focusLabel}` : '### > FOCUS';
+  const pureFooterLine = isUniverseTheme
+    ? `${env.footerSignoff} · generated with GitFolio README Studio`
+    : `${cfg.tagline} · generated with GitFolio README Studio`;
+
   const aboutTable = [
-    '### > ABOUT',
+    aboutHeading,
     '',
     '<table>',
     '  <tr>',
@@ -803,7 +858,7 @@ function compileVisualShowcasePureCodeReadme(params: {
   }
 
   if (customization.showTechStickers || customization.showLanguages) {
-    const stackLines: string[] = ['### > TECH STACK', ''];
+    const stackLines: string[] = [stackHeading, ''];
     if (profile.languages.length > 0) {
       stackLines.push(
         `**Languages:** ${profile.languages
@@ -849,7 +904,7 @@ function compileVisualShowcasePureCodeReadme(params: {
       ].join('\n');
     });
 
-    const tableRows: string[] = ['### > PROJECTS', '', '<table>'];
+    const tableRows: string[] = [projectsHeading, '', '<table>'];
     for (let i = 0; i < cells.length; i += 2) {
       tableRows.push('  <tr>');
       tableRows.push(cells[i]);
@@ -868,7 +923,7 @@ function compileVisualShowcasePureCodeReadme(params: {
     const grid = buildPureCodeActivityGrid(profile);
     const hasCal = typeof act.total_contributions_last_year === 'number';
     const activityTable = [
-      '### > ACTIVITY',
+      activityHeading,
       '',
       '<table>',
       '  <tr>',
@@ -902,7 +957,7 @@ function compileVisualShowcasePureCodeReadme(params: {
 
   if (customization.showCurrentFocus && aiOutput.current_focus_notes.length > 0) {
     blocks.push(
-      ['### > FOCUS', '', ...aiOutput.current_focus_notes.slice(0, 4).map((n) => `- ${n}`)].join(
+      [focusHeading, '', ...aiOutput.current_focus_notes.slice(0, 4).map((n) => `- ${n}`)].join(
         '\n'
       )
     );
@@ -917,7 +972,7 @@ function compileVisualShowcasePureCodeReadme(params: {
   }
 
   if (customization.includeVerificationNote) {
-    blocks.push(`${cfg.tagline} · generated with GitFolio README Studio`);
+    blocks.push(pureFooterLine);
   }
 
   return blocks.filter(Boolean).join('\n\n') + '\n';

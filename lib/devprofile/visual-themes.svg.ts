@@ -3,7 +3,6 @@ import { getTechStickerSpec } from './tech.stickers';
 import { renderTechIconSvg } from './tech.icons.svg';
 import {
   ThemeCardPalette,
-  WeatherCondition,
   escapeXml,
   hashString,
   renderAvatarPixelGridSvg,
@@ -14,30 +13,14 @@ import {
 import {
   VISUAL_THEME_CATALOG,
   VisualThemeCatalogItem,
+  type VisualHeroInput,
   getVisualThemeSpec,
 } from './visual-themes.catalog';
+import { renderAnimeBattleHeroSvg } from './themes/anime-fights';
+import { renderCartoonHeroSvg } from './themes/cartoon-universe';
+import { renderMarvelHeroSvg } from './themes/marvel-heroes';
 
-export interface VisualHeroInput {
-  theme: VisualShowcaseTemplateId;
-  username: string;
-  displayName: string;
-  bio: string;
-  location: string;
-  repos: number;
-  stars: number;
-  events: number;
-  followers: number;
-  totalContributions?: number;
-  currentStreak?: number;
-  bestStreak?: number;
-  contributionWeeks?: number[][];
-  languages: Array<{ name: string; percentage: number }>;
-  commits: string[];
-  projects: Array<{ name: string; stars: number; language: string }>;
-  avatarDataUri: string | null;
-  avatarPixelGrid?: string[][] | null;
-  weather?: WeatherCondition;
-}
+export type { VisualHeroInput };
 
 export const THEME_CARD_PALETTES: Record<VisualShowcaseTemplateId, ThemeCardPalette> =
   Object.fromEntries(
@@ -117,7 +100,7 @@ function renderShowcaseGradientHeroSvg(input: VisualHeroInput, spec: VisualTheme
     },
   ];
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="310" viewBox="0 0 840 310" role="img" aria-label="${escapeXml(spec.name)} banner for ${safeName}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="${escapeXml(spec.name)} banner for ${safeName}">
   <defs>
     <linearGradient id="showcaseBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="${c.bg1}"/>
@@ -128,42 +111,42 @@ function renderShowcaseGradientHeroSvg(input: VisualHeroInput, spec: VisualTheme
       <stop offset="0%" stop-color="${c.accent}" stop-opacity="0.34"/>
       <stop offset="100%" stop-color="${c.accent}" stop-opacity="0"/>
     </radialGradient>
-    <clipPath id="scClip"><rect x="0" y="0" width="840" height="222" rx="14"/></clipPath>
+    <clipPath id="scClip"><rect x="0" y="0" width="840" height="258" rx="14"/></clipPath>
   </defs>
-  <rect x="0" y="0" width="840" height="310" rx="14" fill="${spec.palette.cardBg}"/>
+  <rect x="0" y="0" width="840" height="360" rx="14" fill="${spec.palette.cardBg}"/>
   <g clip-path="url(#scClip)">
-    <rect x="0" y="0" width="840" height="222" fill="url(#showcaseBg)"/>
-    <rect x="0" y="0" width="840" height="222" fill="url(#accentOrb)"/>
-    <path d="M0 156 H840 M600 0 V222" stroke="${c.accent}" stroke-opacity="0.1" stroke-width="1"/>
+    <rect x="0" y="0" width="840" height="258" fill="url(#showcaseBg)"/>
+    <rect x="0" y="0" width="840" height="258" fill="url(#accentOrb)"/>
+    <path d="M0 176 H840 M600 0 V258" stroke="${c.accent}" stroke-opacity="0.1" stroke-width="1"/>
     ${avatarEl}
     <text x="108" y="54" font-family="ui-monospace, monospace" font-size="12.5" font-weight="600" fill="${c.accent}">${safeHandle}</text>
-    <text x="108" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
+    <text x="108" y="90" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="31" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
     ${bioLines
       .map(
         (line, idx) =>
-          `<text x="34" y="${126 + idx * 19}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="${c.textSecondary}">${escapeXml(
+          `<text x="34" y="${132 + idx * 20}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="${c.textSecondary}">${escapeXml(
             line
           )}</text>`
       )
       .join('')}
-    ${pills}
-    <text x="802" y="108" text-anchor="end" font-family="ui-monospace, monospace" font-size="46" font-weight="800" fill="${c.accent}" opacity="0.28">${input.stars.toLocaleString()} ★</text>
-    <text x="802" y="128" text-anchor="end" font-family="ui-monospace, monospace" font-size="10.5" letter-spacing="1.8" fill="${c.secondaryAccent}" opacity="0.72">TOTAL STARS</text>
-    <text x="802" y="192" text-anchor="end" font-family="ui-monospace, monospace" font-size="11.5" fill="${c.textSecondary}">${escapeXml(
+    <g transform="translate(0, 26)">${pills}</g>
+    <text x="802" y="116" text-anchor="end" font-family="ui-monospace, monospace" font-size="46" font-weight="800" fill="${c.accent}" opacity="0.28">${input.stars.toLocaleString()} ★</text>
+    <text x="802" y="136" text-anchor="end" font-family="ui-monospace, monospace" font-size="10.5" letter-spacing="1.8" fill="${c.secondaryAccent}" opacity="0.72">TOTAL STARS</text>
+    <text x="802" y="218" text-anchor="end" font-family="ui-monospace, monospace" font-size="11.5" fill="${c.textSecondary}">${escapeXml(
       input.location || 'GitHub Open Source'
     )}</text>
   </g>
-  <rect x="12" y="234" width="816" height="64" rx="10" fill="${c.bg1}" stroke="${spec.palette.cardBorder}"/>
-  <line x1="210" y1="246" x2="210" y2="286" stroke="${spec.palette.cardBorder}"/>
-  <line x1="420" y1="246" x2="420" y2="286" stroke="${spec.palette.cardBorder}"/>
-  <line x1="630" y1="246" x2="630" y2="286" stroke="${spec.palette.cardBorder}"/>
+  <rect x="14" y="272" width="812" height="72" rx="10" fill="${c.bg1}" stroke="${spec.palette.cardBorder}"/>
+  <line x1="210" y1="286" x2="210" y2="330" stroke="${spec.palette.cardBorder}"/>
+  <line x1="420" y1="286" x2="420" y2="330" stroke="${spec.palette.cardBorder}"/>
+  <line x1="630" y1="286" x2="630" y2="330" stroke="${spec.palette.cardBorder}"/>
   ${kpis
     .map(
       (k) => `
-    <text x="${k.x}" y="264" text-anchor="middle" font-family="ui-monospace, monospace" font-size="19" font-weight="700" fill="${c.textPrimary}">${escapeXml(
+    <text x="${k.x}" y="305" text-anchor="middle" font-family="ui-monospace, monospace" font-size="20" font-weight="700" fill="${c.textPrimary}">${escapeXml(
         k.val
       )}</text>
-    <text x="${k.x}" y="283" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" fill="${spec.palette.textMuted}">${k.label}</text>`
+    <text x="${k.x}" y="325" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" fill="${spec.palette.textMuted}">${k.label}</text>`
     )
     .join('')}
 </svg>`;
@@ -180,9 +163,9 @@ function renderWowAsciiHeroSvg(input: VisualHeroInput, spec: VisualThemeCatalogI
 
   const gridLines: string[] = [];
   for (let x = 24; x < 840; x += 24) {
-    gridLines.push(`<line x1="${x}" y1="0" x2="${x}" y2="310" stroke="${c.grid}" stroke-opacity="0.55" stroke-width="1"/>`);
+    gridLines.push(`<line x1="${x}" y1="0" x2="${x}" y2="360" stroke="${c.grid}" stroke-opacity="0.55" stroke-width="1"/>`);
   }
-  for (let y = 24; y < 310; y += 24) {
+  for (let y = 24; y < 360; y += 24) {
     gridLines.push(`<line x1="0" y1="${y}" x2="840" y2="${y}" stroke="${c.grid}" stroke-opacity="0.55" stroke-width="1"/>`);
   }
 
@@ -212,7 +195,7 @@ function renderWowAsciiHeroSvg(input: VisualHeroInput, spec: VisualThemeCatalogI
       }
     }
     portraitRows.push(
-      `<text x="536" y="${64 + r * 12.5}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" letter-spacing="2.2" fill="${c.textSecondary}" opacity="${
+      `<text x="536" y="${84 + r * 12.5}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" letter-spacing="2.2" fill="${c.textSecondary}" opacity="${
         0.58 + (r % 3) * 0.14
       }">${escapeXml(rowStr)}</text>`
     );
@@ -225,55 +208,55 @@ function renderWowAsciiHeroSvg(input: VisualHeroInput, spec: VisualThemeCatalogI
       .join(' / ') || 'Software Engineering'
   );
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="310" viewBox="0 0 840 310" role="img" aria-label="${escapeXml(spec.name)} 3D wordmark for ${escapeXml(
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="${escapeXml(spec.name)} 3D wordmark for ${escapeXml(
     input.displayName || input.username
   )}">
   <defs>
-    <clipPath id="wowClip"><rect x="0" y="0" width="840" height="310" rx="14"/></clipPath>
+    <clipPath id="wowClip"><rect x="0" y="0" width="840" height="360" rx="14"/></clipPath>
   </defs>
   <g clip-path="url(#wowClip)">
-    <rect x="0" y="0" width="840" height="310" fill="${c.bg1}"/>
+    <rect x="0" y="0" width="840" height="360" fill="${c.bg1}"/>
     ${gridLines.join('')}
-    <text x="420" y="24" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" letter-spacing="3.2" fill="${spec.palette.textMuted}">${escapeXml(spec.name.toUpperCase())} · ${safeHandle}</text>
+    <text x="420" y="28" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" letter-spacing="3.2" fill="${spec.palette.textMuted}">${escapeXml(spec.name.toUpperCase())} · ${safeHandle}</text>
 
-    <circle cx="678" cy="158" r="112" fill="${c.bg2}" fill-opacity="0.55" stroke="${c.accent}" stroke-opacity="0.28" stroke-dasharray="3 4"/>
-    <circle cx="678" cy="158" r="78" fill="none" stroke="${c.accent}" stroke-opacity="0.18"/>
-    <line x1="556" y1="158" x2="800" y2="158" stroke="${c.accent}" stroke-opacity="0.14"/>
-    <line x1="678" y1="38" x2="678" y2="278" stroke="${c.accent}" stroke-opacity="0.14"/>
+    <circle cx="678" cy="184" r="118" fill="${c.bg2}" fill-opacity="0.55" stroke="${c.accent}" stroke-opacity="0.28" stroke-dasharray="3 4"/>
+    <circle cx="678" cy="184" r="82" fill="none" stroke="${c.accent}" stroke-opacity="0.18"/>
+    <line x1="556" y1="184" x2="800" y2="184" stroke="${c.accent}" stroke-opacity="0.14"/>
+    <line x1="678" y1="60" x2="678" y2="308" stroke="${c.accent}" stroke-opacity="0.14"/>
     ${portraitRows.join('')}
 
-    <text x="45" y="102" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="40" font-weight="800" fill="${c.bg3}">${line1}</text>
-    <text x="42" y="99" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="40" font-weight="800" fill="${c.secondaryAccent}">${line1}</text>
-    <text x="39" y="96" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="40" font-weight="800" fill="${c.textPrimary}">${line1}</text>
+    <text x="45" y="114" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="42" font-weight="800" fill="${c.bg3}">${line1}</text>
+    <text x="42" y="111" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="42" font-weight="800" fill="${c.secondaryAccent}">${line1}</text>
+    <text x="39" y="108" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="42" font-weight="800" fill="${c.textPrimary}">${line1}</text>
     ${
       line2
-        ? `<text x="45" y="146" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="40" font-weight="800" fill="${c.bg3}">${line2}</text>
-           <text x="42" y="143" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="40" font-weight="800" fill="${c.secondaryAccent}">${line2}</text>
-           <text x="39" y="140" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="40" font-weight="800" fill="${c.textPrimary}">${line2}</text>`
+        ? `<text x="45" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="42" font-weight="800" fill="${c.bg3}">${line2}</text>
+           <text x="42" y="157" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="42" font-weight="800" fill="${c.secondaryAccent}">${line2}</text>
+           <text x="39" y="154" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="42" font-weight="800" fill="${c.textPrimary}">${line2}</text>`
         : ''
     }
 
-    <text x="40" y="182" font-family="ui-monospace, monospace" font-size="13" fill="${c.accent}">${langsLine}</text>
-    <text x="40" y="202" font-family="ui-monospace, monospace" font-size="11.5" fill="${spec.palette.textMuted}">${escapeXml(
+    <text x="40" y="204" font-family="ui-monospace, monospace" font-size="13.5" fill="${c.accent}">${langsLine}</text>
+    <text x="40" y="226" font-family="ui-monospace, monospace" font-size="12" fill="${spec.palette.textMuted}">${escapeXml(
       input.location || `@${input.username}`
     )}</text>
-    <line x1="40" y1="224" x2="500" y2="224" stroke="${spec.palette.cardBorder}"/>
+    <line x1="40" y1="252" x2="500" y2="252" stroke="${spec.palette.cardBorder}"/>
 
-    <text x="40" y="254" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="${c.textPrimary}">${input.repos.toLocaleString()}</text>
-    <text x="40" y="274" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="${spec.palette.textMuted}">REPOSITORIES</text>
+    <text x="40" y="288" font-family="ui-monospace, monospace" font-size="24" font-weight="700" fill="${c.textPrimary}">${input.repos.toLocaleString()}</text>
+    <text x="40" y="310" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="${spec.palette.textMuted}">REPOSITORIES</text>
 
-    <text x="166" y="254" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="${c.textPrimary}">${input.stars.toLocaleString()}</text>
-    <text x="166" y="274" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="${spec.palette.textMuted}">STARS</text>
+    <text x="166" y="288" font-family="ui-monospace, monospace" font-size="24" font-weight="700" fill="${c.textPrimary}">${input.stars.toLocaleString()}</text>
+    <text x="166" y="310" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="${spec.palette.textMuted}">STARS</text>
 
-    <text x="276" y="254" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="${c.textPrimary}">${(
+    <text x="276" y="288" font-family="ui-monospace, monospace" font-size="24" font-weight="700" fill="${c.textPrimary}">${(
       typeof input.totalContributions === 'number' ? input.totalContributions : input.events
     ).toLocaleString()}</text>
-    <text x="276" y="274" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="${spec.palette.textMuted}">${
+    <text x="276" y="310" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="${spec.palette.textMuted}">${
       typeof input.totalContributions === 'number' ? 'CONTRIBS (1Y)' : 'EVENTS'
     }</text>
 
-    <text x="388" y="254" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="${c.textPrimary}">${input.followers.toLocaleString()}</text>
-    <text x="388" y="274" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="${spec.palette.textMuted}">FOLLOWERS</text>
+    <text x="388" y="288" font-family="ui-monospace, monospace" font-size="24" font-weight="700" fill="${c.textPrimary}">${input.followers.toLocaleString()}</text>
+    <text x="388" y="310" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="${spec.palette.textMuted}">FOLLOWERS</text>
   </g>
 </svg>`;
 }
@@ -343,7 +326,7 @@ function renderContributionCityHeroSvg(input: VisualHeroInput, spec: VisualTheme
       ? 'CONTRIBUTIONS THIS YEAR'
       : 'RECENT ACTIVITY SKYLINE';
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="320" viewBox="0 0 840 320" role="img" aria-label="${escapeXml(spec.name)} 3D skyline for ${safeName}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="${escapeXml(spec.name)} 3D skyline for ${safeName}">
   <defs>
     <linearGradient id="cityHeader" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="${c.bg1}"/>
@@ -353,25 +336,25 @@ function renderContributionCityHeroSvg(input: VisualHeroInput, spec: VisualTheme
       <stop offset="0%" stop-color="${c.bg1}"/>
       <stop offset="100%" stop-color="${c.bg2}"/>
     </linearGradient>
-    <clipPath id="cityPanelClip"><rect x="0" y="108" width="840" height="212" rx="14"/></clipPath>
+    <clipPath id="cityPanelClip"><rect x="0" y="114" width="840" height="246" rx="14"/></clipPath>
   </defs>
-  <rect x="0" y="0" width="840" height="320" rx="14" fill="${spec.palette.cardBg}"/>
-  <rect x="0" y="0" width="840" height="82" rx="12" fill="url(#cityHeader)"/>
-  <text x="28" y="30" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600" fill="${c.accent}">@${escapeXml(input.username)}</text>
-  <text x="28" y="60" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="24" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
-  <text x="812" y="48" text-anchor="end" font-family="ui-monospace, monospace" font-size="28" font-weight="800" fill="${c.accent}" opacity="0.55">${input.stars.toLocaleString()} ★</text>
-  <text x="812" y="65" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.5" letter-spacing="1.4" fill="${c.secondaryAccent}" opacity="0.72">TOTAL STARS</text>
+  <rect x="0" y="0" width="840" height="360" rx="14" fill="${spec.palette.cardBg}"/>
+  <rect x="0" y="0" width="840" height="86" rx="12" fill="url(#cityHeader)"/>
+  <text x="28" y="32" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600" fill="${c.accent}">@${escapeXml(input.username)}</text>
+  <text x="28" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
+  <text x="812" y="50" text-anchor="end" font-family="ui-monospace, monospace" font-size="28" font-weight="800" fill="${c.accent}" opacity="0.55">${input.stars.toLocaleString()} ★</text>
+  <text x="812" y="68" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.5" letter-spacing="1.4" fill="${c.secondaryAccent}" opacity="0.72">TOTAL STARS</text>
 
-  <text x="14" y="101" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="${c.textSecondary}">The city I built this year · ${escapeXml(spec.name)}</text>
+  <text x="18" y="106" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="${c.textSecondary}">The city I built this year · ${escapeXml(spec.name)}</text>
 
   <g clip-path="url(#cityPanelClip)">
-    <rect x="0" y="108" width="840" height="212" fill="url(#citySky)"/>
-    ${towers.join('')}
-    <rect x="0" y="108" width="265" height="212" fill="url(#citySky)" opacity="0.78"/>
-    <text x="28" y="142" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.5" fill="${c.accent}">${escapeXml(spec.name.toUpperCase())}</text>
-    <text x="28" y="182" font-family="ui-monospace, monospace" font-size="38" font-weight="800" fill="${c.textPrimary}">${cityMainMetric.toLocaleString()}</text>
-    <text x="28" y="204" font-family="ui-monospace, monospace" font-size="10.5" letter-spacing="1.1" fill="${c.secondaryAccent}">${citySubLabel}</text>
-    <text x="28" y="284" font-family="ui-monospace, monospace" font-size="12" fill="${c.textSecondary}">${input.repos} public repos · ${input.bestStreak ?? 0}d best streak</text>
+    <rect x="0" y="114" width="840" height="246" fill="url(#citySky)"/>
+    <g transform="translate(0, 22)">${towers.join('')}</g>
+    <rect x="0" y="114" width="270" height="246" fill="url(#citySky)" opacity="0.78"/>
+    <text x="28" y="154" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.5" fill="${c.accent}">${escapeXml(spec.name.toUpperCase())}</text>
+    <text x="28" y="198" font-family="ui-monospace, monospace" font-size="40" font-weight="800" fill="${c.textPrimary}">${cityMainMetric.toLocaleString()}</text>
+    <text x="28" y="222" font-family="ui-monospace, monospace" font-size="10.5" letter-spacing="1.1" fill="${c.secondaryAccent}">${citySubLabel}</text>
+    <text x="28" y="318" font-family="ui-monospace, monospace" font-size="12.5" fill="${c.textSecondary}">${input.repos} public repos · ${input.bestStreak ?? 0}d best streak</text>
   </g>
 </svg>`;
 }
@@ -435,33 +418,35 @@ function renderRepoGalaxyHeroSvg(input: VisualHeroInput, spec: VisualThemeCatalo
     })
     .join('');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="320" viewBox="0 0 840 320" role="img" aria-label="${escapeXml(spec.name)} constellation for ${safeName}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="${escapeXml(spec.name)} constellation for ${safeName}">
   <defs>
     <radialGradient id="nebula1" cx="68%" cy="56%" r="55%">
       <stop offset="0%" stop-color="${c.bg3}" stop-opacity="0.46"/>
       <stop offset="60%" stop-color="${c.bg2}" stop-opacity="0.24"/>
       <stop offset="100%" stop-color="${c.bg1}" stop-opacity="0"/>
     </radialGradient>
-    <clipPath id="galClip"><rect x="0" y="64" width="840" height="256" rx="14"/></clipPath>
+    <clipPath id="galClip"><rect x="0" y="68" width="840" height="292" rx="14"/></clipPath>
   </defs>
-  <rect x="0" y="0" width="840" height="320" rx="14" fill="${spec.palette.cardBg}"/>
-  <text x="420" y="28" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="700" fill="${c.textPrimary}">${safeName}</text>
-  <text x="420" y="48" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" fill="${c.textSecondary}">${escapeXml(
+  <rect x="0" y="0" width="840" height="360" rx="14" fill="${spec.palette.cardBg}"/>
+  <text x="420" y="30" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="700" fill="${c.textPrimary}">${safeName}</text>
+  <text x="420" y="51" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" fill="${c.textSecondary}">${escapeXml(
     truncateText(input.bio || 'Building public repositories on GitHub', 64)
   )}</text>
 
   <g clip-path="url(#galClip)">
-    <rect x="0" y="64" width="840" height="256" fill="${c.bg1}"/>
-    <rect x="0" y="64" width="840" height="256" fill="url(#nebula1)"/>
-    ${bgStars.join('')}
-    ${links.join('')}
-    ${starsSvg}
-    <text x="34" y="96" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" letter-spacing="1.6" fill="${c.accent}">${escapeXml(spec.name.toUpperCase())}</text>
-    <text x="34" y="130" font-family="ui-monospace, monospace" font-size="25" font-weight="800" fill="${c.textPrimary}">@${escapeXml(input.username)}</text>
-    <text x="34" y="152" font-family="ui-monospace, monospace" font-size="12" fill="${c.secondaryAccent}">${input.stars.toLocaleString()} stars · ${input.repos} repositories</text>
-    <text x="34" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" fill="${spec.palette.textMuted}">Each star is a repository, sized by its stars.</text>
-    <text x="34" y="202" font-family="ui-monospace, monospace" font-size="9.5" letter-spacing="1.2" fill="${c.accent}">LANGUAGES</text>
-    ${legend}
+    <rect x="0" y="68" width="840" height="292" fill="${c.bg1}"/>
+    <rect x="0" y="68" width="840" height="292" fill="url(#nebula1)"/>
+    <g transform="translate(0, 18)">
+      ${bgStars.join('')}
+      ${links.join('')}
+      ${starsSvg}
+    </g>
+    <text x="34" y="106" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" letter-spacing="1.6" fill="${c.accent}">${escapeXml(spec.name.toUpperCase())}</text>
+    <text x="34" y="142" font-family="ui-monospace, monospace" font-size="26" font-weight="800" fill="${c.textPrimary}">@${escapeXml(input.username)}</text>
+    <text x="34" y="166" font-family="ui-monospace, monospace" font-size="12" fill="${c.secondaryAccent}">${input.stars.toLocaleString()} stars · ${input.repos} repositories</text>
+    <text x="34" y="186" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" fill="${spec.palette.textMuted}">Each star is a repository, sized by its stars.</text>
+    <text x="34" y="218" font-family="ui-monospace, monospace" font-size="9.5" letter-spacing="1.2" fill="${c.accent}">LANGUAGES</text>
+    <g transform="translate(0, 18)">${legend}</g>
   </g>
 </svg>`;
 }
@@ -527,19 +512,21 @@ function renderCommitMatrixHeroSvg(input: VisualHeroInput, spec: VisualThemeCata
       ? `${input.totalContributions.toLocaleString()} contribs · ${input.bestStreak ?? 0}d streak · ★ ${input.stars}`
       : `${input.events} events · ${input.repos} repos · ★ ${input.stars}`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="256" viewBox="0 0 840 256" role="img" aria-label="${escapeXml(spec.name)} for ${safeName}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="${escapeXml(spec.name)} for ${safeName}">
   <defs>
-    <clipPath id="matClip"><rect x="0" y="0" width="840" height="256" rx="14"/></clipPath>
+    <clipPath id="matClip"><rect x="0" y="0" width="840" height="360" rx="14"/></clipPath>
   </defs>
   <g clip-path="url(#matClip)">
-    <rect x="0" y="0" width="840" height="256" fill="${c.bg1}"/>
-    ${specks.join('')}
-    ${tiles.join('')}
-    <text x="34" y="48" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.6" fill="${c.accent}">${escapeXml(spec.name.toUpperCase())}</text>
-    <text x="34" y="90" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
-    <text x="34" y="116" font-family="ui-monospace, monospace" font-size="13" fill="${c.textSecondary}">@${escapeXml(input.username)}</text>
-    <text x="34" y="168" font-family="ui-monospace, monospace" font-size="12" fill="${c.accent}">&gt; ${latestCommit}</text>
-    <text x="34" y="216" font-family="ui-monospace, monospace" font-size="12" fill="${spec.palette.textMuted}">${escapeXml(summaryMetric)}</text>
+    <rect x="0" y="0" width="840" height="360" fill="${c.bg1}"/>
+    <g transform="translate(0, 48)">
+      ${specks.join('')}
+      ${tiles.join('')}
+    </g>
+    <text x="34" y="64" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" letter-spacing="1.6" fill="${c.accent}">${escapeXml(spec.name.toUpperCase())}</text>
+    <text x="34" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="32" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
+    <text x="34" y="144" font-family="ui-monospace, monospace" font-size="13.5" fill="${c.textSecondary}">@${escapeXml(input.username)}</text>
+    <text x="34" y="220" font-family="ui-monospace, monospace" font-size="12.5" fill="${c.accent}">&gt; ${latestCommit}</text>
+    <text x="34" y="290" font-family="ui-monospace, monospace" font-size="12.5" fill="${spec.palette.textMuted}">${escapeXml(summaryMetric)}</text>
   </g>
 </svg>`;
 }
@@ -551,39 +538,39 @@ function renderBentoDarkHeroSvg(input: VisualHeroInput, spec: VisualThemeCatalog
   const topLang = input.languages[0]?.name || 'TypeScript';
   const topLangPct = input.languages[0]?.percentage ?? 100;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="250" viewBox="0 0 840 250" role="img" aria-label="${escapeXml(spec.name)} showcase for ${safeName}">
-  <rect x="0" y="0" width="840" height="250" rx="14" fill="${c.bg1}"/>
-  <rect x="18" y="18" width="490" height="214" rx="12" fill="${spec.palette.cardBg}" stroke="${spec.palette.cardBorder}"/>
-  <text x="40" y="52" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="${c.accent}">${escapeXml(spec.name.toUpperCase())}</text>
-  <text x="40" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
-  <text x="40" y="116" font-family="ui-monospace, monospace" font-size="13" fill="${c.secondaryAccent}">@${escapeXml(input.username)}</text>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="${escapeXml(spec.name)} showcase for ${safeName}">
+  <rect x="0" y="0" width="840" height="360" rx="14" fill="${c.bg1}"/>
+  <rect x="20" y="22" width="490" height="316" rx="12" fill="${spec.palette.cardBg}" stroke="${spec.palette.cardBorder}"/>
+  <text x="44" y="64" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="${c.accent}">${escapeXml(spec.name.toUpperCase())}</text>
+  <text x="44" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="32" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
+  <text x="44" y="144" font-family="ui-monospace, monospace" font-size="13.5" fill="${c.secondaryAccent}">@${escapeXml(input.username)}</text>
   ${bioLines
     .map(
       (line, idx) =>
-        `<text x="40" y="${152 + idx * 20}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="${c.textSecondary}">${escapeXml(
+        `<text x="44" y="${192 + idx * 22}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" fill="${c.textSecondary}">${escapeXml(
           line
         )}</text>`
     )
     .join('')}
-  <text x="40" y="210" font-family="ui-monospace, monospace" font-size="12" fill="${spec.palette.textMuted}">${escapeXml(
+  <text x="44" y="302" font-family="ui-monospace, monospace" font-size="12.5" fill="${spec.palette.textMuted}">${escapeXml(
     input.location || 'GitHub Open Source'
   )}</text>
 
-  <rect x="524" y="18" width="298" height="100" rx="12" fill="${spec.palette.cardBg}" stroke="${spec.palette.cardBorder}"/>
-  <text x="546" y="48" font-family="ui-monospace, monospace" font-size="10.5" letter-spacing="1.2" fill="${spec.palette.textMuted}">PRIMARY LANGUAGE</text>
-  <text x="546" y="82" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="24" font-weight="800" fill="${c.textPrimary}">${escapeXml(
+  <rect x="526" y="22" width="294" height="150" rx="12" fill="${spec.palette.cardBg}" stroke="${spec.palette.cardBorder}"/>
+  <text x="548" y="58" font-family="ui-monospace, monospace" font-size="11" letter-spacing="1.2" fill="${spec.palette.textMuted}">PRIMARY LANGUAGE</text>
+  <text x="548" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="800" fill="${c.textPrimary}">${escapeXml(
     truncateText(topLang, 14)
   )}</text>
-  <text x="800" y="82" text-anchor="end" font-family="ui-monospace, monospace" font-size="20" font-weight="700" fill="${c.accent}">${topLangPct}%</text>
+  <text x="798" y="112" text-anchor="end" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="${c.accent}">${topLangPct}%</text>
 
-  <rect x="524" y="132" width="298" height="100" rx="12" fill="${spec.palette.cardBg}" stroke="${spec.palette.cardBorder}"/>
-  <text x="546" y="162" font-family="ui-monospace, monospace" font-size="10.5" letter-spacing="1.2" fill="${spec.palette.textMuted}">PUBLIC IMPACT</text>
-  <text x="546" y="198" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="${c.textPrimary}">★ ${input.stars}</text>
-  <text x="646" y="198" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="${c.textPrimary}">${input.repos}</text>
-  <text x="736" y="198" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="${c.textPrimary}">${input.followers}</text>
-  <text x="546" y="216" font-family="ui-monospace, monospace" font-size="9.5" fill="${spec.palette.textMuted}">STARS</text>
-  <text x="646" y="216" font-family="ui-monospace, monospace" font-size="9.5" fill="${spec.palette.textMuted}">REPOS</text>
-  <text x="736" y="216" font-family="ui-monospace, monospace" font-size="9.5" fill="${spec.palette.textMuted}">FOLLOWERS</text>
+  <rect x="526" y="188" width="294" height="150" rx="12" fill="${spec.palette.cardBg}" stroke="${spec.palette.cardBorder}"/>
+  <text x="548" y="224" font-family="ui-monospace, monospace" font-size="11" letter-spacing="1.2" fill="${spec.palette.textMuted}">PUBLIC IMPACT</text>
+  <text x="548" y="274" font-family="ui-monospace, monospace" font-size="24" font-weight="700" fill="${c.textPrimary}">★ ${input.stars}</text>
+  <text x="650" y="274" font-family="ui-monospace, monospace" font-size="24" font-weight="700" fill="${c.textPrimary}">${input.repos}</text>
+  <text x="740" y="274" font-family="ui-monospace, monospace" font-size="24" font-weight="700" fill="${c.textPrimary}">${input.followers}</text>
+  <text x="548" y="298" font-family="ui-monospace, monospace" font-size="9.5" fill="${spec.palette.textMuted}">STARS</text>
+  <text x="650" y="298" font-family="ui-monospace, monospace" font-size="9.5" fill="${spec.palette.textMuted}">REPOS</text>
+  <text x="740" y="298" font-family="ui-monospace, monospace" font-size="9.5" fill="${spec.palette.textMuted}">FOLLOWERS</text>
 </svg>`;
 }
 
@@ -596,37 +583,37 @@ function renderRetroCrtHeroSvg(input: VisualHeroInput, spec: VisualThemeCatalogI
       : ['init: public workspace ready', 'feat: shipping verified builds'];
 
   const scanlines: string[] = [];
-  for (let y = 0; y < 270; y += 6) {
+  for (let y = 0; y < 360; y += 6) {
     scanlines.push(`<line x1="0" y1="${y}" x2="840" y2="${y}" stroke="#000000" stroke-opacity="0.24" stroke-width="1"/>`);
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="270" viewBox="0 0 840 270" role="img" aria-label="${escapeXml(spec.name)} terminal for ${safeName}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="${escapeXml(spec.name)} terminal for ${safeName}">
   <defs>
-    <clipPath id="crtClip"><rect x="0" y="0" width="840" height="270" rx="16"/></clipPath>
+    <clipPath id="crtClip"><rect x="0" y="0" width="840" height="360" rx="16"/></clipPath>
   </defs>
   <g clip-path="url(#crtClip)">
-    <rect x="0" y="0" width="840" height="270" fill="${c.bg1}"/>
-    <rect x="14" y="14" width="812" height="242" rx="10" fill="none" stroke="${spec.palette.cardBorder}" stroke-width="2"/>
-    <text x="34" y="46" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" fill="${c.secondaryAccent}">${escapeXml(
+    <rect x="0" y="0" width="840" height="360" fill="${c.bg1}"/>
+    <rect x="16" y="16" width="808" height="328" rx="12" fill="none" stroke="${spec.palette.cardBorder}" stroke-width="2"/>
+    <text x="38" y="54" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="${c.secondaryAccent}">${escapeXml(
       input.username.toLowerCase()
     )}@github:~/$ neofetch --${escapeXml(spec.id)}</text>
-    <text x="34" y="88" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="28" font-weight="700" fill="${c.accent}">${safeName}</text>
-    <text x="34" y="114" font-family="ui-monospace, monospace" font-size="12.5" fill="${c.textSecondary}">REPOS: ${input.repos}  |  STARS: ${input.stars}  |  ${
+    <text x="38" y="106" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="32" font-weight="700" fill="${c.accent}">${safeName}</text>
+    <text x="38" y="138" font-family="ui-monospace, monospace" font-size="13" fill="${c.textSecondary}">REPOS: ${input.repos}  |  STARS: ${input.stars}  |  ${
       typeof input.totalContributions === 'number'
         ? `CONTRIBS (1Y): ${input.totalContributions}  |  STREAK: ${input.bestStreak ?? 0}d`
         : `EVENTS: ${input.events}  |  FOLLOWERS: ${input.followers}`
     }</text>
-    <line x1="34" y1="132" x2="800" y2="132" stroke="${spec.palette.cardBorder}"/>
+    <line x1="38" y1="160" x2="800" y2="160" stroke="${spec.palette.cardBorder}"/>
     ${commits
       .map(
         (cm, idx) =>
-          `<text x="34" y="${160 + idx * 22}" font-family="ui-monospace, monospace" font-size="12.5" fill="${c.textPrimary}">&gt; ${escapeXml(
+          `<text x="38" y="${198 + idx * 28}" font-family="ui-monospace, monospace" font-size="13" fill="${c.textPrimary}">&gt; ${escapeXml(
             truncateText(cm, 68)
           )}</text>`
       )
       .join('')}
-    <text x="34" y="232" font-family="ui-monospace, monospace" font-size="12.5" fill="${c.accent}">$ status: ONLINE</text>
-    <rect x="166" y="220" width="8" height="13" fill="${c.accent}">
+    <text x="38" y="308" font-family="ui-monospace, monospace" font-size="13" fill="${c.accent}">$ status: ONLINE</text>
+    <rect x="174" y="295" width="9" height="15" fill="${c.accent}">
       <animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/>
     </rect>
     ${scanlines.join('')}
@@ -639,61 +626,61 @@ function renderCircuitPcbHeroSvg(input: VisualHeroInput, spec: VisualThemeCatalo
   const safeName = escapeXml(truncateText(input.displayName || input.username, 26));
   const langs = input.languages.slice(0, 4);
   const traces = [
-    `M 540 0 V 58 L 580 98 H 840`,
-    `M 580 0 V 38 L 620 78 H 840`,
-    `M 520 270 V 212 L 560 172 H 840`,
-    `M 640 270 V 225 L 680 185 H 840`,
-    `M 0 218 H 320 L 352 250 H 520`,
+    `M 540 0 V 78 L 580 120 H 840`,
+    `M 580 0 V 48 L 620 92 H 840`,
+    `M 520 360 V 280 L 560 236 H 840`,
+    `M 640 360 V 300 L 680 256 H 840`,
+    `M 0 288 H 320 L 352 328 H 520`,
   ];
 
   const chips = langs
     .map((l, idx) => {
-      const cy = 62 + idx * 46;
+      const cy = 96 + idx * 54;
       return `
-        <rect x="612" y="${cy}" width="194" height="32" rx="6" fill="${c.bg1}" stroke="${c.accent}" stroke-opacity="0.5"/>
-        ${renderTechIconSvg(l.name, 622, cy + 9, 14)}
-        <text x="644" y="${cy + 20}" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600" fill="${c.textPrimary}">${escapeXml(truncateText(l.name, 14))}</text>
-        <text x="794" y="${cy + 20}" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="${c.accent}">${l.percentage}%</text>`;
+        <rect x="612" y="${cy}" width="194" height="36" rx="6" fill="${c.bg1}" stroke="${c.accent}" stroke-opacity="0.5"/>
+        ${renderTechIconSvg(l.name, 622, cy + 11, 14)}
+        <text x="644" y="${cy + 22}" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600" fill="${c.textPrimary}">${escapeXml(truncateText(l.name, 14))}</text>
+        <text x="794" y="${cy + 22}" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="${c.accent}">${l.percentage}%</text>`;
     })
     .join('');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="270" viewBox="0 0 840 270" role="img" aria-label="${escapeXml(spec.name)} schematic for ${safeName}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="${escapeXml(spec.name)} schematic for ${safeName}">
   <defs>
-    <clipPath id="pcbClip"><rect x="0" y="0" width="840" height="270" rx="14"/></clipPath>
+    <clipPath id="pcbClip"><rect x="0" y="0" width="840" height="360" rx="14"/></clipPath>
   </defs>
   <g clip-path="url(#pcbClip)">
-    <rect x="0" y="0" width="840" height="270" fill="${c.bg1}"/>
-    <rect x="0" y="0" width="840" height="270" fill="${c.bg2}" opacity="0.35"/>
+    <rect x="0" y="0" width="840" height="360" fill="${c.bg1}"/>
+    <rect x="0" y="0" width="840" height="360" fill="${c.bg2}" opacity="0.35"/>
     ${traces.map((d) => `<path d="${d}" fill="none" stroke="${c.accent}" stroke-opacity="0.28" stroke-width="2"/>`).join('')}
-    <circle cx="580" cy="98" r="4" fill="${c.secondaryAccent}"/>
-    <circle cx="620" cy="78" r="4" fill="${c.accent}"/>
-    <circle cx="560" cy="172" r="4" fill="${c.accent}"/>
-    <circle cx="352" cy="250" r="4" fill="${c.secondaryAccent}"/>
+    <circle cx="580" cy="120" r="4" fill="${c.secondaryAccent}"/>
+    <circle cx="620" cy="92" r="4" fill="${c.accent}"/>
+    <circle cx="560" cy="236" r="4" fill="${c.accent}"/>
+    <circle cx="352" cy="328" r="4" fill="${c.secondaryAccent}"/>
 
-    <text x="34" y="42" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.6" fill="${c.accent}">BUS // ${escapeXml(spec.name.toUpperCase())}</text>
-    <text x="34" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="30" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
-    <text x="34" y="114" font-family="ui-monospace, monospace" font-size="13" fill="${c.secondaryAccent}">@${escapeXml(input.username)}${input.location ? ` · ${escapeXml(input.location)}` : ''}</text>
-    <text x="34" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" fill="${c.textSecondary}">${escapeXml(
+    <text x="34" y="54" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" letter-spacing="1.6" fill="${c.accent}">BUS // ${escapeXml(spec.name.toUpperCase())}</text>
+    <text x="34" y="106" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="34" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
+    <text x="34" y="138" font-family="ui-monospace, monospace" font-size="13.5" fill="${c.secondaryAccent}">@${escapeXml(input.username)}${input.location ? ` · ${escapeXml(input.location)}` : ''}</text>
+    <text x="34" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" fill="${c.textSecondary}">${escapeXml(
       truncateText(input.bio || 'Hardware-grade code and verified open-source architecture.', 54)
     )}</text>
 
-    <rect x="34" y="176" width="144" height="56" rx="8" fill="${spec.palette.cardBg}" stroke="${spec.palette.cardBorder}"/>
-    <text x="50" y="202" font-family="ui-monospace, monospace" font-size="20" font-weight="700" fill="${c.textPrimary}">${input.repos}</text>
-    <text x="50" y="220" font-family="ui-monospace, monospace" font-size="9.5" fill="${spec.palette.textMuted}">REPOSITORIES</text>
+    <rect x="34" y="232" width="144" height="68" rx="8" fill="${spec.palette.cardBg}" stroke="${spec.palette.cardBorder}"/>
+    <text x="50" y="264" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="${c.textPrimary}">${input.repos}</text>
+    <text x="50" y="284" font-family="ui-monospace, monospace" font-size="9.5" fill="${spec.palette.textMuted}">REPOSITORIES</text>
 
-    <rect x="190" y="176" width="144" height="56" rx="8" fill="${spec.palette.cardBg}" stroke="${spec.palette.cardBorder}"/>
-    <text x="206" y="202" font-family="ui-monospace, monospace" font-size="20" font-weight="700" fill="${c.accent}">★ ${input.stars}</text>
-    <text x="206" y="220" font-family="ui-monospace, monospace" font-size="9.5" fill="${spec.palette.textMuted}">STARS</text>
+    <rect x="190" y="232" width="144" height="68" rx="8" fill="${spec.palette.cardBg}" stroke="${spec.palette.cardBorder}"/>
+    <text x="206" y="264" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="${c.accent}">★ ${input.stars}</text>
+    <text x="206" y="284" font-family="ui-monospace, monospace" font-size="9.5" fill="${spec.palette.textMuted}">STARS</text>
 
-    <rect x="346" y="176" width="180" height="56" rx="8" fill="${spec.palette.cardBg}" stroke="${spec.palette.cardBorder}"/>
-    <text x="362" y="202" font-family="ui-monospace, monospace" font-size="20" font-weight="700" fill="${c.textPrimary}">${(
+    <rect x="346" y="232" width="180" height="68" rx="8" fill="${spec.palette.cardBg}" stroke="${spec.palette.cardBorder}"/>
+    <text x="362" y="264" font-family="ui-monospace, monospace" font-size="22" font-weight="700" fill="${c.textPrimary}">${(
       typeof input.totalContributions === 'number' ? input.totalContributions : input.followers
     ).toLocaleString()}</text>
-    <text x="362" y="220" font-family="ui-monospace, monospace" font-size="9.5" fill="${spec.palette.textMuted}">${
+    <text x="362" y="284" font-family="ui-monospace, monospace" font-size="9.5" fill="${spec.palette.textMuted}">${
       typeof input.totalContributions === 'number' ? 'CONTRIBS (1Y)' : 'FOLLOWERS'
     }</text>
 
-    <text x="612" y="44" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="${spec.palette.textMuted}">ACTIVE STACK CHANNELS</text>
+    <text x="612" y="72" font-family="ui-monospace, monospace" font-size="10.5" letter-spacing="1.4" fill="${spec.palette.textMuted}">ACTIVE STACK CHANNELS</text>
     ${chips}
   </g>
 </svg>`;
@@ -706,8 +693,8 @@ function renderWaveMeshHeroSvg(input: VisualHeroInput, spec: VisualThemeCatalogI
 
   const waves: string[] = [];
   for (let w = 0; w < 5; w++) {
-    const baseY = 178 + w * 18;
-    const amp = 22 + (w % 3) * 10;
+    const baseY = 236 + w * 22;
+    const amp = 24 + (w % 3) * 11;
     const phase = ((seed % 7) + w) * 0.6;
     const pts: string[] = [];
     for (let x = 0; x <= 840; x += 28) {
@@ -720,27 +707,27 @@ function renderWaveMeshHeroSvg(input: VisualHeroInput, spec: VisualThemeCatalogI
     );
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="270" viewBox="0 0 840 270" role="img" aria-label="${escapeXml(spec.name)} waveform for ${safeName}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="${escapeXml(spec.name)} waveform for ${safeName}">
   <defs>
     <linearGradient id="waveBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="${c.bg1}"/>
       <stop offset="100%" stop-color="${c.bg2}"/>
     </linearGradient>
-    <clipPath id="waveClip"><rect x="0" y="0" width="840" height="270" rx="14"/></clipPath>
+    <clipPath id="waveClip"><rect x="0" y="0" width="840" height="360" rx="14"/></clipPath>
   </defs>
   <g clip-path="url(#waveClip)">
-    <rect x="0" y="0" width="840" height="270" fill="url(#waveBg)"/>
+    <rect x="0" y="0" width="840" height="360" fill="url(#waveBg)"/>
     ${waves.join('')}
-    <text x="34" y="42" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.8" fill="${c.accent}">${escapeXml(spec.name.toUpperCase())}</text>
-    <text x="34" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="32" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
-    <text x="34" y="114" font-family="ui-monospace, monospace" font-size="13" fill="${c.secondaryAccent}">@${escapeXml(input.username)} · ${escapeXml(
+    <text x="34" y="54" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" letter-spacing="1.8" fill="${c.accent}">${escapeXml(spec.name.toUpperCase())}</text>
+    <text x="34" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="36" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
+    <text x="34" y="140" font-family="ui-monospace, monospace" font-size="13.5" fill="${c.secondaryAccent}">@${escapeXml(input.username)} · ${escapeXml(
       input.languages.slice(0, 3).map((l) => l.name).join(' · ') || 'Open Source'
     )}</text>
-    <text x="34" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" fill="${c.textSecondary}">${escapeXml(
+    <text x="34" y="174" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" fill="${c.textSecondary}">${escapeXml(
       truncateText(input.bio || 'Shipping resilient software on GitHub.', 60)
     )}</text>
-    <text x="804" y="88" text-anchor="end" font-family="ui-monospace, monospace" font-size="36" font-weight="800" fill="${c.accent}">${input.stars.toLocaleString()} ★</text>
-    <text x="804" y="110" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="${c.textSecondary}">${input.repos} REPOS · ${input.followers} FOLLOWERS</text>
+    <text x="804" y="108" text-anchor="end" font-family="ui-monospace, monospace" font-size="40" font-weight="800" fill="${c.accent}">${input.stars.toLocaleString()} ★</text>
+    <text x="804" y="134" text-anchor="end" font-family="ui-monospace, monospace" font-size="11.5" fill="${c.textSecondary}">${input.repos} REPOS · ${input.followers} FOLLOWERS</text>
   </g>
 </svg>`;
 }
@@ -750,42 +737,42 @@ function renderOrbitalHudHeroSvg(input: VisualHeroInput, spec: VisualThemeCatalo
   const safeName = escapeXml(truncateText(input.displayName || input.username, 24));
   const langs = input.languages.slice(0, 4);
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="280" viewBox="0 0 840 280" role="img" aria-label="${escapeXml(spec.name)} HUD for ${safeName}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="${escapeXml(spec.name)} HUD for ${safeName}">
   <defs>
-    <clipPath id="hudClip"><rect x="0" y="0" width="840" height="280" rx="14"/></clipPath>
+    <clipPath id="hudClip"><rect x="0" y="0" width="840" height="360" rx="14"/></clipPath>
   </defs>
   <g clip-path="url(#hudClip)">
-    <rect x="0" y="0" width="840" height="280" fill="${c.bg1}"/>
-    <circle cx="660" cy="140" r="106" fill="${c.bg2}" fill-opacity="0.45" stroke="${c.accent}" stroke-opacity="0.3" stroke-dasharray="4 4"/>
-    <circle cx="660" cy="140" r="76" fill="none" stroke="${c.secondaryAccent}" stroke-opacity="0.35"/>
-    <circle cx="660" cy="140" r="46" fill="none" stroke="${c.accent}" stroke-opacity="0.45"/>
-    <line x1="540" y1="140" x2="780" y2="140" stroke="${c.accent}" stroke-opacity="0.18"/>
-    <line x1="660" y1="20" x2="660" y2="260" stroke="${c.accent}" stroke-opacity="0.18"/>
-    <text x="660" y="136" text-anchor="middle" font-family="ui-monospace, monospace" font-size="22" font-weight="800" fill="${c.textPrimary}">${(
+    <rect x="0" y="0" width="840" height="360" fill="${c.bg1}"/>
+    <circle cx="660" cy="180" r="126" fill="${c.bg2}" fill-opacity="0.45" stroke="${c.accent}" stroke-opacity="0.3" stroke-dasharray="4 4"/>
+    <circle cx="660" cy="180" r="90" fill="none" stroke="${c.secondaryAccent}" stroke-opacity="0.35"/>
+    <circle cx="660" cy="180" r="54" fill="none" stroke="${c.accent}" stroke-opacity="0.45"/>
+    <line x1="520" y1="180" x2="800" y2="180" stroke="${c.accent}" stroke-opacity="0.18"/>
+    <line x1="660" y1="40" x2="660" y2="320" stroke="${c.accent}" stroke-opacity="0.18"/>
+    <text x="660" y="176" text-anchor="middle" font-family="ui-monospace, monospace" font-size="24" font-weight="800" fill="${c.textPrimary}">${(
       typeof input.totalContributions === 'number' ? input.totalContributions : input.repos
     ).toLocaleString()}</text>
-    <text x="660" y="156" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" letter-spacing="1.2" fill="${c.accent}">${
+    <text x="660" y="198" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.2" fill="${c.accent}">${
       typeof input.totalContributions === 'number' ? 'CONTRIBS' : 'REPOS'
     }</text>
 
     ${langs
       .map((l, idx) => {
         const angle = (idx * Math.PI) / 2 + 0.55;
-        const ox = 660 + Math.cos(angle) * 76;
-        const oy = 140 + Math.sin(angle) * 76;
+        const ox = 660 + Math.cos(angle) * 90;
+        const oy = 180 + Math.sin(angle) * 90;
         const lSpec = getTechStickerSpec(l.name);
-        return `<circle cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" r="6" fill="#${lSpec.hex}" stroke="#f8fafc" stroke-width="1.2"/>`;
+        return `<circle cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" r="7" fill="#${lSpec.hex}" stroke="#f8fafc" stroke-width="1.4"/>`;
       })
       .join('')}
 
-    <text x="34" y="42" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="1.6" fill="${c.accent}">ORBIT // ${escapeXml(spec.name.toUpperCase())}</text>
-    <text x="34" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="30" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
-    <text x="34" y="114" font-family="ui-monospace, monospace" font-size="13" fill="${c.secondaryAccent}">@${escapeXml(input.username)}</text>
-    <text x="34" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" fill="${c.textSecondary}">${escapeXml(
+    <text x="34" y="54" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" letter-spacing="1.6" fill="${c.accent}">ORBIT // ${escapeXml(spec.name.toUpperCase())}</text>
+    <text x="34" y="106" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="34" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
+    <text x="34" y="138" font-family="ui-monospace, monospace" font-size="13.5" fill="${c.secondaryAccent}">@${escapeXml(input.username)}</text>
+    <text x="34" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" fill="${c.textSecondary}">${escapeXml(
       truncateText(input.bio || 'Telemetry-backed open source profile.', 52)
     )}</text>
-    <text x="34" y="218" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="${c.textPrimary}">★ ${input.stars.toLocaleString()} STARS  ·  ${input.repos} REPOS  ·  ${input.followers} FOLLOWERS</text>
-    <text x="34" y="242" font-family="ui-monospace, monospace" font-size="11.5" fill="${spec.palette.textMuted}">${escapeXml(
+    <text x="34" y="274" font-family="ui-monospace, monospace" font-size="13.5" font-weight="700" fill="${c.textPrimary}">★ ${input.stars.toLocaleString()} STARS  ·  ${input.repos} REPOS  ·  ${input.followers} FOLLOWERS</text>
+    <text x="34" y="302" font-family="ui-monospace, monospace" font-size="12" fill="${spec.palette.textMuted}">${escapeXml(
       langs.map((l) => `${l.name} ${l.percentage}%`).join(' · ') || 'Multi-language'
     )}</text>
   </g>
@@ -795,44 +782,290 @@ function renderOrbitalHudHeroSvg(input: VisualHeroInput, spec: VisualThemeCatalo
 function renderEditorialPosterHeroSvg(input: VisualHeroInput, spec: VisualThemeCatalogItem): string {
   const c = spec.heroColors;
   const safeName = escapeXml(truncateText(input.displayName || input.username, 24));
-  const bioLines = wrapTextLines(input.bio || 'Software architecture & open-source engineering.', 48, 2);
+  const bioLines = wrapTextLines(input.bio || 'Software architecture & open-source engineering.', 52, 2);
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="260" viewBox="0 0 840 260" role="img" aria-label="${escapeXml(spec.name)} poster for ${safeName}">
-  <rect x="0.5" y="0.5" width="839" height="259" rx="14" fill="${c.bg1}" stroke="${spec.palette.cardBorder}"/>
-  <rect x="28" y="26" width="784" height="4" fill="${c.accent}"/>
-  <text x="28" y="54" font-family="ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="2" fill="${c.accent}">${escapeXml(spec.name.toUpperCase())} · @${escapeXml(input.username.toUpperCase())}</text>
-  <text x="812" y="54" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" fill="${spec.palette.textMuted}">${escapeXml(input.location || 'GITHUB FOLIO')}</text>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="${escapeXml(spec.name)} poster for ${safeName}">
+  <rect x="0.5" y="0.5" width="839" height="359" rx="14" fill="${c.bg1}" stroke="${spec.palette.cardBorder}"/>
+  <rect x="28" y="32" width="784" height="5" fill="${c.accent}"/>
+  <text x="28" y="68" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" letter-spacing="2" fill="${c.accent}">${escapeXml(spec.name.toUpperCase())} · @${escapeXml(input.username.toUpperCase())}</text>
+  <text x="812" y="68" text-anchor="end" font-family="ui-monospace, monospace" font-size="11.5" fill="${spec.palette.textMuted}">${escapeXml(input.location || 'GITHUB FOLIO')}</text>
 
-  <text x="28" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="38" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
+  <text x="28" y="144" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="44" font-weight="800" fill="${c.textPrimary}">${safeName}</text>
   ${bioLines
     .map(
       (line, idx) =>
-        `<text x="28" y="${138 + idx * 20}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="${c.textSecondary}">${escapeXml(
+        `<text x="28" y="${182 + idx * 22}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="${c.textSecondary}">${escapeXml(
           line
         )}</text>`
     )
     .join('')}
 
-  <line x1="28" y1="186" x2="812" y2="186" stroke="${spec.palette.cardBorder}"/>
-  <text x="28" y="218" font-family="ui-monospace, monospace" font-size="22" font-weight="800" fill="${c.textPrimary}">${input.repos.toLocaleString()}</text>
-  <text x="28" y="236" font-family="ui-monospace, monospace" font-size="9.5" letter-spacing="1.4" fill="${spec.palette.textMuted}">REPOSITORIES</text>
+  <line x1="28" y1="254" x2="812" y2="254" stroke="${spec.palette.cardBorder}"/>
+  <text x="28" y="294" font-family="ui-monospace, monospace" font-size="24" font-weight="800" fill="${c.textPrimary}">${input.repos.toLocaleString()}</text>
+  <text x="28" y="316" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="${spec.palette.textMuted}">REPOSITORIES</text>
 
-  <text x="220" y="218" font-family="ui-monospace, monospace" font-size="22" font-weight="800" fill="${c.accent}">★ ${input.stars.toLocaleString()}</text>
-  <text x="220" y="236" font-family="ui-monospace, monospace" font-size="9.5" letter-spacing="1.4" fill="${spec.palette.textMuted}">STARS</text>
+  <text x="220" y="294" font-family="ui-monospace, monospace" font-size="24" font-weight="800" fill="${c.accent}">★ ${input.stars.toLocaleString()}</text>
+  <text x="220" y="316" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="${spec.palette.textMuted}">STARS</text>
 
-  <text x="410" y="218" font-family="ui-monospace, monospace" font-size="22" font-weight="800" fill="${c.textPrimary}">${input.followers.toLocaleString()}</text>
-  <text x="410" y="236" font-family="ui-monospace, monospace" font-size="9.5" letter-spacing="1.4" fill="${spec.palette.textMuted}">FOLLOWERS</text>
+  <text x="410" y="294" font-family="ui-monospace, monospace" font-size="24" font-weight="800" fill="${c.textPrimary}">${input.followers.toLocaleString()}</text>
+  <text x="410" y="316" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="${spec.palette.textMuted}">FOLLOWERS</text>
 
-  <text x="812" y="218" text-anchor="end" font-family="ui-monospace, monospace" font-size="16" font-weight="700" fill="${c.secondaryAccent}">${escapeXml(
+  <text x="812" y="294" text-anchor="end" font-family="ui-monospace, monospace" font-size="18" font-weight="700" fill="${c.secondaryAccent}">${escapeXml(
     input.languages[0]?.name || 'Engineering'
   )}</text>
-  <text x="812" y="236" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.5" letter-spacing="1.4" fill="${spec.palette.textMuted}">PRIMARY LANGUAGE</text>
+  <text x="812" y="316" text-anchor="end" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.4" fill="${spec.palette.textMuted}">PRIMARY LANGUAGE</text>
 </svg>`;
 }
 
-export function renderVisualThemeHeroSvg(input: VisualHeroInput): string {
+function renderAnimeHeroSvg(input: VisualHeroInput, spec: VisualThemeCatalogItem): string {
+  const c = spec.heroColors;
+  const safeName = escapeXml(truncateText(input.displayName || input.username, 22));
+  const safeHandle = escapeXml(`@${input.username}`);
+  const safeLoc = escapeXml(truncateText(input.location || spec.environment.worldLabel, 28));
+  const safeBio = escapeXml(
+    truncateText(input.bio || spec.environment.heroSubtitle || 'Shipping verified open-source code with precision.', 50)
+  );
+  const langs = input.languages.slice(0, 4);
+  const hasContribs = typeof input.totalContributions === 'number';
+  const fourthVal = hasContribs ? input.totalContributions ?? 0 : input.events;
+  const fourthLabel = hasContribs ? 'CONTRIBS' : 'EVENTS';
+
+  const avatarEl = input.avatarDataUri
+    ? `<clipPath id="animeAvClip"><rect x="30" y="232" width="54" height="54" rx="10"/></clipPath>
+       <rect x="28" y="230" width="58" height="58" rx="12" fill="#0f0c1d" stroke="${c.accent}" stroke-width="2"/>
+       <image href="${input.avatarDataUri}" x="30" y="232" width="54" height="54" clip-path="url(#animeAvClip)" preserveAspectRatio="xMidYMid slice"/>`
+    : `<rect x="28" y="230" width="58" height="58" rx="12" fill="${c.bg2}" stroke="${c.accent}" stroke-width="2"/>
+       <text x="57" y="267" text-anchor="middle" font-family="ui-monospace, monospace" font-size="22" font-weight="800" fill="${c.accent}">${escapeXml(
+         (input.username[0] || 'A').toUpperCase()
+       )}</text>`;
+
+  const langChips = langs
+    .map((lang, idx) => {
+      const lx = 30 + idx * 108;
+      return `
+        <rect x="${lx}" y="310" width="100" height="26" rx="6" fill="#0d0b18" fill-opacity="0.88" stroke="${c.accent}" stroke-opacity="0.45"/>
+        ${renderTechIconSvg(lang.name, lx + 8, 316, 14)}
+        <text x="${lx + 27}" y="327" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600" fill="#f8fafc">${escapeXml(
+          truncateText(lang.name, 9)
+        )}</text>`;
+    })
+    .join('');
+
+  // Special bespoke vector anime scenes for manga, retro 90s OVA, Saiyan overdrive, & Grand Line
+  const isManga = input.theme === 'anime-shonen-manga';
+  const isRetroOva = input.theme === 'anime-retro-cel';
+  const isSaiyan = input.theme === 'anime-saiyan-aura';
+  const isPirate = input.theme === 'anime-pirate-horizon';
+
+  let backdropMarkup = '';
+  if (input.artworkDataUri && !isManga && !isRetroOva && !isSaiyan && !isPirate) {
+    backdropMarkup = `<image href="${input.artworkDataUri}" x="0" y="0" width="840" height="360" preserveAspectRatio="xMidYMid slice"/>`;
+  } else if (isManga) {
+    const rays = Array.from({ length: 18 }, (_, i) => {
+      const a = (i / 18) * Math.PI * 2;
+      const x1 = 640 + Math.cos(a) * 90;
+      const y1 = 150 + Math.sin(a) * 90;
+      const x2 = 640 + Math.cos(a) * 420;
+      const y2 = 150 + Math.sin(a) * 420;
+      return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#f8fafc" stroke-opacity="0.16" stroke-width="${i % 2 === 0 ? 2 : 1}"/>`;
+    }).join('');
+    backdropMarkup = `
+      <rect width="840" height="360" fill="#131318"/>
+      <pattern id="mangaDots" width="8" height="8" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.1" fill="#f8fafc" fill-opacity="0.14"/>
+      </pattern>
+      <rect width="840" height="360" fill="url(#mangaDots)"/>
+      ${rays}
+      <polygon points="480,0 840,0 840,360 390,360" fill="#1f1f29" stroke="#f8fafc" stroke-width="2.5"/>
+      <circle cx="660" cy="148" r="88" fill="#e11d48" fill-opacity="0.9"/>
+      <text x="660" y="162" text-anchor="middle" font-family="sans-serif" font-size="48" font-weight="900" fill="#131318">開</text>
+      <rect x="752" y="24" width="54" height="54" rx="4" fill="none" stroke="#e11d48" stroke-width="3"/>
+      <text x="779" y="59" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="800" fill="#e11d48">印</text>
+    `;
+  } else if (isRetroOva) {
+    const cityBars = [
+      [34, 150, 48, 210], [88, 120, 62, 240], [156, 168, 44, 192],
+      [548, 138, 58, 222], [614, 96, 68, 264], [690, 144, 52, 216], [750, 118, 66, 242],
+    ]
+      .map(
+        ([bx, by, bw, bh]) =>
+          `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="#140f26"/>` +
+          `<rect x="${bx + 12}" y="${by + 20}" width="8" height="8" fill="#fde047" opacity="0.85"/>` +
+          `<rect x="${bx + 26}" y="${by + 44}" width="8" height="8" fill="#fb7185" opacity="0.75"/>`
+      )
+      .join('');
+    backdropMarkup = `
+      <defs>
+        <linearGradient id="ovaSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1e1b4b"/>
+          <stop offset="55%" stop-color="#6d28d9"/>
+          <stop offset="100%" stop-color="#f43f5e"/>
+        </linearGradient>
+      </defs>
+      <rect width="840" height="360" fill="url(#ovaSky)"/>
+      <circle cx="420" cy="184" r="96" fill="#fda4af" fill-opacity="0.88"/>
+      <rect x="315" y="168" width="210" height="6" fill="#4c1d95" fill-opacity="0.45"/>
+      <rect x="315" y="186" width="210" height="8" fill="#4c1d95" fill-opacity="0.45"/>
+      ${cityBars}
+      <text x="808" y="38" text-anchor="end" font-family="ui-monospace, monospace" font-size="11" font-weight="700" fill="#fde047">● OVA REC 1994 // 24FPS</text>
+    `;
+  } else if (isSaiyan) {
+    backdropMarkup = `
+      <defs>
+        <linearGradient id="saiyanSky" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#090717"/>
+          <stop offset="55%" stop-color="#1e163d"/>
+          <stop offset="100%" stop-color="#4d3211"/>
+        </linearGradient>
+        <radialGradient id="kiCore" cx="72%" cy="48%" r="48%">
+          <stop offset="0%" stop-color="#fef08a" stop-opacity="0.88"/>
+          <stop offset="45%" stop-color="#facc15" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#facc15" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="840" height="360" fill="url(#saiyanSky)"/>
+      <rect width="840" height="360" fill="url(#kiCore)"/>
+      <polygon points="490,360 610,165 735,360" fill="#18112b" opacity="0.85"/>
+      <polygon points="620,360 760,120 840,260 840,360" fill="#110c21"/>
+      <path d="M585 280 L615 190 L602 186 L635 90 L618 162 L636 168 L595 280 Z" fill="#fef08a" opacity="0.92"/>
+      <path d="M685 250 L712 162 L696 158 L728 72 L716 144 L734 150 L692 250 Z" fill="#38bdf8" opacity="0.82"/>
+      <path d="M520 340 Q605 110 690 340" fill="none" stroke="#facc15" stroke-width="3" stroke-opacity="0.6"/>
+      <path d="M548 340 Q605 148 662 340" fill="none" stroke="#fef08a" stroke-width="2" stroke-opacity="0.7"/>
+    `;
+  } else if (isPirate) {
+    backdropMarkup = `
+      <defs>
+        <linearGradient id="grandLineSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0f172a"/>
+          <stop offset="52%" stop-color="#7f1d1d"/>
+          <stop offset="82%" stop-color="#ea580c"/>
+          <stop offset="100%" stop-color="#fbbf24"/>
+        </linearGradient>
+      </defs>
+      <rect width="840" height="360" fill="url(#grandLineSky)"/>
+      <circle cx="635" cy="186" r="78" fill="#fde047" fill-opacity="0.88"/>
+      <path d="M0 245 Q140 218 280 245 T560 245 T840 245 L840 360 L0 360 Z" fill="#0b1324" opacity="0.94"/>
+      <path d="M0 278 Q120 258 240 278 T480 278 T720 278 T840 278 L840 360 L0 360 Z" fill="#172542" opacity="0.75"/>
+      <path d="M590 218 L725 218 L705 246 L608 246 Z" fill="#090d16"/>
+      <line x1="658" y1="108" x2="658" y2="218" stroke="#090d16" stroke-width="4"/>
+      <path d="M662 118 Q712 162 664 202 Z" fill="#fffbeb" opacity="0.9"/>
+      <path d="M622 140 Q654 168 624 202 Z" fill="#fef3c7" opacity="0.85"/>
+    `;
+  } else {
+    backdropMarkup = `
+      <defs>
+        <linearGradient id="animeFallbackSky" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${c.bg1}"/>
+          <stop offset="55%" stop-color="${c.bg2}"/>
+          <stop offset="100%" stop-color="${c.bg3}"/>
+        </linearGradient>
+      </defs>
+      <rect width="840" height="360" fill="url(#animeFallbackSky)"/>
+      <circle cx="670" cy="118" r="78" fill="${c.accent}" fill-opacity="0.28"/>
+    `;
+  }
+
+  // Drifting cel particles tuned per anime character/world
+  const particles =
+    input.theme === 'anime-akiba-night'
+      ? Array.from({ length: 14 }, (_, i) => {
+          const rx = 40 + i * 56;
+          const ry = (i * 41) % 210;
+          return `<rect x="${rx}" y="${ry}" width="2" height="16" fill="#bae6fd" opacity="0.45"><animate attributeName="y" values="${ry};${ry + 160};${ry}" dur="${1.1 + (i % 3) * 0.25}s" repeatCount="indefinite"/></rect>`;
+        }).join('')
+      : input.theme === 'anime-gojo-void' || input.theme === 'anime-shadow-monarch'
+      ? Array.from({ length: 10 }, (_, i) => {
+          const px = 85 + i * 74;
+          const py = 46 + (i % 4) * 34;
+          const pColor = input.theme === 'anime-gojo-void' ? '#38bdf8' : '#a78bfa';
+          return `<circle cx="${px}" cy="${py}" r="3.2" fill="${pColor}" opacity="0.75"><animate attributeName="cy" values="${py};${py - 32};${py}" dur="${3.2 + (i % 3) * 0.7}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.85;0.2;0.85" dur="${3.2 + (i % 3) * 0.7}s" repeatCount="indefinite"/></circle>`;
+        }).join('')
+      : Array.from({ length: 10 }, (_, i) => {
+          const px = 70 + i * 78;
+          const py = 24 + (i % 4) * 32;
+          const pColor =
+            input.theme === 'anime-crimson-moon' ||
+            input.theme === 'anime-obito-moon' ||
+            input.theme === 'anime-flame-slayer'
+              ? '#fb923c'
+              : input.theme === 'anime-naruto-shinobi' ||
+                input.theme === 'anime-baki-arena' ||
+                input.theme === 'anime-saiyan-aura'
+              ? '#fde047'
+              : '#fbcfe8';
+          return `<ellipse cx="${px}" cy="${py}" rx="4" ry="2.5" fill="${pColor}" opacity="0.82"><animate attributeName="cy" values="${py};${py + 210};${py}" dur="${5 + (i % 4)}s" repeatCount="indefinite"/><animate attributeName="cx" values="${px};${px + 38};${px}" dur="${5 + (i % 4)}s" repeatCount="indefinite"/></ellipse>`;
+        }).join('');
+
+  const badgeText = spec.name.toUpperCase();
+  const badgeW = Math.max(198, Math.min(392, Math.round(badgeText.length * 7.6 + 34)));
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="${escapeXml(spec.name)} anime card for ${safeName}">
+  <defs>
+    <clipPath id="animeFrameClip"><rect x="0" y="0" width="840" height="360" rx="14"/></clipPath>
+    <linearGradient id="animeScrimBottom" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#090714" stop-opacity="0.06"/>
+      <stop offset="48%" stop-color="#090714" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#090714" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="animeScrimLeft" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#090714" stop-opacity="0.68"/>
+      <stop offset="62%" stop-color="#090714" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#090714" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#animeFrameClip)">
+    ${backdropMarkup}
+    <rect width="840" height="360" fill="url(#animeScrimLeft)"/>
+    <rect width="840" height="360" fill="url(#animeScrimBottom)"/>
+    ${particles}
+
+    <!-- Top-Left Studio Scene Badge (dynamically sized to character title) -->
+    <rect x="26" y="20" width="${badgeW}" height="26" rx="6" fill="#090714" fill-opacity="0.82" stroke="${c.accent}" stroke-opacity="0.72" stroke-width="1.2"/>
+    <text x="38" y="37" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="${c.accent}">${escapeXml(
+      badgeText
+    )}</text>
+
+    <!-- Crisp Cel Frame Border -->
+    <rect x="10" y="10" width="820" height="340" rx="10" fill="none" stroke="#f8fafc" stroke-opacity="0.22" stroke-width="1.5"/>
+
+    <!-- Bottom-Left Developer Plate -->
+    ${avatarEl}
+    <text x="100" y="248" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="${c.accent}">${safeHandle}  ·  ${safeLoc}</text>
+    <text x="100" y="276" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" font-weight="800" fill="#ffffff">${safeName}</text>
+    <text x="100" y="297" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#e2e8f0">${safeBio}</text>
+
+    ${langChips}
+
+    <!-- Bottom-Right Compact KPI Strip -->
+    <rect x="520" y="272" width="294" height="64" rx="10" fill="#090714" fill-opacity="0.84" stroke="${c.accent}" stroke-opacity="0.45"/>
+    <line x1="618" y1="284" x2="618" y2="324" stroke="#ffffff" stroke-opacity="0.14"/>
+    <line x1="716" y1="284" x2="716" y2="324" stroke="#ffffff" stroke-opacity="0.14"/>
+
+    <text x="569" y="302" text-anchor="middle" font-family="ui-monospace, monospace" font-size="18" font-weight="800" fill="#ffffff">${input.repos.toLocaleString()}</text>
+    <text x="569" y="319" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9" letter-spacing="1" fill="#cbd5e1">REPOS</text>
+
+    <text x="667" y="302" text-anchor="middle" font-family="ui-monospace, monospace" font-size="18" font-weight="800" fill="${c.accent}">★ ${input.stars.toLocaleString()}</text>
+    <text x="667" y="319" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9" letter-spacing="1" fill="#cbd5e1">STARS</text>
+
+    <text x="765" y="302" text-anchor="middle" font-family="ui-monospace, monospace" font-size="18" font-weight="800" fill="#ffffff">${fourthVal.toLocaleString()}</text>
+    <text x="765" y="319" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9" letter-spacing="1" fill="#cbd5e1">${fourthLabel}</text>
+  </g>
+</svg>`;
+}
+
+export function renderVisualThemeHeroSvg(
+  input: VisualHeroInput<VisualShowcaseTemplateId>
+): string {
   const spec = getVisualThemeSpec(input.theme);
   switch (spec.engine) {
+    case 'anime-scene':
+      return renderAnimeHeroSvg(input, spec);
+    case 'anime-battle':
+      return renderAnimeBattleHeroSvg(input, spec);
+    case 'cartoon-scene':
+      return renderCartoonHeroSvg(input, spec);
+    case 'marvel-scene':
+      return renderMarvelHeroSvg(input, spec);
     case 'pixel-room':
       return renderPixelRoomSvg({
         displayName: input.displayName || input.username,

@@ -8,6 +8,7 @@ import {
 } from '@/lib/devprofile/pixel-studio.svg';
 import { decodeContributionWeeks } from '@/lib/devprofile/pixel-studio.assets';
 import {
+  resolveAnimeArtworkDataUri,
   resolveAvatarDataUri,
   resolveAvatarPixelGrid,
   resolveLiveWeather,
@@ -39,6 +40,12 @@ export async function GET(req: NextRequest) {
   const theme = resolveTheme(sp.get('theme'));
   const spec = getVisualThemeSpec(theme);
   const palette = THEME_CARD_PALETTES[theme];
+
+  const isAnimeTheme =
+    spec.family === 'anime-studio' ||
+    spec.family === 'anime-fights' ||
+    spec.family === 'cartoon-studio' ||
+    spec.family === 'marvel-studio';
 
   let svg = '';
 
@@ -100,7 +107,14 @@ export async function GET(req: NextRequest) {
       })
       .filter((p) => Boolean(p.name));
 
-    const needsAvatar = spec.engine === 'showcase-gradient';
+    const isAnimeScene = spec.engine === 'anime-scene';
+    const needsAvatar =
+      spec.engine === 'showcase-gradient' ||
+      isAnimeScene ||
+      spec.engine === 'anime-battle' ||
+      spec.engine === 'cartoon-scene' ||
+      spec.engine === 'marvel-scene';
+    const artworkDataUri = isAnimeScene ? resolveAnimeArtworkDataUri(theme) : null;
     const [weather, avatarDataUri, avatarPixelGrid] = await Promise.all([
       spec.engine === 'pixel-room'
         ? resolveLiveWeather(loc)
@@ -128,6 +142,7 @@ export async function GET(req: NextRequest) {
       projects: projs,
       avatarDataUri,
       avatarPixelGrid,
+      artworkDataUri,
       weather,
     });
   } else if (type === 'about') {
@@ -153,6 +168,7 @@ export async function GET(req: NextRequest) {
       avatarDataUri,
       avatarPixelGrid,
       palette,
+      sectionTitle: isAnimeTheme ? spec.environment.aboutLabel : undefined,
     });
   } else if (type === 'stats') {
     svg = renderStatsBarSvg({
@@ -186,6 +202,7 @@ export async function GET(req: NextRequest) {
       stackItems: items,
       focusAreas: focus,
       palette,
+      sectionTitle: isAnimeTheme ? spec.environment.stackLabel : undefined,
     });
   } else if (type === 'project') {
     svg = renderProjectCardSvg({
@@ -209,6 +226,7 @@ export async function GET(req: NextRequest) {
       pullRequests: toOptInt(sp.get('prs')),
       contributionWeeks: decodeContributionWeeks(sp.get('weeks')),
       palette,
+      sectionTitle: isAnimeTheme ? spec.environment.activityLabel : undefined,
     });
   } else {
     return NextResponse.json({ error: 'Unknown card type' }, { status: 400 });

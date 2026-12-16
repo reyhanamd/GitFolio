@@ -7,6 +7,9 @@ import {
   RawGitHubRepo,
 } from './schemas';
 import { VISUAL_THEME_CATALOG, THEME_FAMILIES } from './visual-themes.catalog';
+import { ANIME_FIGHT_THEME_IDS } from './themes/anime-fights';
+import { CARTOON_THEME_IDS } from './themes/cartoon-universe';
+import { MARVEL_THEME_IDS } from './themes/marvel-heroes';
 import {
   detectTechnologiesFromFiles,
   extractSafeReadmeSummary,
@@ -351,10 +354,13 @@ test('validateAndGroundAiOutput strips hallucinated skills, projects, and unsafe
   assert.ok(validation.strippedUnsupportedItems.length >= 4);
 });
 
-test('compileMarkdownReadme builds valid GitHub Markdown across all 83 templates and omits empty sections', () => {
-  assert.equal(VISUAL_THEME_CATALOG.length, 76);
-  assert.equal(THEME_FAMILIES.length, 7);
-  assert.equal(README_TEMPLATES.length, 83);
+test('compileMarkdownReadme builds valid GitHub Markdown across all 151 templates and omits empty sections', () => {
+  assert.equal(ANIME_FIGHT_THEME_IDS.length, 14);
+  assert.equal(CARTOON_THEME_IDS.length, 16);
+  assert.equal(MARVEL_THEME_IDS.length, 16);
+  assert.equal(VISUAL_THEME_CATALOG.length, 144);
+  assert.equal(THEME_FAMILIES.length, 11);
+  assert.equal(README_TEMPLATES.length, 151);
 
   const profile = makeProfile();
   const aiOutput = buildEvidenceOnlyAiShape(profile);
@@ -369,41 +375,172 @@ test('compileMarkdownReadme builds valid GitHub Markdown across all 83 templates
     assert.ok(md.includes('devprofile-engine'));
   }
 
-  const obsSvg = renderVisualThemeHeroSvg({
-    theme: 'pixel-observatory',
-    username: 'octocat',
-    displayName: 'The Octocat',
-    bio: '',
-    location: 'San Francisco',
-    repos: 10,
-    stars: 50,
-    events: 12,
-    followers: 20,
-    languages: [{ name: 'TypeScript', percentage: 100 }],
-    commits: ['feat: add observatory'],
-    projects: [],
-    avatarDataUri: null,
-    weather: 'clear-night',
+  const renderRoom = (
+    theme: Parameters<typeof renderVisualThemeHeroSvg>[0]['theme'],
+    artworkDataUri?: string | null
+  ) =>
+    renderVisualThemeHeroSvg({
+      theme,
+      username: 'Reyhanamd',
+      displayName: 'Rehan Ahmad',
+      bio: '',
+      location: 'New Delhi',
+      repos: 10,
+      stars: 50,
+      events: 12,
+      followers: 20,
+      languages: [{ name: 'TypeScript', percentage: 100 }],
+      commits: ['feat: add scene architecture'],
+      projects: [],
+      avatarDataUri: null,
+      artworkDataUri: artworkDataUri ?? null,
+      weather: 'clear-night',
+    });
+
+  const obsSvg = renderRoom('pixel-observatory');
+  const orbitalSvg = renderRoom('pixel-orbital');
+  const tokyoSvg = renderRoom('pixel-tokyo');
+  const matchaSvg = renderRoom('pixel-matcha');
+  const vaporSvg = renderRoom('pixel-vaporwave');
+  const dungeonSvg = renderRoom('pixel-dungeon');
+  const subwaySvg = renderRoom('pixel-subway');
+  const aquariumSvg = renderRoom('pixel-aquarium');
+  const rooftopSvg = renderRoom('pixel-rooftop');
+  const arcticSvg = renderRoom('pixel-arctic');
+  const bambooSvg = renderRoom('pixel-bamboo');
+  const steampunkSvg = renderRoom('pixel-steampunk');
+
+  assert.ok(obsSvg.includes('$ sky-watch --commits'));
+  assert.ok(orbitalSvg.includes('earthPort'));
+  assert.ok(tokyoSvg.includes('$ ssh tokyo-dev.local'));
+  assert.ok(matchaSvg.includes('$ brew matcha --commits'));
+  assert.ok(vaporSvg.includes('vwSky'));
+  assert.ok(dungeonSvg.includes('$ cast --build-spell'));
+  assert.ok(subwaySvg.includes('$ metro --git-log'));
+  assert.ok(aquariumSvg.includes('seaWall'));
+  assert.ok(rooftopSvg.includes('$ seoul-night --log'));
+  assert.ok(arcticSvg.includes('$ aurora --telemetry'));
+  assert.ok(bambooSvg.includes('$ zen --git-status'));
+  assert.ok(steampunkSvg.includes('$ airship --helm-log'));
+
+  const uniqueRooms = new Set([
+    obsSvg,
+    orbitalSvg,
+    tokyoSvg,
+    matchaSvg,
+    vaporSvg,
+    dungeonSvg,
+    subwaySvg,
+    aquariumSvg,
+    rooftopSvg,
+    arcticSvg,
+    bambooSvg,
+    steampunkSvg,
+  ]);
+  assert.equal(uniqueRooms.size, 12);
+
+  // Verify all 16 Anime Studio character & scene themes render valid, distinct 840x360 SVGs
+  const sampleArt = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/';
+  const animeIds = [
+    'anime-naruto-shinobi',
+    'anime-obito-moon',
+    'anime-baki-arena',
+    'anime-gojo-void',
+    'anime-flame-slayer',
+    'anime-shadow-monarch',
+    'anime-saiyan-aura',
+    'anime-pirate-horizon',
+    'anime-shinkai-sky',
+    'anime-sakura-shrine',
+    'anime-akiba-night',
+    'anime-mecha-hangar',
+    'anime-ghibli-loft',
+    'anime-crimson-moon',
+    'anime-shonen-manga',
+    'anime-retro-cel',
+  ] as const;
+  const animeSvgs = animeIds.map((id) => renderRoom(id, sampleArt));
+  for (const [idx, svg] of animeSvgs.entries()) {
+    assert.ok(svg.startsWith('<svg '), `Anime SVG ${animeIds[idx]} should start with <svg`);
+    assert.ok(svg.includes('width="840" height="360"'), `Anime SVG ${animeIds[idx]} should be 840x360`);
+    assert.ok(svg.includes('@Reyhanamd'), `Anime SVG ${animeIds[idx]} should show username`);
+  }
+  assert.ok(animeSvgs[0].includes('data:image/jpeg;base64,'), 'Artwork-backed anime SVG embeds key visual');
+  assert.equal(new Set(animeSvgs).size, 16);
+
+  // Verify character themes adapt written README headings & world signoffs to match their environment
+  const narutoMd = compileMarkdownReadme({
+    profile,
+    aiOutput,
+    customization: ReadmeCustomizationSchema.parse({ templateId: 'anime-naruto-shinobi' }),
   });
-  const orbitalSvg = renderVisualThemeHeroSvg({
-    theme: 'pixel-orbital',
-    username: 'octocat',
-    displayName: 'The Octocat',
-    bio: '',
-    location: 'Orbit',
-    repos: 10,
-    stars: 50,
-    events: 12,
-    followers: 20,
-    languages: [{ name: 'TypeScript', percentage: 100 }],
-    commits: ['feat: add porthole'],
-    projects: [],
-    avatarDataUri: null,
-    weather: 'clear-night',
+  assert.ok(narutoMd.includes('## > S-RANK MISSIONS & BUILDS'));
+
+  const obitoMd = compileMarkdownReadme({
+    profile,
+    aiOutput,
+    customization: ReadmeCustomizationSchema.parse({ templateId: 'anime-obito-moon' }),
   });
-  assert.ok(obsSvg.includes('pixel star observatory'));
-  assert.ok(orbitalSvg.includes('portholeClip'));
-  assert.notEqual(obsSvg, orbitalSvg);
+  assert.ok(obitoMd.includes('## > ECLIPSE ARTIFACTS & REPOS'));
+
+  const bakiMd = compileMarkdownReadme({
+    profile,
+    aiOutput,
+    customization: ReadmeCustomizationSchema.parse({ templateId: 'anime-baki-arena' }),
+  });
+  assert.ok(bakiMd.includes('## > ARENA BOUTS & BUILDS'));
+
+  const gojoMd = compileMarkdownReadme({
+    profile,
+    aiOutput,
+    customization: ReadmeCustomizationSchema.parse({ templateId: 'anime-gojo-void' }),
+  });
+  assert.ok(gojoMd.includes('## > SPECIAL GRADE BUILDS'));
+
+  // Verify all 14 anime-fights, 16 cartoon-studio, and 16 marvel-studio themes render distinct 840x360 SVGs with zero external URLs
+  const expandedPackIds = [
+    ...ANIME_FIGHT_THEME_IDS,
+    ...CARTOON_THEME_IDS,
+    ...MARVEL_THEME_IDS,
+  ] as const;
+  const expandedSvgs = expandedPackIds.map((id) => renderRoom(id));
+  for (const [idx, svg] of expandedSvgs.entries()) {
+    const id = expandedPackIds[idx];
+    assert.ok(svg.startsWith('<svg '), `Expanded theme SVG ${id} should start with <svg`);
+    assert.ok(svg.includes('width="840" height="360"'), `Expanded theme SVG ${id} should be 840x360`);
+    assert.ok(svg.includes('@Reyhanamd'), `Expanded theme SVG ${id} should show username`);
+    assert.equal(svg.includes('https://'), false, `Expanded theme SVG ${id} must have zero external URLs`);
+  }
+  assert.equal(new Set(expandedSvgs).size, 46);
+
+  // Verify default customization uses anime-naruto-shinobi and themed headings/signoffs apply cleanly across universes
+  assert.equal(ReadmeCustomizationSchema.parse({}).templateId, 'anime-naruto-shinobi');
+
+  const universeChecks = [
+    { id: 'fight-gojo-sukuna', heading: 'DOMAIN EXPANSIONS' },
+    { id: 'cartoon-oggy-house', heading: 'HOUSE EPISODES' },
+    { id: 'cartoon-tom-jerry', heading: 'SHORT REELS' },
+    { id: 'marvel-ironman-thanos', heading: 'COUNTERSTRIKES' },
+    { id: 'marvel-spiderman-swing', heading: 'QUEENS PATROLS' },
+  ] as const;
+  for (const chk of universeChecks) {
+    for (const mode of ['svg-bundle', 'inline-code'] as const) {
+      const compiled = compileMarkdownReadme({
+        profile,
+        aiOutput,
+        customization: ReadmeCustomizationSchema.parse({
+          templateId: chk.id,
+          pixelDeliveryMode: mode,
+        }),
+      });
+      assert.ok(compiled.includes(`> ${chk.heading}`), `${chk.id} (${mode}) includes themed heading`);
+      assert.equal(
+        validateCompiledMarkdown(compiled, profile).valid,
+        true,
+        `${chk.id} (${mode}) compiles cleanly`
+      );
+    }
+  }
 });
 
 test('replaceMarkdownSection updates target heading section cleanly', () => {
@@ -596,6 +733,7 @@ test('tech stickers map languages and frameworks to Shields.io icon badges clean
     stars: 18,
     language: 'TypeScript',
   });
+  assert.ok(projCard.includes('width="408" height="132"'), 'project card renders uniform 408x132 dimensions');
   assert.ok(projCard.includes('transform="translate('), 'project card renders language vector icon');
 
   const statsAsset = bundleAssets.find((a) => a.path === 'pixel-studio/stats.svg');
