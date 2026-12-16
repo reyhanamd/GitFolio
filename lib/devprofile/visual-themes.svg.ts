@@ -839,6 +839,7 @@ export function renderVisualThemeHeroSvg(input: VisualHeroInput): string {
         commits: input.commits,
         languages: input.languages.map((l) => l.name),
         weather: input.weather || 'clear-night',
+        sceneId: input.theme,
         colors: {
           wallBg: spec.heroColors.bg1,
           stripeBg: spec.heroColors.bg2,

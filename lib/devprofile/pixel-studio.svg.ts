@@ -161,6 +161,7 @@ export function renderPixelRoomSvg(params: {
   commits: string[];
   languages: string[];
   weather: WeatherCondition;
+  sceneId?: string;
   colors?: {
     wallBg?: string;
     stripeBg?: string;
@@ -170,6 +171,7 @@ export function renderPixelRoomSvg(params: {
     label?: string;
   };
 }): string {
+  const sceneId = params.sceneId || 'pixel-studio';
   const wallBg = params.colors?.wallBg || '#171d2a';
   const stripeBg = params.colors?.stripeBg || '#1b2232';
   const trimBg = params.colors?.trimBg || '#252e42';
@@ -187,75 +189,193 @@ export function renderPixelRoomSvg(params: {
   const isDay = params.weather.endsWith('-day');
   const isRain = params.weather.startsWith('rain');
   const isCloudy = params.weather.startsWith('cloudy') || isRain;
-  const skyFill = isDay ? '#22456e' : '#0b1222';
+  const skyFill =
+    sceneId === 'pixel-vaporwave'
+      ? '#3b0764'
+      : sceneId === 'pixel-orbital'
+      ? '#020617'
+      : isDay
+      ? '#22456e'
+      : '#0b1222';
 
-  // Vertical wallpaper stripes
-  const stripes: string[] = [];
-  for (let x = 24; x < 840; x += 28) {
-    stripes.push(`<rect x="${x}" y="0" width="12" height="284" fill="${stripeBg}" opacity="0.55"/>`);
+  // Wall pattern per scene
+  const wallDecor: string[] = [];
+  if (sceneId === 'pixel-dungeon') {
+    for (let row = 0; row < 10; row++) {
+      const y = row * 28;
+      const offset = row % 2 === 0 ? 0 : 28;
+      for (let x = -28 + offset; x < 840; x += 56) {
+        wallDecor.push(
+          `<rect x="${x + 2}" y="${y + 2}" width="52" height="24" rx="2" fill="${stripeBg}" opacity="0.52"/>`
+        );
+      }
+    }
+  } else if (sceneId === 'pixel-orbital') {
+    for (let x = 0; x < 840; x += 84) {
+      wallDecor.push(`<rect x="${x}" y="0" width="4" height="284" fill="${trimBg}" opacity="0.75"/>`);
+      wallDecor.push(`<circle cx="${x + 12}" cy="24" r="2.5" fill="${trimBg}"/>`);
+      wallDecor.push(`<circle cx="${x + 12}" cy="260" r="2.5" fill="${trimBg}"/>`);
+    }
+    wallDecor.push(`<rect x="0" y="138" width="840" height="3" fill="${stripeBg}" opacity="0.7"/>`);
+  } else {
+    for (let x = 24; x < 840; x += 28) {
+      wallDecor.push(`<rect x="${x}" y="0" width="12" height="284" fill="${stripeBg}" opacity="0.55"/>`);
+    }
   }
 
-  // Floorboards
+  // Floor finish per scene
+  const floorFill =
+    sceneId === 'pixel-orbital'
+      ? '#162231'
+      : sceneId === 'pixel-dungeon'
+      ? '#2b2427'
+      : sceneId === 'pixel-vaporwave'
+      ? '#211138'
+      : '#4f3622';
+  const floorStroke =
+    sceneId === 'pixel-orbital'
+      ? '#0f172a'
+      : sceneId === 'pixel-dungeon'
+      ? '#1a1417'
+      : sceneId === 'pixel-vaporwave'
+      ? '#4c1d95'
+      : '#3a2718';
+
   const planks: string[] = [];
-  for (let y = 286; y < 360; y += 18) {
-    planks.push(`<line x1="0" y1="${y}" x2="840" y2="${y}" stroke="#3a2718" stroke-width="1.5"/>`);
+  if (sceneId === 'pixel-vaporwave') {
+    for (let y = 286; y < 360; y += 18) {
+      planks.push(`<line x1="0" y1="${y}" x2="840" y2="${y}" stroke="#c026d3" stroke-opacity="0.35" stroke-width="1.5"/>`);
+    }
+    for (let x = 60; x < 840; x += 56) {
+      planks.push(`<line x1="${x}" y1="284" x2="${x - 24}" y2="360" stroke="#22d3ee" stroke-opacity="0.28" stroke-width="1.5"/>`);
+    }
+    // Checkered synthwave floor rug under desk
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 12; c++) {
+        const fill = (r + c) % 2 === 0 ? '#a21caf' : '#0891b2';
+        planks.push(`<rect x="${268 + c * 26}" y="${296 + r * 14}" width="26" height="14" fill="${fill}" opacity="0.45"/>`);
+      }
+    }
+  } else {
+    for (let y = 286; y < 360; y += 18) {
+      planks.push(`<line x1="0" y1="${y}" x2="840" y2="${y}" stroke="${floorStroke}" stroke-width="1.5"/>`);
+    }
   }
 
-  // Window sky elements
+  // Window sky / scene elements
   const skyContent: string[] = [];
-  if (!isDay) {
+  if (sceneId === 'pixel-vaporwave') {
+    // Retro sunset sun & grid horizon
+    skyContent.push(
+      `<circle cx="141" cy="112" r="28" fill="#f472b6"/>` +
+        `<rect x="108" y="106" width="66" height="4" fill="${skyFill}"/>` +
+        `<rect x="108" y="116" width="66" height="5" fill="${skyFill}"/>` +
+        `<rect x="108" y="126" width="66" height="6" fill="${skyFill}"/>` +
+        `<rect x="76" y="132" width="130" height="30" fill="#1e1b4b"/>` +
+        `<line x1="76" y1="142" x2="206" y2="142" stroke="#22d3ee" stroke-opacity="0.55"/>` +
+        `<line x1="76" y1="152" x2="206" y2="152" stroke="#22d3ee" stroke-opacity="0.55"/>` +
+        `<rect x="92" y="104" width="4" height="28" fill="#0f172a"/>` +
+        `<rect x="84" y="102" width="18" height="4" fill="#0f172a"/>`
+    );
+  } else if (sceneId === 'pixel-orbital') {
+    // Deep space stars + curved Earth horizon in circular porthole
     const stars = [
       [88, 72, 1],
       [112, 86, 0.7],
-      [158, 70, 0.9],
-      [188, 92, 0.8],
-      [96, 128, 0.7],
-      [176, 134, 1],
-      [130, 146, 0.6],
+      [172, 74, 0.9],
+      [188, 96, 0.8],
+      [96, 102, 0.8],
     ];
     stars.forEach(([sx, sy, op], idx) => {
       skyContent.push(
         `<rect x="${sx}" y="${sy}" width="3" height="3" fill="#e2e8f0" opacity="${op}">` +
-          `<animate attributeName="opacity" values="${op};0.25;${op}" dur="${2.2 + (idx % 3) * 0.7}s" repeatCount="indefinite"/>` +
+          `<animate attributeName="opacity" values="${op};0.2;${op}" dur="${2.1 + idx * 0.4}s" repeatCount="indefinite"/>` +
           `</rect>`
       );
     });
-    // Crescent pixel moon
     skyContent.push(
-      `<rect x="172" y="66" width="12" height="16" fill="#fef08a"/>` +
-        `<rect x="168" y="70" width="6" height="8" fill="#fef08a"/>` +
-        `<rect x="176" y="68" width="8" height="10" fill="${skyFill}"/>`
+      `<circle cx="152" cy="168" r="54" fill="#0284c7"/>` +
+        `<circle cx="152" cy="168" r="54" fill="none" stroke="#38bdf8" stroke-width="3" opacity="0.65"/>` +
+        `<rect x="122" y="130" width="24" height="12" rx="3" fill="#22c55e" opacity="0.8"/>` +
+        `<rect x="158" y="138" width="18" height="10" rx="3" fill="#4ade80" opacity="0.75"/>` +
+        `<rect x="84" y="84" width="6" height="4" fill="#facc15">` +
+        `<animate attributeName="x" values="84;196;84" dur="8s" repeatCount="indefinite"/>` +
+        `</rect>`
     );
   } else {
-    // Pixel sun
-    skyContent.push(
-      `<rect x="168" y="66" width="18" height="18" fill="#fde047"/>` +
-        `<rect x="172" y="62" width="10" height="26" fill="#fde047"/>` +
-        `<rect x="164" y="70" width="26" height="10" fill="#fde047"/>`
-    );
-  }
-
-  if (isCloudy) {
-    skyContent.push(
-      `<g opacity="0.88">` +
-        `<rect x="86" y="88" width="38" height="10" fill="#94a3b8"/>` +
-        `<rect x="94" y="82" width="22" height="8" fill="#cbd5e1"/>` +
-        `<rect x="140" y="106" width="44" height="10" fill="#64748b"/>` +
-        `<rect x="150" y="100" width="24" height="8" fill="#94a3b8"/>` +
-        `</g>`
-    );
-  }
-
-  if (isRain) {
-    const drops = [92, 108, 124, 144, 162, 182];
-    drops.forEach((dx, idx) => {
-      const startY = 98 + (idx % 2) * 10;
+    if (!isDay || sceneId === 'pixel-observatory' || sceneId === 'pixel-tokyo') {
+      const stars = [
+        [88, 72, 1],
+        [112, 86, 0.7],
+        [158, 70, 0.9],
+        [188, 92, 0.8],
+        [96, 128, 0.7],
+        [176, 134, 1],
+        [130, 146, 0.6],
+      ];
+      stars.forEach(([sx, sy, op], idx) => {
+        skyContent.push(
+          `<rect x="${sx}" y="${sy}" width="3" height="3" fill="#e2e8f0" opacity="${op}">` +
+            `<animate attributeName="opacity" values="${op};0.25;${op}" dur="${2.2 + (idx % 3) * 0.7}s" repeatCount="indefinite"/>` +
+            `</rect>`
+        );
+      });
       skyContent.push(
-        `<rect x="${dx}" y="${startY}" width="2" height="8" fill="#7dd3fc" opacity="0.8">` +
-          `<animate attributeName="y" values="${startY};154;${startY}" dur="${0.9 + (idx % 3) * 0.2}s" repeatCount="indefinite"/>` +
-          `</rect>`
+        `<rect x="172" y="66" width="12" height="16" fill="#fef08a"/>` +
+          `<rect x="168" y="70" width="6" height="8" fill="#fef08a"/>` +
+          `<rect x="176" y="68" width="8" height="10" fill="${skyFill}"/>`
       );
-    });
+      if (sceneId === 'pixel-observatory') {
+        skyContent.push(
+          `<rect x="82" y="68" width="10" height="2" fill="#fde68a">` +
+            `<animate attributeName="x" values="80;196" dur="3.4s" repeatCount="indefinite"/>` +
+            `<animate attributeName="y" values="64;118" dur="3.4s" repeatCount="indefinite"/>` +
+            `<animate attributeName="opacity" values="0;1;0" dur="3.4s" repeatCount="indefinite"/>` +
+            `</rect>`
+        );
+      }
+    } else {
+      skyContent.push(
+        `<rect x="168" y="66" width="18" height="18" fill="#fde047"/>` +
+          `<rect x="172" y="62" width="10" height="26" fill="#fde047"/>` +
+          `<rect x="164" y="70" width="26" height="10" fill="#fde047"/>`
+      );
+    }
+
+    if (sceneId === 'pixel-tokyo') {
+      // Distant Tokyo skyline + neon pink glow in alley window
+      skyContent.push(
+        `<rect x="78" y="114" width="22" height="48" fill="#1e1b4b"/>` +
+          `<rect x="104" y="102" width="28" height="60" fill="#312e81"/>` +
+          `<rect x="136" y="120" width="26" height="42" fill="#1e1b4b"/>` +
+          `<rect x="166" y="96" width="34" height="66" fill="#2e1065"/>` +
+          `<rect x="112" y="110" width="4" height="22" fill="#f43f5e"/>` +
+          `<rect x="174" y="106" width="5" height="28" fill="#22d3ee"/>`
+      );
+    }
+
+    if (isCloudy && sceneId !== 'pixel-observatory') {
+      skyContent.push(
+        `<g opacity="0.88">` +
+          `<rect x="86" y="88" width="38" height="10" fill="#94a3b8"/>` +
+          `<rect x="94" y="82" width="22" height="8" fill="#cbd5e1"/>` +
+          `<rect x="140" y="106" width="44" height="10" fill="#64748b"/>` +
+          `<rect x="150" y="100" width="24" height="8" fill="#94a3b8"/>` +
+          `</g>`
+      );
+    }
+
+    if (isRain || sceneId === 'pixel-tokyo') {
+      const drops = [92, 108, 124, 144, 162, 182];
+      drops.forEach((dx, idx) => {
+        const startY = 98 + (idx % 2) * 10;
+        skyContent.push(
+          `<rect x="${dx}" y="${startY}" width="2" height="8" fill="#7dd3fc" opacity="0.8">` +
+            `<animate attributeName="y" values="${startY};154;${startY}" dur="${0.9 + (idx % 3) * 0.2}s" repeatCount="indefinite"/>` +
+            `</rect>`
+        );
+      });
+    }
   }
 
   // Monitor lines (latest commits)
@@ -296,6 +416,93 @@ export function renderPixelRoomSvg(params: {
     );
   });
 
+  // Scene-specific foreground/wall props
+  const sceneProps: string[] = [];
+  if (sceneId === 'pixel-observatory') {
+    // Brass Telescope next to left window
+    sceneProps.push(
+      `<rect x="110" y="216" width="52" height="10" transform="rotate(-24 136 221)" fill="#d97706"/>` +
+        `<rect x="104" y="220" width="12" height="12" transform="rotate(-24 110 226)" fill="#fbbf24"/>` +
+        `<line x1="136" y1="226" x2="118" y2="286" stroke="#94a3b8" stroke-width="4"/>` +
+        `<line x1="136" y1="226" x2="154" y2="286" stroke="#94a3b8" stroke-width="4"/>` +
+        `<line x1="136" y1="226" x2="136" y2="288" stroke="#64748b" stroke-width="3"/>`
+    );
+  } else if (sceneId === 'pixel-tokyo') {
+    // Vertical glowing Tokyo neon sign on right wall
+    sceneProps.push(
+      `<rect x="794" y="54" width="28" height="132" rx="4" fill="#1e1b4b" stroke="#f43f5e" stroke-width="2"/>` +
+        `<rect x="804" y="68" width="8" height="18" fill="#f43f5e"/>` +
+        `<rect x="802" y="96" width="12" height="18" fill="#22d3ee"/>` +
+        `<rect x="804" y="124" width="8" height="18" fill="#f43f5e"/>` +
+        `<rect x="802" y="152" width="12" height="18" fill="#22d3ee"/>`
+    );
+  } else if (sceneId === 'pixel-matcha') {
+    // Hanging greenhouse ivy vines + animated steam above matcha cup
+    sceneProps.push(
+      `<rect x="26" y="0" width="8" height="72" fill="#15803d"/>` +
+        `<rect x="18" y="34" width="12" height="8" fill="#4ade80"/>` +
+        `<rect x="30" y="56" width="12" height="8" fill="#84cc16"/>` +
+        `<rect x="598" y="0" width="8" height="84" fill="#15803d"/>` +
+        `<rect x="590" y="42" width="12" height="8" fill="#4ade80"/>` +
+        `<rect x="602" y="64" width="12" height="8" fill="#84cc16"/>` +
+        `<rect x="524" y="166" width="3" height="10" fill="#d9f99d" opacity="0.7">` +
+        `<animate attributeName="y" values="170;156;170" dur="2.2s" repeatCount="indefinite"/>` +
+        `<animate attributeName="opacity" values="0.8;0.1;0.8" dur="2.2s" repeatCount="indefinite"/>` +
+        `</rect>`
+    );
+  } else if (sceneId === 'pixel-dungeon') {
+    // Animated torch on left-center wall + glowing arcane flask on shelf
+    sceneProps.push(
+      `<rect x="234" y="106" width="8" height="28" fill="#78350f"/>` +
+        `<rect x="230" y="96" width="16" height="12" fill="#ea580c">` +
+        `<animate attributeName="height" values="12;16;10;12" dur="0.7s" repeatCount="indefinite"/>` +
+        `</rect>` +
+        `<rect x="233" y="92" width="10" height="8" fill="#fde047"/>` +
+        `<circle cx="238" cy="100" r="24" fill="#fb923c" opacity="0.14"/>` +
+        `<rect x="752" y="128" width="14" height="20" rx="4" fill="#a855f7"/>` +
+        `<rect x="756" y="122" width="6" height="6" fill="#e2e8f0"/>`
+    );
+  } else if (sceneId === 'pixel-orbital') {
+    // Glowing holographic cryo pod instead of plant
+    sceneProps.push(
+      `<rect x="144" y="214" width="40" height="72" rx="6" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>` +
+        `<rect x="150" y="222" width="28" height="52" rx="3" fill="#0891b2" opacity="0.55">` +
+        `<animate attributeName="opacity" values="0.4;0.8;0.4" dur="2.4s" repeatCount="indefinite"/>` +
+        `</rect>`
+    );
+  }
+
+  const windowMarkup =
+    sceneId === 'pixel-orbital'
+      ? `<!-- Circular Spacecraft Porthole -->
+    <circle cx="141" cy="110" r="64" fill="#334155" stroke="#64748b" stroke-width="4"/>
+    <clipPath id="portholeClip"><circle cx="141" cy="110" r="56"/></clipPath>
+    <g clip-path="url(#portholeClip)">
+      <rect x="76" y="50" width="134" height="124" fill="${skyFill}"/>
+      ${skyContent.join('')}
+    </g>`
+      : `<!-- Left Window -->
+    <rect x="70" y="52" width="142" height="116" fill="${sceneId === 'pixel-dungeon' ? '#292524' : '#3a2819'}"/>
+    <g clip-path="url(#winClip)">
+      <rect x="76" y="58" width="130" height="104" fill="${skyFill}"/>
+      ${skyContent.join('')}
+    </g>
+    <!-- Window Panes & Sill -->
+    <rect x="139" y="58" width="4" height="104" fill="${sceneId === 'pixel-dungeon' ? '#292524' : '#3a2819'}"/>
+    <rect x="76" y="108" width="130" height="4" fill="${sceneId === 'pixel-dungeon' ? '#292524' : '#3a2819'}"/>
+    <rect x="64" y="166" width="154" height="10" fill="${sceneId === 'pixel-dungeon' ? '#44403c' : '#6b4423'}"/>`;
+
+  const plantMarkup =
+    sceneId === 'pixel-orbital' || sceneId === 'pixel-observatory'
+      ? ''
+      : `<!-- Potted Plant -->
+    <rect x="150" y="260" width="28" height="28" fill="#b45309"/>
+    <rect x="146" y="256" width="36" height="6" fill="#d97706"/>
+    <rect x="160" y="230" width="8" height="26" fill="#15803d"/>
+    <rect x="142" y="232" width="18" height="8" fill="${sceneId === 'pixel-matcha' ? '#84cc16' : '#22c55e'}"/>
+    <rect x="168" y="226" width="18" height="8" fill="${sceneId === 'pixel-matcha' ? '#84cc16' : '#22c55e'}"/>
+    <rect x="152" y="218" width="22" height="8" fill="#4ade80"/>`;
+
   return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="Pixel Studio developer room for ${nameLabel}">
   <defs>
     <clipPath id="roomClip"><rect x="0" y="0" width="840" height="360" rx="14"/></clipPath>
@@ -304,11 +511,11 @@ export function renderPixelRoomSvg(params: {
   <g clip-path="url(#roomClip)">
     <!-- Wall -->
     <rect x="0" y="0" width="840" height="284" fill="${wallBg}"/>
-    ${stripes.join('')}
+    ${wallDecor.join('')}
     <rect x="0" y="276" width="840" height="8" fill="${trimBg}"/>
 
-    <!-- Wood Floor -->
-    <rect x="0" y="284" width="840" height="76" fill="#4f3622"/>
+    <!-- Floor -->
+    <rect x="0" y="284" width="840" height="76" fill="${floorFill}"/>
     ${planks.join('')}
 
     <!-- Top Framed Name Plaque -->
@@ -316,16 +523,7 @@ export function renderPixelRoomSvg(params: {
     <rect x="296" y="22" width="248" height="36" fill="none" stroke="${monitorAccent}" stroke-opacity="0.5" stroke-width="1"/>
     <text x="420" y="46" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="700" letter-spacing="2.2" fill="#f8fafc">${nameLabel}</text>
 
-    <!-- Left Window -->
-    <rect x="70" y="52" width="142" height="116" fill="#3a2819"/>
-    <g clip-path="url(#winClip)">
-      <rect x="76" y="58" width="130" height="104" fill="${skyFill}"/>
-      ${skyContent.join('')}
-    </g>
-    <!-- Window Panes & Sill -->
-    <rect x="139" y="58" width="4" height="104" fill="#3a2819"/>
-    <rect x="76" y="108" width="130" height="4" fill="#3a2819"/>
-    <rect x="64" y="166" width="154" height="10" fill="#6b4423"/>
+    ${windowMarkup}
 
     <!-- Desk Lamp Light Glow -->
     <polygon points="274,142 238,200 310,200" fill="${monitorAccent}" opacity="0.09"/>
@@ -334,10 +532,10 @@ export function renderPixelRoomSvg(params: {
     <rect x="262" y="196" width="30" height="6" fill="#475569"/>
 
     <!-- Desk & Chair -->
-    <rect x="242" y="202" width="356" height="14" fill="#704826"/>
-    <rect x="242" y="216" width="356" height="6" fill="#4e3118"/>
-    <rect x="260" y="222" width="16" height="74" fill="#4e3118"/>
-    <rect x="564" y="222" width="16" height="74" fill="#4e3118"/>
+    <rect x="242" y="202" width="356" height="14" fill="${sceneId === 'pixel-orbital' ? '#334155' : '#704826'}"/>
+    <rect x="242" y="216" width="356" height="6" fill="${sceneId === 'pixel-orbital' ? '#1e293b' : '#4e3118'}"/>
+    <rect x="260" y="222" width="16" height="74" fill="${sceneId === 'pixel-orbital' ? '#1e293b' : '#4e3118'}"/>
+    <rect x="564" y="222" width="16" height="74" fill="${sceneId === 'pixel-orbital' ? '#1e293b' : '#4e3118'}"/>
     <!-- Chair -->
     <rect x="386" y="216" width="68" height="14" fill="#2c3545"/>
     <rect x="415" y="230" width="10" height="58" fill="#1e2430"/>
@@ -353,10 +551,10 @@ export function renderPixelRoomSvg(params: {
       <animate attributeName="opacity" values="1;0;1" dur="1.1s" repeatCount="indefinite"/>
     </rect>
 
-    <!-- Coffee Mug -->
-    <rect x="518" y="182" width="16" height="20" fill="#f1f5f9"/>
-    <rect x="534" y="186" width="5" height="10" fill="none" stroke="#f1f5f9" stroke-width="2"/>
-    <rect x="520" y="184" width="12" height="3" fill="#78350f"/>
+    <!-- Cup / Ramen Bowl -->
+    <rect x="518" y="182" width="16" height="20" fill="${sceneId === 'pixel-matcha' ? '#a3e635' : '#f1f5f9'}"/>
+    <rect x="534" y="186" width="5" height="10" fill="none" stroke="${sceneId === 'pixel-matcha' ? '#a3e635' : '#f1f5f9'}" stroke-width="2"/>
+    <rect x="520" y="184" width="12" height="3" fill="${sceneId === 'pixel-matcha' ? '#365314' : '#78350f'}"/>
 
     <!-- Wall Clock -->
     <circle cx="708" cy="64" r="22" fill="#e2e8f0" stroke="#475569" stroke-width="3"/>
@@ -364,25 +562,20 @@ export function renderPixelRoomSvg(params: {
     <rect x="708" y="62" width="10" height="2.5" fill="#0f172a"/>
 
     <!-- Bookshelves & Language Books -->
-    <rect x="636" y="148" width="144" height="8" fill="#704826"/>
+    <rect x="636" y="148" width="144" height="8" fill="${sceneId === 'pixel-orbital' ? '#334155' : '#704826'}"/>
     ${booksTop.join('')}
-    <rect x="636" y="208" width="144" height="8" fill="#704826"/>
+    <rect x="636" y="208" width="144" height="8" fill="${sceneId === 'pixel-orbital' ? '#334155' : '#704826'}"/>
     ${booksBottom.join('')}
 
-    <!-- Potted Plant -->
-    <rect x="150" y="260" width="28" height="28" fill="#b45309"/>
-    <rect x="146" y="256" width="36" height="6" fill="#d97706"/>
-    <rect x="160" y="230" width="8" height="26" fill="#15803d"/>
-    <rect x="142" y="232" width="18" height="8" fill="#22c55e"/>
-    <rect x="168" y="226" width="18" height="8" fill="#22c55e"/>
-    <rect x="152" y="218" width="22" height="8" fill="#4ade80"/>
+    ${plantMarkup}
+    ${sceneProps.join('')}
 
     <!-- Sleeping Orange Pixel Cat -->
-    <rect x="640" y="274" width="44" height="16" fill="#f59e0b"/>
-    <rect x="634" y="268" width="16" height="14" fill="#f59e0b"/>
-    <rect x="634" y="264" width="4" height="4" fill="#fbbf24"/>
-    <rect x="646" y="264" width="4" height="4" fill="#fbbf24"/>
-    <rect x="684" y="282" width="18" height="6" fill="#d97706"/>
+    <rect x="640" y="274" width="44" height="16" fill="${sceneId === 'pixel-vaporwave' ? '#e879f9' : '#f59e0b'}"/>
+    <rect x="634" y="268" width="16" height="14" fill="${sceneId === 'pixel-vaporwave' ? '#e879f9' : '#f59e0b'}"/>
+    <rect x="634" y="264" width="4" height="4" fill="${sceneId === 'pixel-vaporwave' ? '#f0abfc' : '#fbbf24'}"/>
+    <rect x="646" y="264" width="4" height="4" fill="${sceneId === 'pixel-vaporwave' ? '#f0abfc' : '#fbbf24'}"/>
+    <rect x="684" y="282" width="18" height="6" fill="${sceneId === 'pixel-vaporwave' ? '#c026d3' : '#d97706'}"/>
     <text x="692" y="256" font-family="ui-monospace, monospace" font-size="13" font-weight="700" fill="#94a3b8">z
       <animate attributeName="y" values="258;244;258" dur="2.6s" repeatCount="indefinite"/>
       <animate attributeName="opacity" values="0.9;0.2;0.9" dur="2.6s" repeatCount="indefinite"/>

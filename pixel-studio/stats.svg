@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="88" viewBox="0 0 840 88" role="img" aria-label="GitHub profile statistics">
+  <rect x="0.5" y="0.5" width="839" height="87" rx="12" fill="#11161f" stroke="#252c38"/>
+  
+    <text x="34" y="42" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="24" font-weight="700" fill="#f0f6fc">553</text>
+    <text x="34" y="64" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1.1" fill="#7d8590">CONTRIBUTIONS (1Y)</text>
+    <text x="238" y="42" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="24" font-weight="700" fill="#f0f6fc">71</text>
+    <text x="238" y="64" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1.1" fill="#7d8590">ORIGINAL REPOS</text>
+    <text x="442" y="42" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="24" font-weight="700" fill="#f0f6fc">79</text>
+    <text x="442" y="64" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1.1" fill="#7d8590">TOTAL STARS</text>
+    <text x="646" y="42" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="24" font-weight="700" fill="#f0f6fc">15D</text>
+    <text x="646" y="64" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1.1" fill="#7d8590">BEST STREAK</text>
+</svg>

@@ -23,6 +23,7 @@ import { parseContributionCalendarHtml } from './github.client';
 import { upgradeLegacyVisualAboutMarkdown } from './pixel-studio.assets';
 import { decodePngToPixelGrid, generatePixelStudioSvgAssets } from './pixel-studio.server';
 import { renderAboutCardSvg, renderProjectCardSvg, renderTechStackCardSvg } from './pixel-studio.svg';
+import { renderVisualThemeHeroSvg } from './visual-themes.svg';
 import { validateAndGroundAiOutput } from './ai/response.parser';
 import { compileMarkdownReadme } from './readme.compiler';
 import {
@@ -350,10 +351,10 @@ test('validateAndGroundAiOutput strips hallucinated skills, projects, and unsafe
   assert.ok(validation.strippedUnsupportedItems.length >= 4);
 });
 
-test('compileMarkdownReadme builds valid GitHub Markdown across all 77 templates and omits empty sections', () => {
-  assert.equal(VISUAL_THEME_CATALOG.length, 70);
+test('compileMarkdownReadme builds valid GitHub Markdown across all 83 templates and omits empty sections', () => {
+  assert.equal(VISUAL_THEME_CATALOG.length, 76);
   assert.equal(THEME_FAMILIES.length, 7);
-  assert.equal(README_TEMPLATES.length, 77);
+  assert.equal(README_TEMPLATES.length, 83);
 
   const profile = makeProfile();
   const aiOutput = buildEvidenceOnlyAiShape(profile);
@@ -367,6 +368,42 @@ test('compileMarkdownReadme builds valid GitHub Markdown across all 77 templates
     assert.equal(md.includes('## Public Organizations'), false);
     assert.ok(md.includes('devprofile-engine'));
   }
+
+  const obsSvg = renderVisualThemeHeroSvg({
+    theme: 'pixel-observatory',
+    username: 'octocat',
+    displayName: 'The Octocat',
+    bio: '',
+    location: 'San Francisco',
+    repos: 10,
+    stars: 50,
+    events: 12,
+    followers: 20,
+    languages: [{ name: 'TypeScript', percentage: 100 }],
+    commits: ['feat: add observatory'],
+    projects: [],
+    avatarDataUri: null,
+    weather: 'clear-night',
+  });
+  const orbitalSvg = renderVisualThemeHeroSvg({
+    theme: 'pixel-orbital',
+    username: 'octocat',
+    displayName: 'The Octocat',
+    bio: '',
+    location: 'Orbit',
+    repos: 10,
+    stars: 50,
+    events: 12,
+    followers: 20,
+    languages: [{ name: 'TypeScript', percentage: 100 }],
+    commits: ['feat: add porthole'],
+    projects: [],
+    avatarDataUri: null,
+    weather: 'clear-night',
+  });
+  assert.ok(obsSvg.includes('pixel star observatory'));
+  assert.ok(orbitalSvg.includes('portholeClip'));
+  assert.notEqual(obsSvg, orbitalSvg);
 });
 
 test('replaceMarkdownSection updates target heading section cleanly', () => {

@@ -92,6 +92,8 @@ async function copyTextSafely(text: string): Promise<boolean> {
 
 const FEATURED_WORKSPACE_THEME_IDS = new Set([
   'pixel-studio',
+  'pixel-observatory',
+  'pixel-tokyo',
   'showcase-gradient',
   'wow-ascii',
   'contribution-city',
