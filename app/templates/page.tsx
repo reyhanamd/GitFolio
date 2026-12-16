@@ -6,11 +6,12 @@ export const dynamic = 'force-dynamic';
 export default async function TemplatesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ user?: string; template?: string }>;
+  searchParams: Promise<{ user?: string; template?: string; family?: string }>;
 }) {
   const sp = await searchParams;
   const user = (sp.user || '').trim();
   const template = (sp.template || '').trim();
+  const family = (sp.family || '').trim();
   const snapshot = user ? getLatestAnalysisSnapshot(user) : null;
 
   return (
@@ -18,6 +19,7 @@ export default async function TemplatesPage({
       initialProfile={snapshot}
       initialUser={user}
       initialTemplate={template}
+      initialFamily={family}
     />
   );
 }

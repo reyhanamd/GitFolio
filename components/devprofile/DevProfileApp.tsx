@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { BarChart3, FileCode2, Github, Palette, Search } from 'lucide-react';
 import LandingHero from './LandingHero';
@@ -9,6 +8,7 @@ import AnalysisProgressView, { StageState } from './AnalysisProgressView';
 import IntelligenceDashboard from './IntelligenceDashboard';
 import ReadmeWorkspace from './ReadmeWorkspace';
 import SetupStatusModal from './SetupStatusModal';
+import StudioFooter from './StudioFooter';
 import {
   ANALYSIS_STAGES,
   AiReadmeOutput,
@@ -874,38 +874,20 @@ export default function DevProfileApp() {
         )}
       </main>
 
-      <footer className="border-t border-[var(--studio-border-soft)] bg-[var(--studio-surface)] pb-20 sm:pb-0">
-        <div className="mx-auto flex max-w-[1280px] flex-col justify-between gap-3 px-4 py-4 text-xs text-[var(--studio-muted)] sm:flex-row sm:items-center sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <Image
-              src="/app-logo.jpg"
-              alt="GitFolio Studio logo"
-              width={28}
-              height={28}
-              referrerPolicy="no-referrer"
-              className="h-7 w-7 rounded-md border border-[var(--studio-border-soft)] object-cover"
-            />
-            <span>
-              GitFolio Studio · {uiProfile.env.worldLabel} ·{' '}
-              <a
-                href="https://github.com/Reyhanamd"
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium text-[var(--studio-ink)] underline decoration-[var(--studio-border-soft)] underline-offset-4 hover:text-[var(--studio-link)]"
-              >
-                github.com/Reyhanamd
-              </a>
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={handleOpenSetup}
-            className="inline-flex min-h-[40px] items-center text-left underline decoration-[var(--studio-border-soft)] underline-offset-4 hover:text-[var(--studio-ink)] sm:min-h-0 sm:text-right"
-          >
-            Setup
-          </button>
-        </div>
-      </footer>
+      <StudioFooter
+        worldLabel={uiProfile.env.worldLabel}
+        activeUsername={activeUsername}
+        selectedTemplateId={customization.templateId}
+        currentView={view}
+        canOpenInsights={Boolean(profile)}
+        canOpenWorkspace={Boolean(aiOutput)}
+        onNavigateView={(target) => {
+          if (target === 'dashboard' && !profile) return;
+          if (target === 'workspace' && !aiOutput) return;
+          navigateView(target, 'push');
+        }}
+        onOpenSetup={handleOpenSetup}
+      />
 
       {/* Mobile Bottom Thumb Navigation Bar */}
       <nav

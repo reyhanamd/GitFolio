@@ -18,6 +18,7 @@ import {
 } from '@/lib/devprofile/visual-themes.catalog';
 import { getThemeUiProfile } from '@/lib/devprofile/ui-theme';
 import { buildVisualHeroPreviewUrl } from './VisualThemeGallery';
+import StudioFooter from './StudioFooter';
 
 const FALLBACK_PREVIEW_PROFILE: DeveloperProfile = {
   profile: {
@@ -214,18 +215,27 @@ interface TemplatesDirectoryClientProps {
   initialProfile: DeveloperProfile | null;
   initialUser: string;
   initialTemplate: string;
+  initialFamily?: string;
 }
 
 export default function TemplatesDirectoryClient({
   initialProfile,
   initialUser,
   initialTemplate,
+  initialFamily,
 }: TemplatesDirectoryClientProps) {
   const router = useRouter();
   const [activeProfile, setActiveProfile] = useState<DeveloperProfile>(
     initialProfile || FALLBACK_PREVIEW_PROFILE
   );
-  const [selectedFamily, setSelectedFamily] = useState<'all' | ThemeFamilyId>('all');
+  const resolvedInitialFamily: 'all' | ThemeFamilyId = THEME_FAMILIES.some(
+    (f) => f.id === initialFamily
+  )
+    ? (initialFamily as ThemeFamilyId)
+    : 'all';
+  const [selectedFamily, setSelectedFamily] = useState<'all' | ThemeFamilyId>(
+    resolvedInitialFamily
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(
     initialTemplate || 'anime-naruto-shinobi'
@@ -336,7 +346,7 @@ export default function TemplatesDirectoryClient({
   return (
     <div
       style={uiProfile.uiVars}
-      className="min-h-screen flex flex-col bg-[var(--studio-bg)] text-[var(--studio-ink)] transition-colors duration-200"
+      className="min-h-screen w-full max-w-full flex flex-col overflow-x-clip bg-[var(--studio-bg)] text-[var(--studio-ink)] transition-colors duration-200"
     >
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 border-b border-[var(--studio-border-soft)] bg-[var(--studio-bg)]/95 backdrop-blur-md">
@@ -408,10 +418,10 @@ export default function TemplatesDirectoryClient({
         {/* Active Theme Spotlight Preview */}
         <section
           aria-label="Active theme spotlight preview"
-          className="mt-4 overflow-hidden rounded-2xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-3.5 shadow-sm sm:mt-6 sm:p-5"
+          className="mt-4 w-full min-w-0 overflow-hidden rounded-2xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-3.5 shadow-sm sm:mt-6 sm:p-5"
         >
-          <div className="grid items-center gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-7">
+          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+            <div className="min-w-0 lg:col-span-7">
               <div
                 className="relative aspect-[21/9] w-full overflow-hidden rounded-xl border border-white/10"
                 style={{ backgroundColor: spotlightTheme.palette.cardBg }}
@@ -428,7 +438,7 @@ export default function TemplatesDirectoryClient({
               </div>
             </div>
 
-            <div className="flex flex-col justify-between gap-4 lg:col-span-5">
+            <div className="flex min-w-0 flex-col justify-between gap-4 lg:col-span-5">
               <div>
                 <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-semibold text-[var(--studio-link)] uppercase">
                   <span>{spotlightFamilyLabel}</span>
@@ -484,8 +494,8 @@ export default function TemplatesDirectoryClient({
         </section>
 
         {/* Clean Single-Row Filter Strip & Search */}
-        <div className="mt-5 flex flex-col gap-3 sm:mt-7 lg:flex-row lg:items-center lg:justify-between">
-          <div className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        <div className="mt-5 flex w-full min-w-0 flex-col gap-3 sm:mt-7 lg:flex-row lg:items-center lg:justify-between">
+          <div className="no-scrollbar flex w-full min-w-0 items-center gap-1.5 overflow-x-auto pb-1">
             <button
               type="button"
               onClick={() => setSelectedFamily('all')}
@@ -654,6 +664,14 @@ export default function TemplatesDirectoryClient({
           </div>
         )}
       </main>
+
+      <StudioFooter
+        worldLabel={uiProfile.env.worldLabel}
+        activeUsername={initialUser || activeProfile.profile.login}
+        selectedTemplateId={selectedTemplateId}
+        currentView="templates"
+        onSelectFamily={(fam) => setSelectedFamily(fam)}
+      />
 
       {/* Mobile Sticky Bottom Apply Bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--studio-border-soft)] bg-[var(--studio-surface)]/95 px-4 py-2 backdrop-blur-md pb-safe sm:hidden">
