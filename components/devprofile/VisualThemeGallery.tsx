@@ -173,8 +173,8 @@ export default function VisualThemeGallery({
     )}`;
 
   return (
-    <div>
-      <div className="mb-3.5 flex items-center gap-1.5 overflow-x-auto pb-1">
+    <div className="w-full min-w-0">
+      <div className="no-scrollbar mb-3.5 flex w-full min-w-0 items-center gap-1.5 overflow-x-auto pb-1">
         {GALLERY_FILTER_TABS.map((tab) => {
           const isCurrent = activeTab === tab.id;
           return (
@@ -182,9 +182,9 @@ export default function VisualThemeGallery({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all ${
+              className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-lg border px-3.5 py-2 text-xs font-semibold transition-all sm:min-h-0 sm:px-3 sm:py-1.5 ${
                 isCurrent
-                  ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)]'
+                  ? 'border-[var(--studio-accent)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-xs'
                   : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-muted)] hover:border-[var(--studio-border)] hover:text-[var(--studio-ink)]'
               }`}
             >
@@ -195,10 +195,10 @@ export default function VisualThemeGallery({
       </div>
 
       <div
-        className={`grid gap-4 ${
+        className={`no-scrollbar flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:grid sm:gap-4 sm:overflow-visible sm:pb-0 ${
           compact
-            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
-            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+            ? 'sm:grid-cols-2 lg:grid-cols-4'
+            : 'sm:grid-cols-2 lg:grid-cols-4'
         }`}
       >
         {displayedTemplates.map((tpl) => {
@@ -210,10 +210,10 @@ export default function VisualThemeGallery({
               type="button"
               onClick={() => onSelectTemplate(tpl.id)}
               aria-pressed={active}
-              className={`group relative flex flex-col overflow-hidden rounded-xl border-2 text-left transition-all ${
+              className={`group relative flex w-[80vw] max-w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border text-left transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.99] sm:w-auto sm:max-w-none ${
                 active
-                  ? 'border-[var(--studio-accent)] bg-[var(--studio-surface)] shadow-[3px_3px_0_var(--studio-accent)]'
-                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] hover:border-[var(--studio-border)] hover:shadow-[3px_3px_0_var(--studio-shadow)]'
+                  ? 'border-[var(--studio-accent)] bg-[var(--studio-surface)] ring-2 ring-[var(--studio-accent)]/25 shadow-md'
+                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] hover:border-[var(--studio-border)] hover:shadow-md'
               }`}
             >
               <div
@@ -240,12 +240,12 @@ export default function VisualThemeGallery({
               </div>
 
               <div className="flex flex-1 flex-col justify-between p-3.5">
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-sm font-bold text-[var(--studio-ink)]">
+                    <span className="truncate font-display text-sm font-bold text-[var(--studio-ink)]">
                       {tpl.name}
                     </span>
-                    <span className="font-mono text-[10px] text-[var(--studio-muted)]">
+                    <span className="shrink-0 font-mono text-[10px] text-[var(--studio-muted)]">
                       {tpl.tag}
                     </span>
                   </div>
@@ -260,13 +260,13 @@ export default function VisualThemeGallery({
       </div>
 
       {showViewMore && allVisualTemplates.length > displayedTemplates.length && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--studio-border-soft)] pt-3.5 text-xs">
+        <div className="mt-4 flex flex-col gap-3 border-t border-[var(--studio-border-soft)] pt-3.5 text-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <span className="text-[var(--studio-muted)]">
             Showing {displayedTemplates.length} previews · {allVisualTemplates.length} total themes across {THEME_FAMILIES.length} universes
           </span>
           <Link
             href={resolvedViewMoreHref}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 font-semibold text-[var(--studio-ink)] shadow-[2px_2px_0_var(--studio-shadow)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[var(--studio-surface-alt)]"
+            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3.5 font-semibold text-[var(--studio-ink)] shadow-xs transition-colors hover:border-[var(--studio-border)] hover:bg-[var(--studio-surface-alt)] active:scale-[0.98] sm:h-8 sm:w-auto sm:rounded-lg sm:px-3"
           >
             <span>View More Templates (All {allVisualTemplates.length})</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

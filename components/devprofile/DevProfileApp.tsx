@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Github } from 'lucide-react';
+import { BarChart3, FileCode2, Github, Palette, Search } from 'lucide-react';
 import LandingHero from './LandingHero';
 import AnalysisProgressView, { StageState } from './AnalysisProgressView';
 import IntelligenceDashboard from './IntelligenceDashboard';
@@ -712,15 +712,15 @@ export default function DevProfileApp() {
   return (
     <div
       style={uiProfile.uiVars}
-      className="min-h-screen flex flex-col bg-[var(--studio-bg)] text-[var(--studio-ink)] transition-colors duration-200"
+      className="min-h-screen w-full max-w-full flex flex-col overflow-x-clip bg-[var(--studio-bg)] text-[var(--studio-ink)] transition-colors duration-200"
     >
-      {/* Strict 3-Zone Top Bar Contract */}
+      {/* Strict 3-Zone Single-Row Top Bar Contract */}
       <header className="sticky top-0 z-30 border-b border-[var(--studio-border-soft)] bg-[var(--studio-bg)]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex h-12 max-w-[1280px] items-center justify-between gap-4 px-4 sm:h-auto sm:gap-8 sm:px-6 sm:py-3.5">
           <button
             type="button"
             onClick={() => navigateView('landing', 'push')}
-            className="font-display text-lg font-bold tracking-tight text-[var(--studio-ink)] whitespace-nowrap shrink-0 transition-colors hover:text-[var(--studio-link)]"
+            className="font-display text-base font-bold tracking-tight text-[var(--studio-ink)] whitespace-nowrap shrink-0 transition-colors hover:text-[var(--studio-link)] sm:text-lg"
           >
             GitFolio Studio
           </button>
@@ -785,71 +785,16 @@ export default function DevProfileApp() {
               rel="noreferrer"
               aria-label="GitHub profile"
               title="GitHub (@Reyhanamd)"
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 text-xs font-semibold text-[var(--studio-ink)] shadow-[2px_2px_0_var(--studio-shadow)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[var(--studio-surface-alt)]"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-2.5 text-xs font-semibold text-[var(--studio-ink)] shadow-xs transition-colors hover:border-[var(--studio-border)] hover:bg-[var(--studio-surface-alt)] sm:px-3"
             >
               <Github className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">@Reyhanamd</span>
             </a>
           </div>
         </div>
-
-        {(profile || aiOutput) && (
-          <nav
-            aria-label="Mobile workflow navigation"
-            className="flex items-center gap-5 border-t border-[var(--studio-border-soft)] px-4 py-2 text-xs font-medium sm:hidden"
-          >
-            <button
-              type="button"
-              onClick={() => navigateView('landing', 'push')}
-              className={`whitespace-nowrap transition-colors ${
-                view === 'landing' || view === 'analyzing'
-                  ? 'text-[var(--studio-ink)] underline decoration-[var(--studio-accent)] decoration-2 underline-offset-4'
-                  : 'text-[var(--studio-muted)]'
-              }`}
-            >
-              Analyze
-            </button>
-            <button
-              type="button"
-              disabled={!profile}
-              onClick={() => profile && navigateView('dashboard', 'push')}
-              className={`whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
-                view === 'dashboard'
-                  ? 'text-[var(--studio-ink)] underline decoration-[var(--studio-accent)] decoration-2 underline-offset-4'
-                  : 'text-[var(--studio-muted)]'
-              }`}
-            >
-              Intelligence
-            </button>
-            <button
-              type="button"
-              disabled={!aiOutput}
-              onClick={() => aiOutput && navigateView('workspace', 'push')}
-              className={`whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
-                view === 'workspace'
-                  ? 'text-[var(--studio-ink)] underline decoration-[var(--studio-accent)] decoration-2 underline-offset-4'
-                  : 'text-[var(--studio-muted)]'
-              }`}
-            >
-              Workspace
-            </button>
-            <Link
-              href={`/templates${
-                activeUsername
-                  ? `?user=${encodeURIComponent(activeUsername)}&template=${encodeURIComponent(
-                      customization.templateId
-                    )}`
-                  : `?template=${encodeURIComponent(customization.templateId)}`
-              }`}
-              className="whitespace-nowrap text-[var(--studio-muted)]"
-            >
-              Themes
-            </Link>
-          </nav>
-        )}
       </header>
 
-      <main className="flex-1 anime-screentone">
+      <main className="w-full min-w-0 flex-1 overflow-x-clip anime-screentone">
         {view === 'landing' && (
           <LandingHero
             isAnalyzing={false}
@@ -860,6 +805,8 @@ export default function DevProfileApp() {
             onSelectTemplate={(templateId: ReadmeTemplateId) =>
               setCustomization((prev) => ({ ...prev, templateId }))
             }
+            activeProfileLogin={profile?.profile.login || null}
+            onResumeInsights={profile ? () => navigateView('dashboard', 'push') : undefined}
           />
         )}
 
@@ -927,7 +874,7 @@ export default function DevProfileApp() {
         )}
       </main>
 
-      <footer className="border-t border-[var(--studio-border-soft)] bg-[var(--studio-surface)]">
+      <footer className="border-t border-[var(--studio-border-soft)] bg-[var(--studio-surface)] pb-20 sm:pb-0">
         <div className="mx-auto flex max-w-[1280px] flex-col justify-between gap-3 px-4 py-4 text-xs text-[var(--studio-muted)] sm:flex-row sm:items-center sm:px-6">
           <div className="flex items-center gap-2.5">
             <Image
@@ -953,12 +900,75 @@ export default function DevProfileApp() {
           <button
             type="button"
             onClick={handleOpenSetup}
-            className="text-left underline decoration-[var(--studio-border-soft)] underline-offset-4 hover:text-[var(--studio-ink)] sm:text-right"
+            className="inline-flex min-h-[40px] items-center text-left underline decoration-[var(--studio-border-soft)] underline-offset-4 hover:text-[var(--studio-ink)] sm:min-h-0 sm:text-right"
           >
             Setup
           </button>
         </div>
       </footer>
+
+      {/* Mobile Bottom Thumb Navigation Bar */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--studio-border-soft)] bg-[var(--studio-surface)]/95 backdrop-blur-md pb-safe sm:hidden"
+      >
+        <div className="grid h-14 grid-cols-4 items-center">
+          <button
+            type="button"
+            onClick={() => navigateView('landing', 'push')}
+            className={`flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-tight transition-colors ${
+              view === 'landing' || view === 'analyzing'
+                ? 'text-[var(--studio-accent)]'
+                : 'text-[var(--studio-muted)]'
+            }`}
+          >
+            <Search className="h-5 w-5" aria-hidden="true" />
+            <span>Analyze</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!profile}
+            onClick={() => profile && navigateView('dashboard', 'push')}
+            className={`flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-tight transition-colors disabled:opacity-35 ${
+              view === 'dashboard'
+                ? 'text-[var(--studio-accent)]'
+                : 'text-[var(--studio-muted)]'
+            }`}
+          >
+            <BarChart3 className="h-5 w-5" aria-hidden="true" />
+            <span>Insights</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!aiOutput}
+            onClick={() => aiOutput && navigateView('workspace', 'push')}
+            className={`flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-tight transition-colors disabled:opacity-35 ${
+              view === 'workspace'
+                ? 'text-[var(--studio-accent)]'
+                : 'text-[var(--studio-muted)]'
+            }`}
+          >
+            <FileCode2 className="h-5 w-5" aria-hidden="true" />
+            <span>Editor</span>
+          </button>
+
+          <Link
+            href={`/templates${
+              activeUsername
+                ? `?user=${encodeURIComponent(activeUsername)}&template=${encodeURIComponent(
+                    customization.templateId
+                  )}`
+                : `?template=${encodeURIComponent(customization.templateId)}`
+            }`}
+            className="flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-tight text-[var(--studio-muted)] transition-colors hover:text-[var(--studio-ink)]"
+          >
+            <Palette className="h-5 w-5" aria-hidden="true" />
+            <span>Themes</span>
+          </Link>
+        </div>
+      </nav>
 
       <SetupStatusModal open={setupOpen} health={health} onClose={handleCloseSetup} />
     </div>

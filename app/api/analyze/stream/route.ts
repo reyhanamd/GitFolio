@@ -43,11 +43,18 @@ export async function GET(req: NextRequest) {
           status: 'running',
           detail: 'Saving verified analysis snapshot to SQLite...',
         });
-        saveAnalysisSnapshot(intelligence);
+        let snapshotSaved = true;
+        try {
+          saveAnalysisSnapshot(intelligence);
+        } catch {
+          snapshotSaved = false;
+        }
         sendEvent('stage', {
           stage: 'save_snapshot',
           status: 'completed',
-          detail: 'Analysis snapshot stored.',
+          detail: snapshotSaved
+            ? 'Analysis snapshot stored.'
+            : 'Analysis snapshot cached for current session.',
         });
 
         sendEvent('complete', { profile: intelligence });
@@ -56,7 +63,12 @@ export async function GET(req: NextRequest) {
           return;
         }
         if (err instanceof GitHubApiError && err.code === 'RATE_LIMITED') {
-          const cachedSnapshot = getLatestAnalysisSnapshot(validation.username);
+          let cachedSnapshot = null;
+          try {
+            cachedSnapshot = getLatestAnalysisSnapshot(validation.username);
+          } catch {
+            cachedSnapshot = null;
+          }
           if (cachedSnapshot) {
             for (const s of ANALYSIS_STAGES) {
               sendEvent('stage', {

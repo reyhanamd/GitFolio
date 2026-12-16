@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Check, Github, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Github, Search, X } from 'lucide-react';
 import {
   DeveloperProfile,
   ReadmeTemplateId,
@@ -300,6 +300,25 @@ export default function TemplatesDirectoryClient({
     );
   };
 
+  const spotlightTheme = useMemo(
+    () =>
+      VISUAL_THEME_CATALOG.find((t) => t.id === selectedTemplateId) ||
+      VISUAL_THEME_CATALOG[0],
+    [selectedTemplateId]
+  );
+
+  const spotlightPreviewUrl = useMemo(
+    () => buildVisualHeroPreviewUrl(spotlightTheme.id, activeProfile),
+    [spotlightTheme.id, activeProfile]
+  );
+
+  const spotlightFamilyLabel = useMemo(
+    () =>
+      THEME_FAMILIES.find((f) => f.id === spotlightTheme.family)?.label ||
+      spotlightTheme.family,
+    [spotlightTheme.family]
+  );
+
   const uiProfile = useMemo(
     () =>
       getThemeUiProfile(
@@ -321,10 +340,10 @@ export default function TemplatesDirectoryClient({
     >
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 border-b border-[var(--studio-border-soft)] bg-[var(--studio-bg)]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex h-12 max-w-[1280px] items-center justify-between gap-3 px-4 sm:h-auto sm:gap-8 sm:px-6 sm:py-3.5">
           <Link
             href={backHref}
-            className="font-display text-lg font-bold tracking-tight text-[var(--studio-ink)] whitespace-nowrap shrink-0 transition-colors hover:text-[var(--studio-link)]"
+            className="font-display text-base font-bold tracking-tight text-[var(--studio-ink)] whitespace-nowrap shrink-0 transition-colors hover:text-[var(--studio-link)] sm:text-lg"
           >
             GitFolio Studio
           </Link>
@@ -344,13 +363,14 @@ export default function TemplatesDirectoryClient({
             </span>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 sm:gap-3">
             <Link
               href={backHref}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 text-xs font-semibold text-[var(--studio-ink)] shadow-[2px_2px_0_var(--studio-shadow)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[var(--studio-surface-alt)]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-2.5 text-xs font-semibold text-[var(--studio-ink)] shadow-xs transition-colors hover:border-[var(--studio-border)] hover:bg-[var(--studio-surface-alt)] sm:px-3"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Back to Studio</span>
+              <span className="sm:hidden">Back</span>
+              <span className="hidden sm:inline">Back to Studio</span>
             </Link>
             <a
               href="https://github.com/Reyhanamd"
@@ -365,34 +385,114 @@ export default function TemplatesDirectoryClient({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1280px] flex-1 anime-screentone px-4 py-8 sm:px-6">
-        {/* Centered Title & Compact Search */}
-        <div className="text-center">
-          <p className="font-mono text-xs font-semibold tracking-wider text-[var(--studio-link)] uppercase">
-            {uiProfile.env.worldLabel} · {uiProfile.env.heroSubtitle}
-          </p>
-          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-[var(--studio-ink)] sm:text-4xl">
-            Anime, Fights, Cartoons &amp; Marvel Themes
-          </h1>
-          <p className="mx-auto mt-2 max-w-2xl text-sm text-[var(--studio-muted)]">
-            {VISUAL_THEME_CATALOG.length} uniform 21:9 live SVG themes rendered for{' '}
-            <span className="font-mono font-semibold text-[var(--studio-ink)]">
-              @{activeProfile.profile.login}
-            </span>{' '}
-            across Anime Heroes, Iconic Anime Fights, Cartoons (Oggy, Tom &amp; Jerry, Ben 10, SpongeBob), Marvel Heroes &amp; Battles, and Pixel Studio rooms.
-          </p>
+      <main className="mx-auto w-full max-w-[1280px] flex-1 anime-screentone px-4 py-5 pb-24 sm:px-6 sm:py-8 sm:pb-12">
+        {/* Compact Header */}
+        <div className="flex flex-col justify-between gap-3 border-b border-[var(--studio-border-soft)] pb-4 sm:gap-4 sm:pb-6 md:flex-row md:items-end">
+          <div>
+            <p className="font-mono text-[11px] font-semibold tracking-wider text-[var(--studio-link)] uppercase sm:text-xs">
+              Visual Theme Directory · @{activeProfile.profile.login}
+            </p>
+            <h1 className="mt-1 font-display text-xl font-bold tracking-tight text-[var(--studio-ink)] sm:mt-1.5 sm:text-3xl">
+              Anime, Fights, Cartoons &amp; Marvel Themes
+            </h1>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--studio-muted)] sm:mt-1.5 sm:text-sm">
+              Preview all {VISUAL_THEME_CATALOG.length} uniform 21:9 themes rendered live from your repository telemetry. Tap any card to preview or apply it.
+            </p>
+          </div>
+          <div className="font-mono text-xs text-[var(--studio-muted)] tabular-nums">
+            Showing <span className="font-semibold text-[var(--studio-ink)]">{filteredThemes.length}</span> of{' '}
+            {VISUAL_THEME_CATALOG.length}
+          </div>
         </div>
 
-        {/* Family Tabs & Search */}
-        <div className="mt-7 flex flex-col gap-3 border-b border-[var(--studio-border-soft)] pb-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+        {/* Active Theme Spotlight Preview */}
+        <section
+          aria-label="Active theme spotlight preview"
+          className="mt-4 overflow-hidden rounded-2xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-3.5 shadow-sm sm:mt-6 sm:p-5"
+        >
+          <div className="grid items-center gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <div
+                className="relative aspect-[21/9] w-full overflow-hidden rounded-xl border border-white/10"
+                style={{ backgroundColor: spotlightTheme.palette.cardBg }}
+              >
+                <Image
+                  src={spotlightPreviewUrl}
+                  alt={`${spotlightTheme.name} active spotlight banner`}
+                  width={840}
+                  height={360}
+                  priority
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between gap-4 lg:col-span-5">
+              <div>
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-semibold text-[var(--studio-link)] uppercase">
+                  <span>{spotlightFamilyLabel}</span>
+                  <span aria-hidden="true" className="text-[var(--studio-muted)] opacity-50">
+                    ·
+                  </span>
+                  <span className="text-[var(--studio-muted)]">{spotlightTheme.tag}</span>
+                </div>
+                <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight text-[var(--studio-ink)] sm:text-2xl">
+                  {spotlightTheme.name}
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--studio-muted)]">
+                  {spotlightTheme.description}
+                </p>
+
+                <div className="mt-4 flex items-center gap-2.5">
+                  <span className="font-mono text-[11px] font-medium text-[var(--studio-muted)]">
+                    Palette:
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {[
+                      spotlightTheme.heroColors.bg1,
+                      spotlightTheme.heroColors.bg2,
+                      spotlightTheme.accent,
+                      spotlightTheme.heroColors.secondaryAccent,
+                    ].map((hex, i) => (
+                      <span
+                        key={`${hex}-${i}`}
+                        title={hex}
+                        className="h-4 w-4 rounded-md border border-black/15"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col items-start gap-2 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 sm:pt-2">
+                <button
+                  type="button"
+                  onClick={() => handleUseTheme(spotlightTheme.id)}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--studio-accent)] px-5 text-xs font-semibold text-[var(--studio-accent-fg)] shadow-xs transition-colors hover:bg-[var(--studio-accent-hover)] sm:h-10 sm:w-auto"
+                >
+                  <span>Apply Theme to Studio</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <span className="truncate font-mono text-[11px] text-[var(--studio-muted)]">
+                  {spotlightTheme.environment.worldLabel}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Clean Single-Row Filter Strip & Search */}
+        <div className="mt-5 flex flex-col gap-3 sm:mt-7 lg:flex-row lg:items-center lg:justify-between">
+          <div className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
             <button
               type="button"
               onClick={() => setSelectedFamily('all')}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all ${
+              className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 ${
                 selectedFamily === 'all'
-                  ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)]'
-                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-border)]'
+                  ? 'border-[var(--studio-accent)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-xs'
+                  : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-muted)] hover:border-[var(--studio-border)] hover:text-[var(--studio-ink)]'
               }`}
             >
               All ({VISUAL_THEME_CATALOG.length})
@@ -405,9 +505,9 @@ export default function TemplatesDirectoryClient({
                   key={fam.id}
                   type="button"
                   onClick={() => setSelectedFamily(fam.id)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-all ${
+                  className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-0 ${
                     active
-                      ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)]'
+                      ? 'border-[var(--studio-accent)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-xs'
                       : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-muted)] hover:border-[var(--studio-border)] hover:text-[var(--studio-ink)]'
                   }`}
                 >
@@ -417,32 +517,42 @@ export default function TemplatesDirectoryClient({
             })}
           </div>
 
-          <div className="relative w-full lg:w-64 shrink-0">
+          <div className="relative w-full lg:w-72 shrink-0">
             <Search
-              className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[var(--studio-muted)]"
+              className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-[var(--studio-muted)] sm:top-2.5"
               aria-hidden="true"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Naruto, Gojo, Oggy, Tom & Jerry, Iron Man, Spider-Man..."
+              placeholder="Search themes, characters, or styles..."
               aria-label="Search visual showcase themes"
-              className="h-9 w-full rounded-lg border-2 border-[var(--studio-border)] bg-[var(--studio-surface)] pr-3 pl-9 text-xs text-[var(--studio-ink)] placeholder:text-[var(--studio-muted)] placeholder:opacity-75 focus:border-[var(--studio-accent)] focus:outline-none"
+              className="h-11 w-full rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] pr-10 pl-9 text-base text-[var(--studio-ink)] placeholder:text-[var(--studio-muted)] placeholder:opacity-75 focus:border-[var(--studio-accent)] focus:outline-none sm:h-9 sm:pr-8 sm:text-xs"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute top-1.5 right-1.5 inline-flex h-8 w-8 items-center justify-center rounded text-[var(--studio-muted)] hover:text-[var(--studio-ink)] sm:top-1.5 sm:h-6 sm:w-6"
+              >
+                <X className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
 
         {/* Active Family Subtitle */}
         {selectedFamily !== 'all' && (
-          <p className="mt-4 text-xs font-medium text-[var(--studio-muted)]">
+          <p className="mt-3 text-xs font-medium text-[var(--studio-muted)]">
             {THEME_FAMILIES.find((f) => f.id === selectedFamily)?.description}
           </p>
         )}
 
-        {/* Live 3-Column Template Grid */}
+        {/* Clean 3-Column Template Grid */}
         {filteredThemes.length === 0 ? (
-          <div className="mt-10 rounded-xl border-2 border-[var(--studio-border)] bg-[var(--studio-surface)] p-10 text-center shadow-[4px_4px_0_var(--studio-shadow)]">
+          <div className="mt-8 rounded-2xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-10 text-center shadow-xs">
             <p className="text-sm font-medium text-[var(--studio-ink)]">
               No showcase themes match &ldquo;{searchQuery}&rdquo;.
             </p>
@@ -452,7 +562,7 @@ export default function TemplatesDirectoryClient({
                 setSearchQuery('');
                 setSelectedFamily('all');
               }}
-              className="mt-3 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--studio-accent-fg)] hover:bg-[var(--studio-accent-hover)]"
+              className="mt-3 rounded-lg bg-[var(--studio-accent)] px-4 py-1.5 text-xs font-semibold text-[var(--studio-accent-fg)] hover:bg-[var(--studio-accent-hover)]"
             >
               Reset Filters
             </button>
@@ -468,16 +578,16 @@ export default function TemplatesDirectoryClient({
               return (
                 <article
                   key={tpl.id}
-                  className={`group flex flex-col overflow-hidden rounded-xl border-2 bg-[var(--studio-surface)] transition-all ${
+                  className={`group flex flex-col overflow-hidden rounded-xl border bg-[var(--studio-surface)] transition-all duration-150 ${
                     isSelected
-                      ? 'border-[var(--studio-accent)] shadow-[4px_4px_0_var(--studio-accent)]'
-                      : 'border-[var(--studio-border)] shadow-[3px_3px_0_var(--studio-shadow)] hover:-translate-y-0.5'
+                      ? 'border-[var(--studio-accent)] ring-2 ring-[var(--studio-accent)]/25 shadow-sm'
+                      : 'border-[var(--studio-border-soft)] shadow-xs hover:-translate-y-0.5 hover:border-[var(--studio-border)] hover:shadow-md'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => setSelectedTemplateId(tpl.id)}
-                    title={`Preview ${tpl.name} theme environment`}
+                    title={`Preview ${tpl.name} in Spotlight`}
                     className="relative aspect-[21/9] w-full overflow-hidden text-left"
                     style={{ backgroundColor: tpl.palette.cardBg }}
                   >
@@ -488,7 +598,7 @@ export default function TemplatesDirectoryClient({
                       height={360}
                       loading="lazy"
                       referrerPolicy="no-referrer"
-                      className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.01]"
+                      className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.015]"
                     />
                     {isSelected && (
                       <span
@@ -500,34 +610,43 @@ export default function TemplatesDirectoryClient({
                     )}
                   </button>
 
-                  <div className="flex flex-1 items-center justify-between gap-3 p-3.5 sm:p-4">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/30"
-                          style={{ backgroundColor: tpl.accent }}
-                          aria-hidden="true"
-                        />
-                        <h2 className="truncate font-display text-sm font-bold text-[var(--studio-ink)]">
-                          {tpl.name}
-                        </h2>
+                  <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedTemplateId(tpl.id)}
+                          className="text-left"
+                        >
+                          <h2 className="font-display text-sm font-bold text-[var(--studio-ink)] transition-colors group-hover:text-[var(--studio-link)]">
+                            {tpl.name}
+                          </h2>
+                        </button>
+                        <span className="shrink-0 font-mono text-[10px] font-medium text-[var(--studio-muted)]">
+                          {tpl.tag}
+                        </span>
                       </div>
-                      <p className="mt-1 truncate text-[11px] font-medium text-[var(--studio-muted)]">
-                        {familyLabel} · {tpl.tag}
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--studio-muted)]">
+                        {tpl.description}
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleUseTheme(tpl.id)}
-                      className={`inline-flex h-8 shrink-0 items-center justify-center rounded-lg px-3.5 text-xs font-semibold transition-colors ${
-                        isSelected
-                          ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] hover:bg-[var(--studio-accent-hover)]'
-                          : 'border border-[var(--studio-border)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)] hover:bg-[var(--studio-accent)] hover:text-[var(--studio-accent-fg)]'
-                      }`}
-                    >
-                      {isSelected ? 'Selected' : 'Use Theme'}
-                    </button>
+                    <div className="flex items-center justify-between gap-2 border-t border-[var(--studio-border-soft)] pt-2.5">
+                      <span className="truncate font-mono text-[11px] text-[var(--studio-muted)]">
+                        {familyLabel}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleUseTheme(tpl.id)}
+                        className={`inline-flex h-10 shrink-0 items-center justify-center rounded-lg px-4 text-xs font-semibold transition-colors sm:h-8 sm:px-3 ${
+                          isSelected
+                            ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] hover:bg-[var(--studio-accent-hover)]'
+                            : 'border border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] text-[var(--studio-ink)] hover:border-[var(--studio-border)] hover:bg-[var(--studio-accent)] hover:text-[var(--studio-accent-fg)]'
+                        }`}
+                      >
+                        {isSelected ? 'Apply Active' : 'Use Theme'}
+                      </button>
+                    </div>
                   </div>
                 </article>
               );
@@ -535,6 +654,28 @@ export default function TemplatesDirectoryClient({
           </div>
         )}
       </main>
+
+      {/* Mobile Sticky Bottom Apply Bar */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--studio-border-soft)] bg-[var(--studio-surface)]/95 px-4 py-2 backdrop-blur-md pb-safe sm:hidden">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate font-display text-xs font-bold text-[var(--studio-ink)]">
+              {spotlightTheme.name}
+            </p>
+            <p className="truncate font-mono text-[10px] text-[var(--studio-muted)]">
+              {spotlightFamilyLabel}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleUseTheme(spotlightTheme.id)}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--studio-accent)] px-4 text-xs font-semibold text-[var(--studio-accent-fg)] shadow-xs transition-colors hover:bg-[var(--studio-accent-hover)]"
+          >
+            <span>Apply Theme</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

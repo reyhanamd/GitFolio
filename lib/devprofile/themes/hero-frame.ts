@@ -56,16 +56,16 @@ export function wrapSceneHeroSvg(params: {
     .join('');
 
   const upperBadge = badgeText.toUpperCase();
-  const badgeW = Math.max(204, Math.min(430, Math.round(upperBadge.length * 7.2 + 34)));
+  const badgeW = Math.max(196, Math.min(430, Math.round(upperBadge.length * 7.1 + 32)));
 
   const borderMarkup =
     frameStyle === 'comic'
-      ? `<rect x="8" y="8" width="824" height="344" rx="12" fill="none" stroke="#09090b" stroke-width="4"/>
-         <rect x="11" y="11" width="818" height="338" rx="10" fill="none" stroke="${c.accent}" stroke-opacity="0.65" stroke-width="1.5"/>`
+      ? `<rect x="10" y="10" width="820" height="340" rx="10" fill="none" stroke="#ffffff" stroke-opacity="0.26" stroke-width="1.4"/>
+         <rect x="13" y="13" width="814" height="334" rx="8" fill="none" stroke="${c.accent}" stroke-opacity="0.4" stroke-width="1"/>`
       : frameStyle === 'tactical'
-      ? `<rect x="9" y="9" width="822" height="342" rx="10" fill="none" stroke="${c.accent}" stroke-opacity="0.48" stroke-width="1.5"/>
-         <path d="M16 32 V16 H32 M808 16 H824 V32 M16 328 V344 H32 M808 344 H824 V328" fill="none" stroke="${c.accent}" stroke-width="2.5"/>`
-      : `<rect x="10" y="10" width="820" height="340" rx="10" fill="none" stroke="#f8fafc" stroke-opacity="0.24" stroke-width="1.5"/>`;
+      ? `<rect x="10" y="10" width="820" height="340" rx="10" fill="none" stroke="${c.accent}" stroke-opacity="0.34" stroke-width="1.2"/>
+         <path d="M16 30 V16 H30 M810 16 H824 V30 M16 330 V344 H30 M810 344 H824 V330" fill="none" stroke="${c.accent}" stroke-opacity="0.82" stroke-width="2"/>`
+      : `<rect x="10" y="10" width="820" height="340" rx="10" fill="none" stroke="#f8fafc" stroke-opacity="0.22" stroke-width="1.2"/>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="${escapeXml(
     spec.name
@@ -73,23 +73,29 @@ export function wrapSceneHeroSvg(params: {
   <defs>
     <clipPath id="sceneHeroClip"><rect x="0" y="0" width="840" height="360" rx="14"/></clipPath>
     <linearGradient id="sceneScrimBottom" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#06070f" stop-opacity="0.04"/>
-      <stop offset="46%" stop-color="#06070f" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#06070f" stop-opacity="0.9"/>
+      <stop offset="0%" stop-color="#05070e" stop-opacity="0.06"/>
+      <stop offset="42%" stop-color="#05070e" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#05070e" stop-opacity="0.93"/>
     </linearGradient>
     <linearGradient id="sceneScrimLeft" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#06070f" stop-opacity="0.56"/>
-      <stop offset="56%" stop-color="#06070f" stop-opacity="0.1"/>
-      <stop offset="100%" stop-color="#06070f" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#05070e" stop-opacity="0.72"/>
+      <stop offset="52%" stop-color="#05070e" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#05070e" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sceneSheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.18"/>
     </linearGradient>
   </defs>
   <g clip-path="url(#sceneHeroClip)">
     ${sceneArtwork}
+    <rect width="840" height="360" fill="url(#sceneSheen)"/>
     <rect width="840" height="360" fill="url(#sceneScrimLeft)"/>
     <rect width="840" height="360" fill="url(#sceneScrimBottom)"/>
 
-    <rect x="24" y="18" width="${badgeW}" height="26" rx="6" fill="#070812" fill-opacity="0.86" stroke="${c.accent}" stroke-width="1.3"/>
-    <text x="36" y="35" font-family="ui-monospace, monospace" font-size="10.5" font-weight="800" letter-spacing="0.8" fill="${c.accent}">${escapeXml(
+    <rect x="24" y="18" width="${badgeW}" height="24" rx="6" fill="#070812" fill-opacity="0.82" stroke="${c.accent}" stroke-opacity="0.68" stroke-width="1"/>
+    <text x="36" y="34" font-family="ui-monospace, monospace" font-size="10" font-weight="800" letter-spacing="0.8" fill="${c.accent}">${escapeXml(
       upperBadge
     )}</text>
 

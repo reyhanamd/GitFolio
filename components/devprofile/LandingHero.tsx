@@ -13,6 +13,7 @@ import {
   LayoutGrid,
   Monitor,
   Search,
+  X,
 } from 'lucide-react';
 import {
   DeveloperProfile,
@@ -35,6 +36,8 @@ interface LandingHeroProps {
   onRestoreHistory: (record: ReadmeGenerationRecord) => void;
   selectedTemplateId: ReadmeTemplateId;
   onSelectTemplate: (templateId: ReadmeTemplateId) => void;
+  activeProfileLogin?: string | null;
+  onResumeInsights?: () => void;
 }
 
 const HERO_PREVIEW_PROFILE: DeveloperProfile = {
@@ -214,6 +217,8 @@ export default function LandingHero({
   onRestoreHistory,
   selectedTemplateId,
   onSelectTemplate,
+  activeProfileLogin,
+  onResumeInsights,
 }: LandingHeroProps) {
   const [inputValue, setInputValue] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -252,16 +257,35 @@ export default function LandingHero({
   };
 
   return (
-    <section className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6 lg:py-14">
+    <section className="mx-auto w-full min-w-0 max-w-[1240px] overflow-x-clip px-4 py-4 sm:px-6 sm:py-10 lg:py-14">
+      {activeProfileLogin && onResumeInsights && (
+        <div className="mb-4 flex w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3.5 py-2.5 shadow-xs sm:mb-6">
+          <p className="min-w-0 flex-1 truncate text-xs text-[var(--studio-muted)]">
+            Active analysis:{' '}
+            <span className="font-mono font-semibold text-[var(--studio-ink)]">
+              @{activeProfileLogin}
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={onResumeInsights}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--studio-accent)] px-3 text-xs font-semibold text-[var(--studio-accent-fg)] transition-colors hover:bg-[var(--studio-accent-hover)] active:scale-[0.98]"
+          >
+            <span>Open Insights</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {/* Editorial Anime Studio Split Hero */}
-      <div className="grid items-stretch gap-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-stretch gap-5 sm:gap-8 lg:grid-cols-12">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28 }}
-          className="flex flex-col justify-center lg:col-span-6"
+          className="flex min-w-0 w-full flex-col justify-center lg:col-span-6"
         >
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold">
             <span className="text-[var(--studio-link)]">{uiProfile.env.worldLabel}</span>
             <span aria-hidden="true" className="text-[var(--studio-muted)] opacity-50">
               ·
@@ -269,22 +293,22 @@ export default function LandingHero({
             <span className="text-[var(--studio-muted)]">{uiProfile.env.heroSubtitle}</span>
           </div>
 
-          <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-[var(--studio-ink)] [text-wrap:balance] sm:text-5xl lg:leading-[1.08]">
+          <h1 className="mt-2 font-display text-[26px] font-bold leading-[1.12] tracking-tight text-[var(--studio-ink)] [text-wrap:balance] sm:mt-3 sm:text-5xl lg:leading-[1.08]">
             Turn Verified GitHub Code Into Real Anime &amp; Pixel READMEs
           </h1>
 
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--studio-muted)] sm:text-base">
+          <p className="mt-2 w-full max-w-xl break-words text-[13px] leading-snug text-[var(--studio-muted)] sm:mt-4 sm:text-base sm:leading-relaxed">
             Inspect public repositories, language bytes, and real package manifests to render
             character-themed anime banners, Pixel Studio rooms, and verified READMEs synced end to end.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-7 max-w-xl" noValidate>
+          <form onSubmit={handleSubmit} className="mt-4 w-full min-w-0 max-w-xl sm:mt-7" noValidate>
             <label htmlFor="github-username-input" className="sr-only">
               GitHub Username or Profile URL
             </label>
 
-            <div className="flex flex-col gap-2.5 rounded-xl border-2 border-[var(--studio-border)] bg-[var(--studio-surface)] p-2 shadow-[4px_4px_0_var(--studio-shadow)] sm:flex-row sm:items-center">
-              <div className="relative flex-1">
+            <div className="flex w-full min-w-0 flex-col gap-2 rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-2 shadow-sm transition-colors focus-within:border-[var(--studio-accent)] sm:flex-row sm:items-center">
+              <div className="relative min-w-0 w-full flex-1">
                 <Search
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--studio-muted)]"
                   aria-hidden="true"
@@ -292,31 +316,48 @@ export default function LandingHero({
                 <input
                   id="github-username-input"
                   type="text"
+                  size={1}
                   value={inputValue}
                   onChange={(e) => {
                     setInputValue(e.target.value);
                     if (validationError) setValidationError(null);
                   }}
-                  placeholder="e.g. Reyhanamd or https://github.com/Reyhanamd"
+                  placeholder="Username or GitHub URL"
                   autoComplete="off"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  enterKeyHint="go"
                   spellCheck={false}
                   aria-describedby={validationError ? 'username-error' : undefined}
                   aria-invalid={Boolean(validationError)}
-                  className="h-10 w-full rounded-lg bg-[var(--studio-surface)] pl-9 pr-3 font-mono text-sm text-[var(--studio-ink)] placeholder:text-[var(--studio-muted)] placeholder:opacity-70 focus:outline-none"
+                  className="h-11 w-full min-w-0 rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)]/55 pl-9 pr-10 font-mono text-base text-[var(--studio-ink)] placeholder:text-[var(--studio-muted)] placeholder:opacity-75 focus:border-[var(--studio-accent)] focus:bg-[var(--studio-surface)] focus:outline-none sm:h-10 sm:border-transparent sm:bg-[var(--studio-surface)] sm:text-sm sm:focus:border-transparent"
                 />
+                {inputValue && (
+                  <button
+                    type="button"
+                    aria-label="Clear GitHub username"
+                    onClick={() => {
+                      setInputValue('');
+                      setValidationError(null);
+                    }}
+                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[var(--studio-muted)] hover:bg-[var(--studio-surface-alt)] hover:text-[var(--studio-ink)] sm:h-8 sm:w-8"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
               <button
                 type="submit"
                 disabled={isAnalyzing}
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[var(--studio-accent)] px-5 text-sm font-semibold text-[var(--studio-accent-fg)] transition-colors hover:bg-[var(--studio-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[var(--studio-accent)] px-5 text-sm font-semibold text-[var(--studio-accent-fg)] transition-colors hover:bg-[var(--studio-accent-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:h-10 sm:w-auto"
               >
                 <span>Analyze Profile</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--studio-muted)]">
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--studio-muted)] sm:mt-3">
               <button
                 type="button"
                 disabled={isAnalyzing}
@@ -325,7 +366,7 @@ export default function LandingHero({
                   setValidationError(null);
                   onAnalyze('Reyhanamd');
                 }}
-                className="inline-flex items-center gap-1.5 font-mono font-semibold text-[var(--studio-ink)] underline decoration-[var(--studio-accent)] decoration-2 underline-offset-4 transition-colors hover:text-[var(--studio-link)] disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center gap-1.5 font-mono font-semibold text-[var(--studio-ink)] underline decoration-[var(--studio-accent)] decoration-2 underline-offset-4 transition-colors hover:text-[var(--studio-link)] disabled:opacity-50 sm:min-h-0"
               >
                 <Github className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Try demo (@Reyhanamd)</span>
@@ -335,35 +376,29 @@ export default function LandingHero({
               </span>
               <Link
                 href={`/templates?user=Reyhanamd&template=${encodeURIComponent(selectedTemplateId)}`}
-                className="font-semibold text-[var(--studio-ink)] underline decoration-[var(--studio-border-soft)] underline-offset-4 transition-colors hover:text-[var(--studio-link)]"
+                className="inline-flex min-h-[44px] items-center font-semibold text-[var(--studio-ink)] underline decoration-[var(--studio-border-soft)] underline-offset-4 transition-colors hover:text-[var(--studio-link)] sm:min-h-0"
               >
-                Explore all {VISUAL_THEME_CATALOG.length} Anime &amp; Visual Themes
+                Explore all {VISUAL_THEME_CATALOG.length} Themes
               </Link>
             </div>
 
             {/* 1-Tap Character Environment Switcher */}
-            <div className="mt-4 flex flex-wrap items-center gap-1.5">
+            <div className="no-scrollbar mt-3 flex w-full min-w-0 items-center gap-1.5 overflow-x-auto pb-1 sm:mt-4">
               {QUICK_THEME_PILLS.map((item) => {
                 const active = selectedTemplateId === item.id;
-                const spec = getVisualThemeSpec(item.id);
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => onSelectTemplate(item.id)}
                     aria-pressed={active}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-[11px] ${
                       active
-                        ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)]'
-                        : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-border)]'
+                        ? 'border-[var(--studio-accent)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-xs'
+                        : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-border)] hover:bg-[var(--studio-surface-alt)]'
                     }`}
                   >
-                    <span
-                      className="h-2 w-2 rounded-full border border-white/40"
-                      style={{ backgroundColor: spec.accent }}
-                      aria-hidden="true"
-                    />
-                    <span>{item.label}</span>
+                    {item.label}
                   </button>
                 );
               })}
@@ -386,29 +421,29 @@ export default function LandingHero({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.32, delay: 0.05 }}
-          className="lg:col-span-6"
+          className="min-w-0 w-full lg:col-span-6"
         >
           {heroSvgUrl && activeVisualSpec ? (
             <div
-              className="flex h-full min-h-[260px] flex-col justify-between overflow-hidden rounded-2xl border-2 border-[var(--studio-border)] p-4 shadow-[6px_6px_0_var(--studio-shadow)]"
+              className="flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--studio-border-soft)] p-3.5 shadow-md sm:min-h-[260px] sm:p-5"
               style={{ backgroundColor: activeVisualSpec.palette.cardBg }}
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className="font-mono text-[11px] font-semibold tracking-wider uppercase"
+                  className="truncate font-mono text-[11px] font-semibold tracking-wider uppercase"
                   style={{ color: activeVisualSpec.palette.accent }}
                 >
                   {uiProfile.env.worldLabel}
                 </span>
                 <Link
                   href={`/templates?user=Reyhanamd&template=${encodeURIComponent(selectedTemplateId)}`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/25 bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-[var(--studio-accent)]"
+                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-white/25 bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-[var(--studio-accent)] sm:h-8"
                 >
-                  <span>Open in Gallery</span>
+                  <span>Gallery</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
-              <div className="relative my-3 aspect-[21/9] w-full overflow-hidden rounded-xl border border-white/15">
+              <div className="relative my-2.5 aspect-[21/9] w-full overflow-hidden rounded-xl border border-white/15 sm:my-3">
                 <Image
                   src={heroSvgUrl}
                   alt={`${uiProfile.name} live preview`}
@@ -426,7 +461,7 @@ export default function LandingHero({
                   @Reyhanamd · {uiProfile.name}
                 </p>
                 <p
-                  className="mt-0.5 font-display text-base font-bold sm:text-lg"
+                  className="mt-0.5 line-clamp-2 font-display text-sm font-bold sm:text-lg"
                   style={{ color: activeVisualSpec.palette.textPrimary }}
                 >
                   {uiProfile.env.heroSubtitle}
@@ -434,66 +469,67 @@ export default function LandingHero({
               </div>
             </div>
           ) : (
-            <div className="group relative h-full min-h-[260px] overflow-hidden rounded-2xl border-2 border-[var(--studio-border)] bg-[#110e24] shadow-[6px_6px_0_var(--studio-shadow)]">
-              <Image
-                src={uiProfile.env.previewImage || '/anime/naruto-shinobi.jpg'}
-                alt={`${uiProfile.env.worldLabel} Key Visual`}
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                referrerPolicy="no-referrer"
-                className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0d0a1a]/92 via-[#0d0a1a]/25 to-transparent" />
-              <div className="relative z-10 flex h-full flex-col justify-between p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-semibold tracking-wider text-white/90 uppercase">
-                    {uiProfile.env.worldLabel}
-                  </span>
-                  <Link
-                    href={`/templates?user=Reyhanamd&template=${encodeURIComponent(selectedTemplateId)}`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/25 bg-[#110e24]/80 px-3 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-[var(--studio-accent)]"
-                  >
-                    <span>Preview Gallery</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
+            <div className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--studio-border-soft)] bg-[#110e24] shadow-md">
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5 sm:px-4">
+                <span className="min-w-0 truncate font-mono text-[11px] font-semibold tracking-wider text-white/90 uppercase">
+                  {uiProfile.env.worldLabel}
+                </span>
+                <Link
+                  href={`/templates?user=Reyhanamd&template=${encodeURIComponent(selectedTemplateId)}`}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-[var(--studio-accent)] sm:h-8"
+                >
+                  <span>Gallery</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
 
-                <div className="pt-28 sm:pt-36">
-                  <p className="font-mono text-xs font-semibold text-white/80">
-                    @Reyhanamd · {uiProfile.name}
-                  </p>
-                  <p className="mt-1 font-display text-lg font-bold text-white sm:text-xl">
-                    {uiProfile.env.heroSubtitle} — whole studio &amp; README synced to this world
-                  </p>
-                </div>
+              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0d0a1a] sm:aspect-auto sm:min-h-[220px] sm:flex-1">
+                <Image
+                  src={uiProfile.env.previewImage || '/anime/naruto-shinobi.jpg'}
+                  alt={`${uiProfile.env.worldLabel} Key Visual`}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  referrerPolicy="no-referrer"
+                  className="object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#110e24] to-transparent" />
+              </div>
+
+              <div className="px-3.5 py-3 sm:px-4 sm:py-3.5">
+                <p className="truncate font-mono text-[11px] font-semibold text-white/75">
+                  @Reyhanamd · {uiProfile.name}
+                </p>
+                <p className="mt-0.5 line-clamp-2 font-display text-sm font-bold text-white sm:text-base">
+                  {uiProfile.env.heroSubtitle} — studio &amp; README synced
+                </p>
               </div>
             </div>
           )}
         </motion.div>
       </div>
 
-      {/* Universe Showcase Grid */}
-      <div className="mt-12 border-t border-[var(--studio-border-soft)] pt-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="font-display text-xl font-bold text-[var(--studio-ink)] sm:text-2xl">
+      {/* Universe Showcase Grid (Snap Carousel on Phone, 3-Col Grid on Desktop) */}
+      <div className="mt-9 min-w-0 border-t border-[var(--studio-border-soft)] pt-7 sm:mt-12 sm:pt-10">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-display text-lg font-bold text-[var(--studio-ink)] sm:text-2xl">
               Anime Fights, Cartoons, Marvel &amp; Hero Worlds
             </h2>
-            <p className="mt-1 text-sm text-[var(--studio-muted)]">
-              Switch universes below and tap any scene—Gojo vs Sukuna, Oggy, Tom &amp; Jerry, Iron Man vs Thanos, or Naruto—to style the entire studio &amp; README.
+            <p className="mt-1 text-xs leading-relaxed text-[var(--studio-muted)] sm:text-sm">
+              Swipe and tap any scene below to style the entire studio &amp; README preview.
             </p>
           </div>
           <Link
             href={`/templates?user=Reyhanamd&template=${encodeURIComponent(selectedTemplateId)}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3.5 text-xs font-semibold text-[var(--studio-ink)] shadow-[2px_2px_0_var(--studio-shadow)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[var(--studio-surface-alt)]"
+            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-3.5 text-xs font-semibold text-[var(--studio-ink)] shadow-xs transition-colors hover:border-[var(--studio-border)] hover:bg-[var(--studio-surface-alt)] active:scale-[0.98] sm:h-9 sm:w-auto sm:rounded-lg"
           >
             <span>Open Full Gallery ({VISUAL_THEME_CATALOG.length})</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="no-scrollbar mt-4 flex w-full min-w-0 items-center gap-2 overflow-x-auto pb-1">
           {LANDING_SHOWCASE_TABS.map((tab) => {
             const isTabActive = showcaseTab === tab.id;
             return (
@@ -501,9 +537,9 @@ export default function LandingHero({
                 key={tab.id}
                 type="button"
                 onClick={() => setShowcaseTab(tab.id)}
-                className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`min-h-[42px] shrink-0 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] sm:min-h-0 sm:px-3 ${
                   isTabActive
-                    ? 'border-[var(--studio-border)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)]'
+                    ? 'border-[var(--studio-accent)] bg-[var(--studio-accent)] text-[var(--studio-accent-fg)] shadow-xs'
                     : 'border-[var(--studio-border-soft)] bg-[var(--studio-surface)] text-[var(--studio-muted)] hover:border-[var(--studio-border)] hover:text-[var(--studio-ink)]'
                 }`}
               >
@@ -513,7 +549,7 @@ export default function LandingHero({
           })}
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="no-scrollbar mt-4 flex w-full min-w-0 snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 sm:mt-5 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
           {(
             LANDING_SHOWCASE_TABS.find((t) => t.id === showcaseTab) || LANDING_SHOWCASE_TABS[0]
           ).ids.map((id) => {
@@ -526,10 +562,10 @@ export default function LandingHero({
             return (
               <div
                 key={id}
-                className={`group flex flex-col overflow-hidden rounded-xl border-2 bg-[var(--studio-surface)] transition-all duration-150 hover:-translate-y-0.5 ${
+                className={`group flex w-[82vw] max-w-[320px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border bg-[var(--studio-surface)] transition-all duration-150 hover:-translate-y-0.5 sm:w-auto sm:max-w-none ${
                   active
-                    ? 'border-[var(--studio-accent)] shadow-[4px_4px_0_var(--studio-accent)]'
-                    : 'border-[var(--studio-border)] shadow-[3px_3px_0_var(--studio-shadow)]'
+                    ? 'border-[var(--studio-accent)] ring-2 ring-[var(--studio-accent)]/25 shadow-md'
+                    : 'border-[var(--studio-border-soft)] shadow-xs hover:border-[var(--studio-border)] hover:shadow-md'
                 }`}
               >
                 <button
@@ -576,11 +612,11 @@ export default function LandingHero({
                     </span>
                   )}
                 </button>
-                <div className="flex items-center justify-between gap-3 p-3.5">
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:p-3.5">
                   <button
                     type="button"
                     onClick={() => onSelectTemplate(id)}
-                    className="min-w-0 flex-1 text-left"
+                    className="min-w-0 flex-1 py-1 text-left sm:py-0"
                   >
                     <h3 className="truncate font-display text-sm font-bold text-[var(--studio-ink)] group-hover:text-[var(--studio-link)]">
                       {spec.name}
@@ -591,7 +627,7 @@ export default function LandingHero({
                   </button>
                   <Link
                     href={`/templates?user=Reyhanamd&template=${encodeURIComponent(id)}`}
-                    className="shrink-0 font-mono text-xs font-semibold text-[var(--studio-link)] hover:underline"
+                    className="inline-flex min-h-[40px] shrink-0 items-center px-2 font-mono text-xs font-semibold text-[var(--studio-link)] hover:underline sm:min-h-0 sm:px-0"
                   >
                     Gallery →
                   </Link>
@@ -602,19 +638,19 @@ export default function LandingHero({
         </div>
       </div>
 
-      {/* 4 Core Studio Capabilities */}
-      <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 4 Core Studio Capabilities (Swipe Carousel on Phone, Grid on Desktop) */}
+      <div className="no-scrollbar mt-9 flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-1 sm:mt-12 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:pb-0 lg:grid-cols-4">
         {STUDIO_PILLARS.map((card) => {
           const Icon = card.icon;
           return (
             <div
               key={card.title}
-              className="flex flex-col rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-5"
+              className="flex w-[76vw] max-w-[280px] shrink-0 snap-start flex-col rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-4 sm:w-auto sm:max-w-none sm:p-5"
             >
               <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--studio-border-soft)] bg-[var(--studio-surface-alt)] text-[var(--studio-link)]">
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </div>
-              <h2 className="mt-3.5 font-display text-sm font-bold text-[var(--studio-ink)]">
+              <h2 className="mt-3 font-display text-sm font-bold text-[var(--studio-ink)] sm:mt-3.5">
                 {card.title}
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-[var(--studio-muted)]">
@@ -625,14 +661,20 @@ export default function LandingHero({
         })}
       </div>
 
-      {/* Compact Workflow & Recent History */}
-      <div className="mt-12 grid gap-8 border-t border-[var(--studio-border-soft)] pt-8 lg:grid-cols-12">
-        <div className={historyItems.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'}>
+      {/* Compact Workflow & Recent History (Recent READMEs prioritized first on mobile) */}
+      <div className="mt-9 grid grid-cols-1 gap-7 border-t border-[var(--studio-border-soft)] pt-7 sm:mt-12 sm:gap-8 sm:pt-8 lg:grid-cols-12">
+        <div
+          className={
+            historyItems.length > 0
+              ? 'order-2 min-w-0 lg:order-1 lg:col-span-7'
+              : 'min-w-0 lg:col-span-12'
+          }
+        >
           <h2 className="font-display text-base font-bold text-[var(--studio-ink)]">
             01 — 03. Studio Workflow
           </h2>
-          <ol className="mt-4 grid gap-4 sm:grid-cols-3">
-            <li className="rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-4">
+          <ol className="mt-3.5 grid gap-3 sm:mt-4 sm:grid-cols-3 sm:gap-4">
+            <li className="rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-3.5 sm:p-4">
               <p className="text-xs font-semibold text-[var(--studio-ink)]">
                 <span className="mr-1.5 font-mono text-[var(--studio-link)]">01.</span>
                 Inspect manifests
@@ -642,7 +684,7 @@ export default function LandingHero({
                 <code className="font-mono">requirements.txt</code> files.
               </p>
             </li>
-            <li className="rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-4">
+            <li className="rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-3.5 sm:p-4">
               <p className="text-xs font-semibold text-[var(--studio-ink)]">
                 <span className="mr-1.5 font-mono text-[var(--studio-link)]">02.</span>
                 Choose Character or Pixel
@@ -651,7 +693,7 @@ export default function LandingHero({
                 Pick from {VISUAL_THEME_CATALOG.length} themes across Anime Heroes, Fight Scenes, Cartoons, Marvel &amp; Pixel Studio rooms.
               </p>
             </li>
-            <li className="rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-4">
+            <li className="rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-3.5 sm:p-4">
               <p className="text-xs font-semibold text-[var(--studio-ink)]">
                 <span className="mr-1.5 font-mono text-[var(--studio-link)]">03.</span>
                 Export or publish
@@ -664,28 +706,28 @@ export default function LandingHero({
         </div>
 
         {historyItems.length > 0 && (
-          <div className="lg:col-span-5">
+          <div className="order-1 min-w-0 lg:order-2 lg:col-span-5">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-base font-bold text-[var(--studio-ink)]">Recent READMEs</h3>
               <span className="font-mono text-xs text-[var(--studio-muted)] tabular-nums">
                 {historyItems.length}
               </span>
             </div>
-            <ul className="mt-4 divide-y divide-[var(--studio-border-soft)] rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-4">
+            <ul className="mt-3.5 divide-y divide-[var(--studio-border-soft)] rounded-xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] px-4 sm:mt-4">
               {historyItems.slice(0, 3).map((item) => (
                 <li key={item.id}>
                   <button
                     type="button"
                     onClick={() => onRestoreHistory(item)}
-                    className="flex w-full items-center justify-between py-2.5 text-left text-xs transition-colors hover:text-[var(--studio-link)]"
+                    className="flex min-h-[48px] w-full items-center justify-between gap-2 py-2.5 text-left text-xs transition-colors hover:text-[var(--studio-link)]"
                   >
-                    <div>
+                    <div className="min-w-0 flex-1 truncate">
                       <span className="font-mono font-semibold text-[var(--studio-ink)]">
                         @{item.username}
                       </span>
                       <span className="ml-2 text-[var(--studio-muted)]">{item.template_id}</span>
                     </div>
-                    <span className="font-mono text-[11px] text-[var(--studio-muted)] tabular-nums">
+                    <span className="shrink-0 font-mono text-[11px] text-[var(--studio-muted)] tabular-nums">
                       {item.created_at.slice(0, 10)}
                     </span>
                   </button>

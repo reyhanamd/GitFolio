@@ -52,11 +52,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#dff1ff',
       uiInk: '#0f172a',
       uiMuted: '#334155',
-      uiBorder: '#0f172a',
+      uiBorder: '#cbd5e1',
       uiAccent: '#0284c7',
       uiAccentHover: '#0369a1',
       uiAccentFg: '#ffffff',
-      uiShadow: '#f43f5e',
+      uiShadow: 'rgba(15, 23, 42, 0.14)',
       uiLink: '#0284c7',
     },
   }),
@@ -89,11 +89,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#fef3c7',
       uiInk: '#1c1917',
       uiMuted: '#57534e',
-      uiBorder: '#1c1917',
+      uiBorder: '#e7e5e4',
       uiAccent: '#d97706',
       uiAccentHover: '#b45309',
       uiAccentFg: '#ffffff',
-      uiShadow: '#2563eb',
+      uiShadow: 'rgba(28, 25, 23, 0.14)',
       uiLink: '#b45309',
     },
   }),
@@ -126,11 +126,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#112c18',
       uiInk: '#f0fdf4',
       uiMuted: '#86efac',
-      uiBorder: '#22c55e',
+      uiBorder: '#1e3a26',
       uiAccent: '#22c55e',
       uiAccentHover: '#16a34a',
       uiAccentFg: '#051108',
-      uiShadow: '#a3e635',
+      uiShadow: 'rgba(0, 0, 0, 0.4)',
       uiLink: '#4ade80',
     },
   }),
@@ -163,11 +163,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#cffafe',
       uiInk: '#083344',
       uiMuted: '#0e7490',
-      uiBorder: '#083344',
+      uiBorder: '#bae6fd',
       uiAccent: '#0284c7',
       uiAccentHover: '#0369a1',
       uiAccentFg: '#ffffff',
-      uiShadow: '#eab308',
+      uiShadow: 'rgba(8, 51, 68, 0.14)',
       uiLink: '#0284c7',
     },
   }),
@@ -200,11 +200,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#1c2645',
       uiInk: '#f0fdfa',
       uiMuted: '#99f6e4',
-      uiBorder: '#2dd4bf',
+      uiBorder: '#1e3345',
       uiAccent: '#a3e635',
       uiAccentHover: '#84cc16',
       uiAccentFg: '#09100b',
-      uiShadow: '#f97316',
+      uiShadow: 'rgba(0, 0, 0, 0.4)',
       uiLink: '#2dd4bf',
     },
   }),
@@ -237,11 +237,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#ffe4ec',
       uiInk: '#1f1024',
       uiMuted: '#6b2152',
-      uiBorder: '#1f1024',
+      uiBorder: '#fbcfe8',
       uiAccent: '#e11d48',
       uiAccentHover: '#be123c',
       uiAccentFg: '#ffffff',
-      uiShadow: '#0ea5e9',
+      uiShadow: 'rgba(31, 16, 36, 0.14)',
       uiLink: '#db2777',
     },
   }),
@@ -274,11 +274,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#1e273d',
       uiInk: '#f8fafc',
       uiMuted: '#cbd5e1',
-      uiBorder: '#6366f1',
+      uiBorder: '#2b3654',
       uiAccent: '#34d399',
       uiAccentHover: '#10b981',
       uiAccentFg: '#05140e',
-      uiShadow: '#a855f7',
+      uiShadow: 'rgba(0, 0, 0, 0.4)',
       uiLink: '#818cf8',
     },
   }),
@@ -311,11 +311,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#311545',
       uiInk: '#fdf4ff',
       uiMuted: '#e9d5ff',
-      uiBorder: '#c084fc',
+      uiBorder: '#4c1d6e',
       uiAccent: '#f472b6',
       uiAccentHover: '#ec4899',
       uiAccentFg: '#160920',
-      uiShadow: '#fde047',
+      uiShadow: 'rgba(0, 0, 0, 0.42)',
       uiLink: '#fde047',
     },
   }),
@@ -348,11 +348,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#fef08a',
       uiInk: '#18181b',
       uiMuted: '#52525b',
-      uiBorder: '#18181b',
+      uiBorder: '#fde047',
       uiAccent: '#eab308',
       uiAccentHover: '#ca8a04',
       uiAccentFg: '#18181b',
-      uiShadow: '#18181b',
+      uiShadow: 'rgba(24, 24, 27, 0.14)',
       uiLink: '#b45309',
     },
   }),
@@ -385,11 +385,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#ffe4e6',
       uiInk: '#18181b',
       uiMuted: '#57534e',
-      uiBorder: '#18181b',
+      uiBorder: '#fecaca',
       uiAccent: '#dc2626',
       uiAccentHover: '#b91c1c',
       uiAccentFg: '#ffffff',
-      uiShadow: '#eab308',
+      uiShadow: 'rgba(24, 24, 27, 0.14)',
       uiLink: '#dc2626',
     },
   }),
@@ -422,11 +422,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#fee2e2',
       uiInk: '#0f172a',
       uiMuted: '#475569',
-      uiBorder: '#0f172a',
+      uiBorder: '#cbd5e1',
       uiAccent: '#dc2626',
       uiAccentHover: '#b91c1c',
       uiAccentFg: '#ffffff',
-      uiShadow: '#eab308',
+      uiShadow: 'rgba(15, 23, 42, 0.14)',
       uiLink: '#dc2626',
     },
   }),
@@ -459,11 +459,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#e0f2fe',
       uiInk: '#0c1e2e',
       uiMuted: '#3b5c78',
-      uiBorder: '#0c1e2e',
+      uiBorder: '#bae6fd',
       uiAccent: '#0284c7',
       uiAccentHover: '#0369a1',
       uiAccentFg: '#ffffff',
-      uiShadow: '#f97316',
+      uiShadow: 'rgba(12, 30, 46, 0.14)',
       uiLink: '#0284c7',
     },
   }),
@@ -496,11 +496,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#fce7f3',
       uiInk: '#0c233a',
       uiMuted: '#3b5c7a',
-      uiBorder: '#0c233a',
+      uiBorder: '#bae6fd',
       uiAccent: '#0284c7',
       uiAccentHover: '#0369a1',
       uiAccentFg: '#ffffff',
-      uiShadow: '#ec4899',
+      uiShadow: 'rgba(12, 35, 58, 0.14)',
       uiLink: '#db2777',
     },
   }),
@@ -533,11 +533,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#dcfce7',
       uiInk: '#14261a',
       uiMuted: '#3f624c',
-      uiBorder: '#14261a',
+      uiBorder: '#bbf7d0',
       uiAccent: '#e11d48',
       uiAccentHover: '#be123c',
       uiAccentFg: '#ffffff',
-      uiShadow: '#22c55e',
+      uiShadow: 'rgba(20, 38, 26, 0.14)',
       uiLink: '#e11d48',
     },
   }),
@@ -570,11 +570,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#ffedd5',
       uiInk: '#0f172a',
       uiMuted: '#334155',
-      uiBorder: '#0f172a',
+      uiBorder: '#bfdbfe',
       uiAccent: '#ea580c',
       uiAccentHover: '#c2410c',
       uiAccentFg: '#ffffff',
-      uiShadow: '#2563eb',
+      uiShadow: 'rgba(15, 23, 42, 0.14)',
       uiLink: '#2563eb',
     },
   }),
@@ -607,11 +607,11 @@ export const CARTOON_THEMES: Array<VisualThemeCatalogItem<CartoonThemeId>> = [
       uiSurfaceAlt: '#dcfce7',
       uiInk: '#0f2933',
       uiMuted: '#335c69',
-      uiBorder: '#0f2933',
+      uiBorder: '#a5f3fc',
       uiAccent: '#0891b2',
       uiAccentHover: '#0e7490',
       uiAccentFg: '#ffffff',
-      uiShadow: '#16a34a',
+      uiShadow: 'rgba(15, 41, 51, 0.14)',
       uiLink: '#0891b2',
     },
   }),
@@ -622,104 +622,155 @@ function renderCartoonSceneArtwork(id: CartoonThemeId, spec: VisualThemeCatalogI
   switch (id) {
     case 'cartoon-oggy-house':
       return `
-        <rect width="840" height="360" fill="#0ea5e9"/>
-        <rect x="0" y="210" width="840" height="150" fill="#0284c7"/>
-        <!-- Oggy House & Red Roof Silhouette -->
-        <polygon points="480,140 640,42 800,140" fill="#f43f5e" stroke="#09090b" stroke-width="5"/>
-        <rect x="505" y="140" width="270" height="150" fill="#fff1f2" stroke="#09090b" stroke-width="5"/>
-        <rect x="545" y="168" width="58" height="52" rx="6" fill="#38bdf8" stroke="#09090b" stroke-width="4"/>
-        <rect x="655" y="168" width="66" height="92" rx="33" fill="#be123c" stroke="#09090b" stroke-width="4"/>
+        <defs>
+          <linearGradient id="oggySky" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0369a1"/>
+            <stop offset="55%" stop-color="#0ea5e9"/>
+            <stop offset="100%" stop-color="#38bdf8"/>
+          </linearGradient>
+          <linearGradient id="oggyLawn" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0284c7"/>
+            <stop offset="100%" stop-color="#075985"/>
+          </linearGradient>
+        </defs>
+        <rect width="840" height="360" fill="url(#oggySky)"/>
+        <circle cx="715" cy="68" r="38" fill="#fef08a" fill-opacity="0.22"/>
+        <path d="M90 105 Q120 75 155 95 Q195 70 225 102 Q255 102 250 125 H75 Z" fill="#ffffff" fill-opacity="0.16"/>
+        <rect x="0" y="218" width="840" height="142" fill="url(#oggyLawn)"/>
+        <!-- Oggy Villa Silhouette & Scarlet Couch Roof -->
+        <rect x="498" y="138" width="276" height="156" rx="4" fill="#fff1f2" stroke="#1e293b" stroke-width="3"/>
+        <polygon points="472,140 636,44 800,140" fill="#e11d48" stroke="#1e293b" stroke-width="3"/>
+        <rect x="540" y="168" width="60" height="54" rx="8" fill="#38bdf8" stroke="#1e293b" stroke-width="2.5"/>
+        <line x1="570" y1="168" x2="570" y2="222" stroke="#e0f2fe" stroke-width="2"/>
+        <rect x="652" y="166" width="66" height="96" rx="33" fill="#be123c" stroke="#1e293b" stroke-width="2.5"/>
+        <circle cx="702" cy="215" r="4" fill="#fde047"/>
         <!-- Comic Starburst & Playful Antenna Silhouettes -->
-        <polygon points="395,90 422,52 440,86 480,68 456,108 492,126 450,136 458,176 422,146 385,168 400,126 364,108" fill="#fde047" stroke="#09090b" stroke-width="3"/>
-        <circle cx="428" cy="112" r="14" fill="#a855f7" stroke="#09090b" stroke-width="3"/>
-        <path d="M422 98 Q410 75 400 72 M434 98 Q446 75 456 72" stroke="#09090b" stroke-width="2.5" fill="none"/>
+        <polygon points="402,94 426,56 442,88 478,72 456,110 490,126 450,136 458,174 424,146 388,166 402,126 368,108" fill="#fde047" stroke="#1e293b" stroke-width="2.5"/>
+        <circle cx="428" cy="112" r="13" fill="#9333ea" stroke="#1e293b" stroke-width="2.5"/>
+        <path d="M422 99 Q412 78 400 74 M434 99 Q444 78 456 74" stroke="#1e293b" stroke-width="2" fill="none" stroke-linecap="round"/>
       `;
     case 'cartoon-tom-jerry':
       return `
-        <rect width="840" height="360" fill="#9a6b42"/>
-        <!-- Warm Kitchen Wainscoting & Floor -->
-        <rect x="0" y="0" width="840" height="175" fill="#fef3c7"/>
-        <line x1="0" y1="175" x2="840" y2="175" stroke="#451a03" stroke-width="6"/>
-        <rect x="0" y="175" width="840" height="75" fill="#d97706" opacity="0.28"/>
+        <defs>
+          <linearGradient id="tjWall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fffbeb"/>
+            <stop offset="100%" stop-color="#fde68a"/>
+          </linearGradient>
+          <linearGradient id="tjFloor" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#9a6b42"/>
+            <stop offset="100%" stop-color="#5c3a1e"/>
+          </linearGradient>
+        </defs>
+        <rect width="840" height="360" fill="url(#tjFloor)"/>
+        <rect x="0" y="0" width="840" height="180" fill="url(#tjWall)"/>
+        <path d="M180 0 V180 M360 0 V180 M540 0 V180 M720 0 V180" stroke="#f59e0b" stroke-opacity="0.18" stroke-width="1.5"/>
+        <rect x="0" y="172" width="840" height="14" fill="#78350f"/>
+        <line x1="0" y1="186" x2="840" y2="186" stroke="#451a03" stroke-width="3"/>
         <!-- Arched Mouse Hole & Golden Cheese -->
-        <path d="M585 245 V165 A55 55 0 0 1 695 165 V245 Z" fill="#1c1917" stroke="#451a03" stroke-width="5"/>
-        <polygon points="510,235 572,202 572,238" fill="#facc15" stroke="#1c1917" stroke-width="3.5"/>
-        <circle cx="548" cy="222" r="4" fill="#b45309"/>
-        <circle cx="560" cy="216" r="3" fill="#b45309"/>
-        <!-- Comic ACME Gag Anvil -->
-        <path d="M425 90 H525 L505 130 H445 Z" fill="#334155" stroke="#09090b" stroke-width="4"/>
-        <text x="475" y="114" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" font-weight="900" fill="#fde047">ACME</text>
+        <path d="M585 246 V164 A55 55 0 0 1 695 164 V246 Z" fill="#1c1917" stroke="#451a03" stroke-width="4"/>
+        <path d="M598 244 V168 A42 42 0 0 1 682 168 V244 Z" fill="#09090b"/>
+        <polygon points="505,236 570,198 570,240" fill="#facc15" stroke="#451a03" stroke-width="2.5"/>
+        <circle cx="546" cy="222" r="4.5" fill="#d97706"/>
+        <circle cx="559" cy="216" r="3" fill="#d97706"/>
+        <!-- Vintage ACME Gag Weight -->
+        <path d="M430 88 H522 L502 128 H450 Z" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+        <text x="476" y="112" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" font-weight="900" fill="#fde047">ACME</text>
       `;
     case 'cartoon-ben10-omnitrix':
       return `
+        <defs>
+          <radialGradient id="omnitrixCoreGlow" cx="73%" cy="42%" r="42%">
+            <stop offset="0%" stop-color="#4ade80" stop-opacity="0.45"/>
+            <stop offset="60%" stop-color="#16a34a" stop-opacity="0.14"/>
+            <stop offset="100%" stop-color="#051409" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
         <rect width="840" height="360" fill="#051409"/>
-        <!-- Bellwood Circuit Grid -->
-        <path d="M0 90 H840 M0 270 H840 M420 0 V360 M720 0 V360" stroke="#166534" stroke-opacity="0.38" stroke-width="1.5"/>
-        <!-- Giant Omnitrix Core Dial -->
-        <circle cx="620" cy="148" r="108" fill="#111827" stroke="#22c55e" stroke-width="6"/>
-        <circle cx="620" cy="148" r="88" fill="#052e16" stroke="#86efac" stroke-width="2"/>
-        <polygon points="546,74 694,74 636,148 694,222 546,222 604,148" fill="#22c55e" stroke="#f0fdf4" stroke-width="3"/>
-        <circle cx="620" cy="148" r="102" fill="none" stroke="#4ade80" stroke-width="2" stroke-dasharray="14 8"/>
+        <rect width="840" height="360" fill="url(#omnitrixCoreGlow)"/>
+        <path d="M0 90 H840 M0 270 H840 M420 0 V360 M720 0 V360" stroke="#166534" stroke-opacity="0.34" stroke-width="1.2"/>
+        <!-- Omnitrix Core Dial -->
+        <circle cx="620" cy="148" r="106" fill="#0b1215" stroke="#22c55e" stroke-width="4.5"/>
+        <circle cx="620" cy="148" r="88" fill="#052e16" stroke="#86efac" stroke-width="1.5"/>
+        <polygon points="550,78 690,78 634,148 690,218 550,218 606,148" fill="#22c55e" stroke="#f0fdf4" stroke-width="2.5"/>
+        <circle cx="620" cy="148" r="98" fill="none" stroke="#4ade80" stroke-width="2" stroke-dasharray="14 8"/>
       `;
     case 'cartoon-spongebob-reef':
       return `
         <defs>
           <linearGradient id="bikiniOcean" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#0ea5e9"/>
-            <stop offset="70%" stop-color="#0284c7"/>
-            <stop offset="100%" stop-color="#fef08a"/>
+            <stop offset="0%" stop-color="#0284c7"/>
+            <stop offset="68%" stop-color="#0369a1"/>
+            <stop offset="100%" stop-color="#fde047"/>
           </linearGradient>
         </defs>
         <rect width="840" height="360" fill="url(#bikiniOcean)"/>
-        <!-- Cartoon Sky Flowers -->
-        <circle cx="420" cy="65" r="24" fill="none" stroke="#fde047" stroke-width="8" stroke-dasharray="6 10" opacity="0.72"/>
-        <circle cx="745" cy="78" r="20" fill="none" stroke="#f472b6" stroke-width="7" stroke-dasharray="5 9" opacity="0.72"/>
+        <circle cx="420" cy="65" r="24" fill="none" stroke="#fde047" stroke-width="8" stroke-dasharray="6 10" opacity="0.65"/>
+        <circle cx="745" cy="78" r="20" fill="none" stroke="#f472b6" stroke-width="7" stroke-dasharray="5 9" opacity="0.65"/>
         <!-- Pineapple House Dome -->
-        <path d="M580 105 L560 65 L595 85 L620 50 L645 85 L680 65 L660 105 Z" fill="#16a34a" stroke="#052e16" stroke-width="3"/>
-        <ellipse cx="620" cy="175" rx="68" ry="82" fill="#f59e0b" stroke="#451a03" stroke-width="4"/>
-        <path d="M565 140 L675 210 M565 210 L675 140" stroke="#b45309" stroke-width="3" opacity="0.65"/>
-        <circle cx="620" cy="162" r="16" fill="#38bdf8" stroke="#1e293b" stroke-width="4"/>
-        <!-- Reef Bubbles -->
-        <circle cx="485" cy="145" r="14" fill="#e0f2fe" fill-opacity="0.35" stroke="#ffffff" stroke-width="2"/>
-        <circle cx="515" cy="95" r="9" fill="#e0f2fe" fill-opacity="0.35" stroke="#ffffff" stroke-width="2"/>
+        <path d="M582 106 L562 66 L596 86 L620 50 L644 86 L678 66 L658 106 Z" fill="#16a34a" stroke="#052e16" stroke-width="2.5"/>
+        <ellipse cx="620" cy="176" rx="68" ry="82" fill="#f59e0b" stroke="#451a03" stroke-width="3"/>
+        <path d="M565 140 L675 210 M565 210 L675 140" stroke="#b45309" stroke-width="2.5" opacity="0.6"/>
+        <circle cx="620" cy="162" r="16" fill="#38bdf8" stroke="#1e293b" stroke-width="3"/>
+        <circle cx="485" cy="145" r="14" fill="#e0f2fe" fill-opacity="0.3" stroke="#ffffff" stroke-width="1.8"/>
+        <circle cx="515" cy="95" r="9" fill="#e0f2fe" fill-opacity="0.3" stroke="#ffffff" stroke-width="1.8"/>
       `;
     case 'cartoon-scooby-mystery':
       return `
-        <rect width="840" height="360" fill="#101830"/>
-        <circle cx="680" cy="95" r="54" fill="#fef08a" opacity="0.88"/>
-        <!-- Psychedelic Mystery Machine Stripe Band & Van Silhouette -->
-        <path d="M0 195 Q210 155 420 195 T840 195 L840 245 L0 245 Z" fill="#0d9488"/>
-        <path d="M0 215 Q210 175 420 215 T840 215" fill="none" stroke="#a3e635" stroke-width="10"/>
-        <rect x="495" y="135" width="190" height="92" rx="18" fill="#2dd4bf" stroke="#09090b" stroke-width="4"/>
-        <rect x="520" y="150" width="52" height="34" rx="6" fill="#e0f2fe" stroke="#09090b" stroke-width="3"/>
-        <circle cx="545" cy="227" r="20" fill="#18181b" stroke="#f97316" stroke-width="4"/>
-        <circle cx="645" cy="227" r="20" fill="#18181b" stroke="#f97316" stroke-width="4"/>
-        <!-- Gold SD Dog Tag Diamond -->
-        <polygon points="755,155 785,185 755,215 725,185" fill="#facc15" stroke="#09090b" stroke-width="3.5"/>
-        <text x="755" y="191" text-anchor="middle" font-family="ui-monospace, monospace" font-size="14" font-weight="900" fill="#09090b">SD</text>
+        <defs>
+          <linearGradient id="scoobyNight" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0b1124"/>
+            <stop offset="100%" stop-color="#17254a"/>
+          </linearGradient>
+        </defs>
+        <rect width="840" height="360" fill="url(#scoobyNight)"/>
+        <circle cx="690" cy="92" r="52" fill="#fef08a" fill-opacity="0.88"/>
+        <path d="M0 198 Q210 158 420 198 T840 198 L840 248 L0 248 Z" fill="#0d9488"/>
+        <path d="M0 218 Q210 178 420 218 T840 218" fill="none" stroke="#a3e635" stroke-width="9"/>
+        <rect x="495" y="136" width="190" height="90" rx="16" fill="#2dd4bf" stroke="#0f172a" stroke-width="3"/>
+        <rect x="520" y="150" width="52" height="34" rx="6" fill="#e0f2fe" stroke="#0f172a" stroke-width="2.5"/>
+        <circle cx="545" cy="227" r="19" fill="#18181b" stroke="#f97316" stroke-width="3.5"/>
+        <circle cx="645" cy="227" r="19" fill="#18181b" stroke="#f97316" stroke-width="3.5"/>
+        <polygon points="755,155 785,185 755,215 725,185" fill="#facc15" stroke="#0f172a" stroke-width="3"/>
+        <text x="755" y="190" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="900" fill="#0f172a">SD</text>
       `;
     case 'cartoon-powerpuff-sky':
       return `
-        <rect width="840" height="360" fill="#fdf2f8"/>
+        <defs>
+          <linearGradient id="ppgSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fdf2f8"/>
+            <stop offset="100%" stop-color="#fce7f3"/>
+          </linearGradient>
+        </defs>
+        <rect width="840" height="360" fill="url(#ppgSky)"/>
         <!-- Townsville Skyline -->
-        <rect x="460" y="135" width="52" height="225" fill="#fbcfe8" stroke="#18181b" stroke-width="2.5"/>
-        <rect x="520" y="95" width="64" height="265" fill="#bae6fd" stroke="#18181b" stroke-width="2.5"/>
-        <rect x="592" y="125" width="58" height="235" fill="#bbf7d0" stroke="#18181b" stroke-width="2.5"/>
-        <rect x="658" y="108" width="62" height="252" fill="#fde68a" stroke="#18181b" stroke-width="2.5"/>
-        <!-- Tri-Color Speed Arcs (Blossom, Bubbles, Buttercup) -->
-        <path d="M0 110 Q410 40 840 165" fill="none" stroke="#f43f5e" stroke-width="22"/>
-        <path d="M0 136 Q410 66 840 191" fill="none" stroke="#38bdf8" stroke-width="22"/>
-        <path d="M0 162 Q410 92 840 217" fill="none" stroke="#4ade80" stroke-width="22"/>
+        <rect x="460" y="135" width="52" height="225" rx="4" fill="#fbcfe8" stroke="#334155" stroke-width="2"/>
+        <rect x="520" y="95" width="64" height="265" rx="4" fill="#bae6fd" stroke="#334155" stroke-width="2"/>
+        <rect x="592" y="125" width="58" height="235" rx="4" fill="#bbf7d0" stroke="#334155" stroke-width="2"/>
+        <rect x="658" y="108" width="62" height="252" rx="4" fill="#fde68a" stroke="#334155" stroke-width="2"/>
+        <!-- Tri-Color Speed Arcs -->
+        <path d="M0 110 Q410 40 840 165" fill="none" stroke="#f43f5e" stroke-width="20"/>
+        <path d="M0 136 Q410 66 840 191" fill="none" stroke="#38bdf8" stroke-width="20"/>
+        <path d="M0 162 Q410 92 840 217" fill="none" stroke="#4ade80" stroke-width="20"/>
       `;
     case 'cartoon-dexter-lab':
       return `
-        <rect width="840" height="360" fill="#131926"/>
-        <!-- Hazard Stripes + Atomic Helix + Bubbling Beakers -->
-        <rect x="0" y="0" width="840" height="16" fill="#facc15"/>
-        <ellipse cx="640" cy="145" rx="95" ry="32" fill="none" stroke="#34d399" stroke-width="3" transform="rotate(28 640 145)"/>
-        <ellipse cx="640" cy="145" rx="95" ry="32" fill="none" stroke="#a855f7" stroke-width="3" transform="rotate(-28 640 145)"/>
-        <circle cx="640" cy="145" r="14" fill="#38bdf8"/>
-        <polygon points="485,220 515,155 535,155 565,220" fill="#34d399" fill-opacity="0.72" stroke="#e2e8f0" stroke-width="3"/>
+        <defs>
+          <linearGradient id="dexterWall" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#111622"/>
+            <stop offset="100%" stop-color="#1f293d"/>
+          </linearGradient>
+          <radialGradient id="dexterGlow" cx="72%" cy="42%" r="36%">
+            <stop offset="0%" stop-color="#34d399" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#111622" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="840" height="360" fill="url(#dexterWall)"/>
+        <rect width="840" height="360" fill="url(#dexterGlow)"/>
+        <rect x="0" y="0" width="840" height="12" fill="#facc15"/>
+        <ellipse cx="640" cy="145" rx="95" ry="32" fill="none" stroke="#34d399" stroke-width="2.5" transform="rotate(28 640 145)"/>
+        <ellipse cx="640" cy="145" rx="95" ry="32" fill="none" stroke="#a855f7" stroke-width="2.5" transform="rotate(-28 640 145)"/>
+        <circle cx="640" cy="145" r="13" fill="#38bdf8"/>
+        <polygon points="485,220 515,155 535,155 565,220" fill="#34d399" fill-opacity="0.72" stroke="#e2e8f0" stroke-width="2.5"/>
       `;
     case 'cartoon-courage-farm':
       return `
@@ -732,25 +783,29 @@ function renderCartoonSceneArtwork(id: CartoonThemeId, spec: VisualThemeCatalogI
         </defs>
         <rect width="840" height="360" fill="url(#nowhereSky)"/>
         <circle cx="485" cy="98" r="56" fill="#fef08a" opacity="0.9"/>
-        <!-- Crooked Windmill + Farmhouse -->
         <polygon points="565,245 588,125 608,125 630,245" fill="#1f0d2b"/>
         <path d="M540 85 L655 185 M548 185 L648 85" stroke="#1f0d2b" stroke-width="8" stroke-linecap="round"/>
-        <polygon points="665,245 665,172 720,132 775,172 775,245" fill="#180a22" stroke="#f472b6" stroke-width="2.5"/>
+        <polygon points="665,245 665,172 720,132 775,172 775,245" fill="#180a22" stroke="#f472b6" stroke-width="2"/>
         <rect x="705" y="182" width="28" height="28" fill="#fde047"/>
       `;
     case 'cartoon-johnny-bravo':
       return `
-        <rect width="840" height="360" fill="#facc15"/>
+        <defs>
+          <linearGradient id="jbGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fde047"/>
+            <stop offset="100%" stop-color="#eab308"/>
+          </linearGradient>
+        </defs>
+        <rect width="840" height="360" fill="url(#jbGold)"/>
         ${Array.from({ length: 12 }, (_, i) => {
           const a = (i / 12) * Math.PI * 2;
-          return `<polygon points="620,145 ${(620 + Math.cos(a) * 420).toFixed(1)},${(145 + Math.sin(a) * 420).toFixed(1)} ${(620 + Math.cos(a + 0.16) * 420).toFixed(1)},${(145 + Math.sin(a + 0.16) * 420).toFixed(1)}" fill="#f97316" opacity="0.36"/>`;
+          return `<polygon points="620,145 ${(620 + Math.cos(a) * 420).toFixed(1)},${(145 + Math.sin(a) * 420).toFixed(1)} ${(620 + Math.cos(a + 0.16) * 420).toFixed(1)},${(145 + Math.sin(a + 0.16) * 420).toFixed(1)}" fill="#f97316" opacity="0.32"/>`;
         }).join('')}
-        <!-- Sleek Jet-Black Sunglasses Silhouette -->
-        <polygon points="485,112 612,112 595,165 505,165" fill="#09090b" stroke="#ffffff" stroke-width="3"/>
-        <polygon points="628,112 755,112 735,165 645,165" fill="#09090b" stroke="#ffffff" stroke-width="3"/>
+        <polygon points="485,112 612,112 595,165 505,165" fill="#09090b" stroke="#ffffff" stroke-width="2.5"/>
+        <polygon points="628,112 755,112 735,165 645,165" fill="#09090b" stroke="#ffffff" stroke-width="2.5"/>
         <rect x="608" y="116" width="24" height="10" fill="#09090b"/>
-        <line x1="510" y1="122" x2="542" y2="154" stroke="#ffffff" stroke-width="4" stroke-opacity="0.65"/>
-        <line x1="652" y1="122" x2="684" y2="154" stroke="#ffffff" stroke-width="4" stroke-opacity="0.65"/>
+        <line x1="510" y1="122" x2="542" y2="154" stroke="#ffffff" stroke-width="3.5" stroke-opacity="0.65"/>
+        <line x1="652" y1="122" x2="684" y2="154" stroke="#ffffff" stroke-width="3.5" stroke-opacity="0.65"/>
       `;
     case 'cartoon-looney-stage':
       return `
@@ -759,73 +814,94 @@ function renderCartoonSceneArtwork(id: CartoonThemeId, spec: VisualThemeCatalogI
         <circle cx="600" cy="160" r="190" fill="#dc2626"/>
         <circle cx="600" cy="160" r="140" fill="#ea580c"/>
         <circle cx="600" cy="160" r="95" fill="#f59e0b"/>
-        <circle cx="600" cy="160" r="54" fill="#18181b" stroke="#fde047" stroke-width="4"/>
-        <text x="600" y="166" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="900" fill="#fde047">ACME</text>
+        <circle cx="600" cy="160" r="54" fill="#18181b" stroke="#fde047" stroke-width="3.5"/>
+        <text x="600" y="165" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="900" fill="#fde047">ACME</text>
       `;
     case 'cartoon-pokemon-stadium':
       return `
-        <rect width="840" height="360" fill="#dc2626"/>
+        <defs>
+          <linearGradient id="pokeRedTop" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#991b1b"/>
+            <stop offset="100%" stop-color="#dc2626"/>
+          </linearGradient>
+        </defs>
+        <rect width="840" height="360" fill="url(#pokeRedTop)"/>
         <rect x="0" y="175" width="840" height="185" fill="#f8fafc"/>
-        <rect x="0" y="167" width="840" height="16" fill="#0f172a"/>
-        <circle cx="620" cy="175" r="54" fill="#ffffff" stroke="#0f172a" stroke-width="14"/>
-        <circle cx="620" cy="175" r="22" fill="#facc15" stroke="#0f172a" stroke-width="4"/>
-        <!-- Thunderbolt Arcs -->
-        <path d="M470 50 L435 120 L485 120 L445 190" fill="none" stroke="#fde047" stroke-width="7" stroke-linecap="round"/>
-        <path d="M745 45 L710 115 L760 115 L720 185" fill="none" stroke="#fde047" stroke-width="7" stroke-linecap="round"/>
+        <rect x="0" y="168" width="840" height="14" fill="#0f172a"/>
+        <circle cx="620" cy="175" r="52" fill="#ffffff" stroke="#0f172a" stroke-width="12"/>
+        <circle cx="620" cy="175" r="20" fill="#facc15" stroke="#0f172a" stroke-width="3.5"/>
+        <path d="M470 50 L435 120 L485 120 L445 190" fill="none" stroke="#fde047" stroke-width="6" stroke-linecap="round"/>
+        <path d="M745 45 L710 115 L760 115 L720 185" fill="none" stroke="#fde047" stroke-width="6" stroke-linecap="round"/>
       `;
     case 'cartoon-avatar-elements':
       return `
-        <rect width="840" height="360" fill="#0c2030"/>
-        <!-- Four Nation Elemental Rings -->
-        <circle cx="520" cy="120" r="46" fill="#0284c7" fill-opacity="0.4" stroke="#38bdf8" stroke-width="3"/>
-        <circle cx="615" cy="95" r="46" fill="#15803d" fill-opacity="0.4" stroke="#4ade80" stroke-width="3"/>
-        <circle cx="710" cy="120" r="46" fill="#b91c1c" fill-opacity="0.4" stroke="#fb923c" stroke-width="3"/>
-        <!-- Glowing Cyan Avatar Airbender Arrow -->
-        <polygon points="615,215 580,175 600,175 600,125 630,125 630,175 650,175" fill="#bae6fd" stroke="#38bdf8" stroke-width="3"/>
+        <defs>
+          <linearGradient id="avatarTemple" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#091826"/>
+            <stop offset="100%" stop-color="#163b57"/>
+          </linearGradient>
+        </defs>
+        <rect width="840" height="360" fill="url(#avatarTemple)"/>
+        <circle cx="520" cy="120" r="46" fill="#0284c7" fill-opacity="0.35" stroke="#38bdf8" stroke-width="2.5"/>
+        <circle cx="615" cy="95" r="46" fill="#15803d" fill-opacity="0.35" stroke="#4ade80" stroke-width="2.5"/>
+        <circle cx="710" cy="120" r="46" fill="#b91c1c" fill-opacity="0.35" stroke="#fb923c" stroke-width="2.5"/>
+        <polygon points="615,215 580,175 600,175 600,125 630,125 630,175 650,175" fill="#bae6fd" stroke="#38bdf8" stroke-width="2.5"/>
       `;
     case 'cartoon-doraemon-pocket':
       return `
-        <rect width="840" height="360" fill="#0284c7"/>
-        <!-- Bright Pink Anywhere Door Opening into Starry Space -->
-        <rect x="570" y="55" width="136" height="205" rx="8" fill="#ec4899" stroke="#09090b" stroke-width="5"/>
+        <defs>
+          <linearGradient id="doraSky" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0369a1"/>
+            <stop offset="100%" stop-color="#38bdf8"/>
+          </linearGradient>
+        </defs>
+        <rect width="840" height="360" fill="url(#doraSky)"/>
+        <rect x="570" y="55" width="136" height="205" rx="8" fill="#ec4899" stroke="#1e293b" stroke-width="3.5"/>
         <rect x="588" y="75" width="100" height="180" rx="4" fill="#0f172a"/>
         <circle cx="622" cy="125" r="3" fill="#fde047"/>
         <circle cx="662" cy="162" r="2.5" fill="#ffffff"/>
         <circle cx="640" cy="105" r="2" fill="#38bdf8"/>
-        <!-- Golden Bell Emblem -->
-        <circle cx="475" cy="145" r="28" fill="#facc15" stroke="#09090b" stroke-width="4"/>
-        <line x1="452" y1="145" x2="498" y2="145" stroke="#09090b" stroke-width="4"/>
-        <circle cx="475" cy="158" r="5" fill="#09090b"/>
+        <circle cx="475" cy="145" r="26" fill="#facc15" stroke="#1e293b" stroke-width="3"/>
+        <line x1="454" y1="145" x2="496" y2="145" stroke="#1e293b" stroke-width="3"/>
+        <circle cx="475" cy="157" r="4.5" fill="#1e293b"/>
       `;
     case 'cartoon-shinchan-kasukabe':
       return `
         <rect width="840" height="360" fill="#166534"/>
         <pattern id="chocobiHex" width="32" height="32" patternUnits="userSpaceOnUse">
-          <polygon points="16,2 30,10 30,22 16,30 2,22 2,10" fill="#f472b6" fill-opacity="0.22" stroke="#4ade80" stroke-width="1"/>
+          <polygon points="16,2 30,10 30,22 16,30 2,22 2,10" fill="#f472b6" fill-opacity="0.2" stroke="#4ade80" stroke-width="1"/>
         </pattern>
         <rect width="840" height="360" fill="url(#chocobiHex)"/>
-        <!-- Action Mask Starburst -->
-        <polygon points="595,55 622,115 688,118 638,162 654,226 595,192 536,226 552,162 502,118 568,115" fill="#f43f5e" stroke="#fde047" stroke-width="5"/>
-        <circle cx="595" cy="148" r="28" fill="#fde047"/>
+        <polygon points="595,55 622,115 688,118 638,162 654,226 595,192 536,226 552,162 502,118 568,115" fill="#f43f5e" stroke="#fde047" stroke-width="4"/>
+        <circle cx="595" cy="148" r="26" fill="#fde047"/>
       `;
     case 'cartoon-phineas-ferb':
       return `
-        <rect width="840" height="360" fill="#1d4ed8"/>
-        <!-- Danville Blueprint Coaster Track Loop -->
+        <defs>
+          <linearGradient id="pfSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1d4ed8"/>
+            <stop offset="100%" stop-color="#38bdf8"/>
+          </linearGradient>
+        </defs>
+        <rect width="840" height="360" fill="url(#pfSky)"/>
         <path d="M0 190 Q240 160 440 140 C560 125 650 35 615 110 C580 185 690 215 840 90" fill="none" stroke="#fb923c" stroke-width="10"/>
-        <path d="M0 190 Q240 160 440 140 C560 125 650 35 615 110 C580 185 690 215 840 90" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="10 8"/>
+        <path d="M0 190 Q240 160 440 140 C560 125 650 35 615 110 C580 185 690 215 840 90" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="10 8"/>
         <rect x="0" y="245" width="840" height="115" fill="#16a34a"/>
       `;
     case 'cartoon-adventure-ooo':
       return `
-        <rect width="840" height="360" fill="#0ea5e9"/>
-        <!-- Rolling Land of Ooo Hills & Ice Kingdom Spires -->
-        <polygon points="560,240 620,65 675,240" fill="#e0f2fe" stroke="#0c4a6e" stroke-width="3"/>
-        <polygon points="655,240 725,95 795,240" fill="#bae6fd" stroke="#0c4a6e" stroke-width="3"/>
-        <path d="M0 245 Q220 175 450 235 T840 220 L840 360 L0 360 Z" fill="#22c55e" stroke="#14532d" stroke-width="4"/>
-        <!-- Finn Sword Silhouette -->
-        <rect x="492" y="105" width="12" height="110" fill="#f8fafc" stroke="#09090b" stroke-width="3"/>
-        <rect x="476" y="182" width="44" height="12" rx="4" fill="#facc15" stroke="#09090b" stroke-width="3"/>
+        <defs>
+          <linearGradient id="oooSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0284c7"/>
+            <stop offset="100%" stop-color="#38bdf8"/>
+          </linearGradient>
+        </defs>
+        <rect width="840" height="360" fill="url(#oooSky)"/>
+        <polygon points="560,240 620,65 675,240" fill="#e0f2fe" stroke="#0c4a6e" stroke-width="2.5"/>
+        <polygon points="655,240 725,95 795,240" fill="#bae6fd" stroke="#0c4a6e" stroke-width="2.5"/>
+        <path d="M0 245 Q220 175 450 235 T840 220 L840 360 L0 360 Z" fill="#22c55e" stroke="#14532d" stroke-width="3"/>
+        <rect x="492" y="105" width="12" height="110" fill="#f8fafc" stroke="#1e293b" stroke-width="2.5"/>
+        <rect x="476" y="182" width="44" height="12" rx="4" fill="#facc15" stroke="#1e293b" stroke-width="2.5"/>
       `;
   }
   return `<rect width="840" height="360" fill="${c.bg1}"/>`;

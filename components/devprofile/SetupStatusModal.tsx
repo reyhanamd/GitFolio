@@ -72,12 +72,13 @@ export default function SetupStatusModal({ open, health, onClose }: SetupStatusM
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-2xl border-2 border-[var(--studio-border)] bg-[var(--studio-surface)] p-6 shadow-[6px_6px_0_var(--studio-shadow)]">
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--studio-border-soft)] pb-4">
+      <div className="max-h-[90dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-t-2xl border border-[var(--studio-border-soft)] bg-[var(--studio-surface)] p-4 pb-safe shadow-xl sm:rounded-2xl sm:p-6">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--studio-border-strong)] sm:hidden" />
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--studio-border-soft)] pb-3.5 sm:pb-4">
           <div>
-            <h2 id="setup-modal-title" className="font-display text-lg font-bold text-[var(--studio-ink)]">
+            <h2 id="setup-modal-title" className="font-display text-base font-bold text-[var(--studio-ink)] sm:text-lg">
               Integrations &amp; Configuration
             </h2>
             <p className="mt-1 text-xs text-[var(--studio-muted)]">
@@ -88,7 +89,7 @@ export default function SetupStatusModal({ open, health, onClose }: SetupStatusM
             type="button"
             aria-label="Close integrations modal"
             onClick={onClose}
-            className="rounded-lg p-1 text-[var(--studio-muted)] hover:bg-[var(--studio-surface-alt)] hover:text-[var(--studio-link)]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--studio-muted)] hover:bg-[var(--studio-surface-alt)] hover:text-[var(--studio-link)] sm:h-8 sm:w-8"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -163,7 +164,7 @@ export default function SetupStatusModal({ open, health, onClose }: SetupStatusM
           <button
             type="button"
             onClick={onClose}
-            className="h-9 rounded-lg border-2 border-[var(--studio-border)] bg-[var(--studio-accent)] px-5 text-xs font-semibold text-[var(--studio-accent-fg)] shadow-[2px_2px_0_var(--studio-shadow)] hover:bg-[var(--studio-accent-hover)]"
+            className="h-11 w-full rounded-xl border border-[var(--studio-accent)] bg-[var(--studio-accent)] px-5 text-sm font-semibold text-[var(--studio-accent-fg)] shadow-xs transition-colors hover:bg-[var(--studio-accent-hover)] sm:h-9 sm:w-auto sm:rounded-lg sm:text-xs"
           >
             Done
           </button>

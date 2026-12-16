@@ -50,11 +50,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#1d1030',
       uiInk: '#faf5ff',
       uiMuted: '#c4b5fd',
-      uiBorder: '#7e22ce',
+      uiBorder: '#3b1c6e',
       uiAccent: '#c084fc',
       uiAccentHover: '#a855f7',
       uiAccentFg: '#090510',
-      uiShadow: '#ef4444',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#f472b6',
     },
   }),
@@ -87,11 +87,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#17203d',
       uiInk: '#f0f9ff',
       uiMuted: '#93c5fd',
-      uiBorder: '#4f46e5',
+      uiBorder: '#262f5c',
       uiAccent: '#38bdf8',
       uiAccentHover: '#0ea5e9',
       uiAccentFg: '#07111e',
-      uiShadow: '#a855f7',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#7dd3fc',
     },
   }),
@@ -124,11 +124,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#261845',
       uiInk: '#fefce8',
       uiMuted: '#ddd6fe',
-      uiBorder: '#9333ea',
+      uiBorder: '#3c216e',
       uiAccent: '#facc15',
       uiAccentHover: '#eab308',
       uiAccentFg: '#140c24',
-      uiShadow: '#e2e8f0',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#fde047',
     },
   }),
@@ -161,11 +161,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#121d38',
       uiInk: '#f0f9ff',
       uiMuted: '#94a3b8',
-      uiBorder: '#2563eb',
+      uiBorder: '#1e3a6e',
       uiAccent: '#7dd3fc',
       uiAccentHover: '#38bdf8',
       uiAccentFg: '#050812',
-      uiShadow: '#e2e8f0',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#93c5fd',
     },
   }),
@@ -198,11 +198,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#2e0e10',
       uiInk: '#fff7ed',
       uiMuted: '#fdba74',
-      uiBorder: '#dc2626',
+      uiBorder: '#4d1919',
       uiAccent: '#fb923c',
       uiAccentHover: '#f97316',
       uiAccentFg: '#160708',
-      uiShadow: '#ef4444',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#fca5a5',
     },
   }),
@@ -235,11 +235,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#1b1118',
       uiInk: '#f8fafc',
       uiMuted: '#cbd5e1',
-      uiBorder: '#b91c1c',
+      uiBorder: '#42161f',
       uiAccent: '#ef4444',
       uiAccentHover: '#dc2626',
       uiAccentFg: '#ffffff',
-      uiShadow: '#ef4444',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#fca5a5',
     },
   }),
@@ -272,11 +272,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#172b23',
       uiInk: '#ecfdf5',
       uiMuted: '#a7f3d0',
-      uiBorder: '#10b981',
+      uiBorder: '#163d30',
       uiAccent: '#34d399',
       uiAccentHover: '#10b981',
       uiAccentFg: '#05140e',
-      uiShadow: '#34d399',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#6ee7b7',
     },
   }),
@@ -309,11 +309,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#1e1e2a',
       uiInk: '#fafafa',
       uiMuted: '#d4d4d8',
-      uiBorder: '#facc15',
+      uiBorder: '#3a3420',
       uiAccent: '#fde047',
       uiAccentHover: '#eab308',
       uiAccentFg: '#09090b',
-      uiShadow: '#ef4444',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#fef08a',
     },
   }),
@@ -346,11 +346,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#20183d',
       uiInk: '#f8fafc',
       uiMuted: '#cbd5e1',
-      uiBorder: '#60a5fa',
+      uiBorder: '#263866',
       uiAccent: '#60a5fa',
       uiAccentHover: '#3b82f6',
       uiAccentFg: '#09090b',
-      uiShadow: '#f97316',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#93c5fd',
     },
   }),
@@ -383,11 +383,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#160d36',
       uiInk: '#f5f3ff',
       uiMuted: '#c4b5fd',
-      uiBorder: '#8b5cf6',
+      uiBorder: '#36236b',
       uiAccent: '#a78bfa',
       uiAccentHover: '#8b5cf6',
       uiAccentFg: '#070412',
-      uiShadow: '#22d3ee',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#67e8f9',
     },
   }),
@@ -420,11 +420,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#2a0f15',
       uiInk: '#fff1f2',
       uiMuted: '#fda4af',
-      uiBorder: '#e11d48',
+      uiBorder: '#4f1625',
       uiAccent: '#f43f5e',
       uiAccentHover: '#e11d48',
       uiAccentFg: '#ffffff',
-      uiShadow: '#fbbf24',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#fbbf24',
     },
   }),
@@ -457,11 +457,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#0e3020',
       uiInk: '#f0fdf4',
       uiMuted: '#86efac',
-      uiBorder: '#22c55e',
+      uiBorder: '#164526',
       uiAccent: '#22c55e',
       uiAccentHover: '#16a34a',
       uiAccentFg: '#05140d',
-      uiShadow: '#38bdf8',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#4ade80',
     },
   }),
@@ -494,11 +494,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#2a100a',
       uiInk: '#fffbeb',
       uiMuted: '#fcd34d',
-      uiBorder: '#f59e0b',
+      uiBorder: '#4d2e12',
       uiAccent: '#f59e0b',
       uiAccentHover: '#d97706',
       uiAccentFg: '#140806',
-      uiShadow: '#ef4444',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#fbbf24',
     },
   }),
@@ -531,11 +531,11 @@ export const ANIME_FIGHT_THEMES: Array<VisualThemeCatalogItem<AnimeFightThemeId>
       uiSurfaceAlt: '#17301e',
       uiInk: '#f0fdf4',
       uiMuted: '#bbf7d0',
-      uiBorder: '#4ade80',
+      uiBorder: '#1b4728',
       uiAccent: '#4ade80',
       uiAccentHover: '#22c55e',
       uiAccentFg: '#051409',
-      uiShadow: '#f59e0b',
+      uiShadow: 'rgba(0, 0, 0, 0.45)',
       uiLink: '#86efac',
     },
   }),
@@ -678,9 +678,15 @@ function renderBattleSceneArtwork(id: AnimeFightThemeId, spec: VisualThemeCatalo
       `;
     case 'fight-ichigo-getsuga':
       return `
+        <defs>
+          <radialGradient id="mugetsuGlow" cx="75%" cy="35%" r="48%">
+            <stop offset="0%" stop-color="#ef4444" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="#07070b" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
         <rect width="840" height="360" fill="#07070b"/>
-        <polygon points="0,0 840,0 590,195 0,340" fill="#18070d"/>
-        <!-- Giant Diagonal Black-Crimson Crescent Slash -->
+        <rect width="840" height="360" fill="url(#mugetsuGlow)"/>
+        <polygon points="0,0 840,0 590,195 0,340" fill="#18070d" opacity="0.72"/>
         <path d="M180 340 Q480 145 785 20 Q560 190 315 360 Z" fill="#ef4444"/>
         <path d="M210 340 Q495 165 770 35 Q560 190 305 360 Z" fill="#050507" stroke="#fca5a5" stroke-width="2"/>
         <circle cx="675" cy="112" r="56" fill="#dc2626" fill-opacity="0.24" stroke="#ef4444" stroke-width="2"/>
@@ -694,15 +700,13 @@ function renderBattleSceneArtwork(id: AnimeFightThemeId, spec: VisualThemeCatalo
           </linearGradient>
         </defs>
         <rect width="840" height="360" fill="url(#shiganSky)"/>
-        <!-- Wall Maria & Steel Blade Arcs -->
         <rect x="0" y="210" width="840" height="150" fill="#111d19"/>
-        <circle cx="600" cy="135" r="95" fill="none" stroke="#34d399" stroke-width="3" stroke-dasharray="18 8"/>
-        <circle cx="600" cy="135" r="68" fill="none" stroke="#e2e8f0" stroke-width="4" stroke-dasharray="28 12"/>
-        <line x1="250" y1="260" x2="600" y2="135" stroke="#94a3b8" stroke-width="2"/>
-        <line x1="820" y1="220" x2="600" y2="135" stroke="#94a3b8" stroke-width="2"/>
-        <!-- Emerald Flare -->
+        <circle cx="600" cy="135" r="95" fill="none" stroke="#34d399" stroke-width="2.5" stroke-dasharray="18 8"/>
+        <circle cx="600" cy="135" r="68" fill="none" stroke="#e2e8f0" stroke-width="3.5" stroke-dasharray="28 12"/>
+        <line x1="250" y1="260" x2="600" y2="135" stroke="#94a3b8" stroke-width="1.8"/>
+        <line x1="820" y1="220" x2="600" y2="135" stroke="#94a3b8" stroke-width="1.8"/>
         <circle cx="445" cy="92" r="18" fill="#34d399" opacity="0.88"/>
-        <path d="M445 110 L432 230" stroke="#6ee7b7" stroke-width="3" opacity="0.6"/>
+        <path d="M445 110 L432 230" stroke="#6ee7b7" stroke-width="2.5" opacity="0.6"/>
       `;
     case 'fight-saitama-serious':
       return `
@@ -751,43 +755,66 @@ function renderBattleSceneArtwork(id: AnimeFightThemeId, spec: VisualThemeCatalo
       `;
     case 'fight-yujiro-baki':
       return `
+        <defs>
+          <radialGradient id="demonBackGlow" cx="73%" cy="42%" r="44%">
+            <stop offset="0%" stop-color="#e11d48" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="#120709" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
         <rect width="840" height="360" fill="#120709"/>
-        <!-- Cracked Concrete Arena -->
-        <path d="M420 245 L520 190 L645 215 L770 155 M520 190 L575 110 M645 215 L710 295" fill="none" stroke="#fbbf24" stroke-width="2.5" opacity="0.7"/>
-        <!-- Demon Back Crimson Silhouette Crest -->
-        <circle cx="620" cy="145" r="88" fill="#e11d48" fill-opacity="0.25" stroke="#f43f5e" stroke-width="3"/>
+        <rect width="840" height="360" fill="url(#demonBackGlow)"/>
+        <path d="M420 245 L520 190 L645 215 L770 155 M520 190 L575 110 M645 215 L710 295" fill="none" stroke="#fbbf24" stroke-width="2" opacity="0.65"/>
+        <circle cx="620" cy="145" r="88" fill="#e11d48" fill-opacity="0.24" stroke="#f43f5e" stroke-width="2.5"/>
         <path d="M580 120 L620 148 L660 120 L645 180 L620 165 L595 180 Z" fill="#f43f5e" opacity="0.88"/>
       `;
     case 'fight-deku-overhaul':
       return `
+        <defs>
+          <radialGradient id="ofaGlow" cx="68%" cy="42%" r="46%">
+            <stop offset="0%" stop-color="#22c55e" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="#05140d" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
         <rect width="840" height="360" fill="#05140d"/>
-        <!-- Emerald Full Cowl Lightning Lattice -->
-        <path d="M340 240 L435 155 L410 145 L515 70 L495 145 L625 90 L570 175 L735 120 L645 225" fill="none" stroke="#4ade80" stroke-width="4"/>
-        <path d="M410 260 L540 185 L595 215 L765 85" fill="none" stroke="#38bdf8" stroke-width="2.5" opacity="0.82"/>
+        <rect width="840" height="360" fill="url(#ofaGlow)"/>
+        <path d="M340 240 L435 155 L410 145 L515 70 L495 145 L625 90 L570 175 L735 120 L645 225" fill="none" stroke="#4ade80" stroke-width="3.5"/>
+        <path d="M410 260 L540 185 L595 215 L765 85" fill="none" stroke="#38bdf8" stroke-width="2.2" opacity="0.82"/>
         <circle cx="570" cy="145" r="68" fill="#22c55e" fill-opacity="0.18" stroke="#4ade80" stroke-width="2" stroke-dasharray="8 5"/>
       `;
     case 'fight-sukuna-mahoraga':
       return `
+        <defs>
+          <radialGradient id="shibuyaFurnace" cx="74%" cy="42%" r="48%">
+            <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="#140806" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
         <rect width="840" height="360" fill="#140806"/>
-        <!-- Eight-Handled Dharmachakra Adaptation Wheel -->
-        <circle cx="635" cy="142" r="76" fill="none" stroke="#f59e0b" stroke-width="6"/>
-        <circle cx="635" cy="142" r="16" fill="#f59e0b"/>
+        <rect width="840" height="360" fill="url(#shibuyaFurnace)"/>
+        <circle cx="635" cy="142" r="76" fill="none" stroke="#f59e0b" stroke-width="5.5"/>
+        <circle cx="635" cy="142" r="15" fill="#f59e0b"/>
         ${Array.from({ length: 8 }, (_, i) => {
           const ang = (i / 8) * Math.PI * 2;
           const x2 = 635 + Math.cos(ang) * 92;
           const y2 = 142 + Math.sin(ang) * 92;
-          return `<line x1="635" y1="142" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#fbbf24" stroke-width="4"/>
-                  <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="7" fill="#fde047"/>`;
+          return `<line x1="635" y1="142" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#fbbf24" stroke-width="3.5"/>
+                  <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="6.5" fill="#fde047"/>`;
         }).join('')}
-        <path d="M360 270 Q510 190 660 270" fill="none" stroke="#ef4444" stroke-width="6" opacity="0.65"/>
+        <path d="M360 270 Q510 190 660 270" fill="none" stroke="#ef4444" stroke-width="5" opacity="0.65"/>
       `;
     case 'fight-rocklee-gaara':
       return `
+        <defs>
+          <radialGradient id="gateGlow" cx="70%" cy="42%" r="46%">
+            <stop offset="0%" stop-color="#4ade80" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#0a140d" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
         <rect width="840" height="360" fill="#0a140d"/>
-        <!-- Fifth Gate Aura + Sand Shockwave -->
-        <path d="M380 265 Q555 210 790 250 L840 360 L360 360 Z" fill="#b45309" fill-opacity="0.55"/>
-        <circle cx="595" cy="142" r="82" fill="#4ade80" fill-opacity="0.2" stroke="#4ade80" stroke-width="3"/>
-        <path d="M545 215 Q595 55 645 215" fill="none" stroke="#4ade80" stroke-width="4"/>
+        <rect width="840" height="360" fill="url(#gateGlow)"/>
+        <path d="M380 265 Q555 210 790 250 L840 360 L360 360 Z" fill="#b45309" fill-opacity="0.52"/>
+        <circle cx="595" cy="142" r="82" fill="#4ade80" fill-opacity="0.2" stroke="#4ade80" stroke-width="2.5"/>
+        <path d="M545 215 Q595 55 645 215" fill="none" stroke="#4ade80" stroke-width="3.5"/>
         <path d="M510 195 Q595 25 680 195" fill="none" stroke="#bbf7d0" stroke-width="2" stroke-dasharray="10 6"/>
       `;
   }

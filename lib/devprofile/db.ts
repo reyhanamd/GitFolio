@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import {
   AiReadmeOutput,
@@ -24,20 +25,24 @@ const { DatabaseSync } = require('node:sqlite') as {
   DatabaseSync: new (path: string) => SqliteDatabase;
 };
 
-const DATA_DIR = path.join(process.cwd(), '.data');
-const DB_PATH = path.join(DATA_DIR, 'devprofile.sqlite');
-
 const globalDbKey = '__devprofile_sqlite_db__';
 
-function getDb(): SqliteDatabase {
-  const g = globalThis as unknown as Record<string, SqliteDatabase | undefined>;
-  if (g[globalDbKey]) return g[globalDbKey];
+function getCandidateDbPaths(): string[] {
+  const candidates: string[] = [];
+  if (process.env.DEVPROFILE_DATA_DIR?.trim()) {
+    candidates.push(path.join(process.env.DEVPROFILE_DATA_DIR.trim(), 'devprofile.sqlite'));
+  }
+  candidates.push(path.join(process.cwd(), '.data', 'devprofile.sqlite'));
+  candidates.push(path.join(os.tmpdir(), 'gitfolio-data', 'devprofile.sqlite'));
+  candidates.push(':memory:');
+  return candidates;
+}
 
-  mkdirSync(DATA_DIR, { recursive: true });
-  const db = new DatabaseSync(DB_PATH);
-
+function initSchema(db: SqliteDatabase, isMemory: boolean): void {
+  if (!isMemory) {
+    db.exec('PRAGMA journal_mode = WAL;');
+  }
   db.exec(`
-    PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS analysis_snapshots (
       username TEXT PRIMARY KEY,
       profile_json TEXT NOT NULL,
@@ -57,9 +62,29 @@ function getDb(): SqliteDatabase {
     CREATE INDEX IF NOT EXISTS idx_readme_generations_username_created
       ON readme_generations (username, created_at DESC);
   `);
+}
 
-  g[globalDbKey] = db;
-  return db;
+function getDb(): SqliteDatabase {
+  const g = globalThis as unknown as Record<string, SqliteDatabase | undefined>;
+  if (g[globalDbKey]) return g[globalDbKey];
+
+  let lastError: unknown;
+  for (const candidate of getCandidateDbPaths()) {
+    try {
+      const isMemory = candidate === ':memory:';
+      if (!isMemory) {
+        mkdirSync(path.dirname(candidate), { recursive: true });
+      }
+      const db = new DatabaseSync(candidate);
+      initSchema(db, isMemory);
+      g[globalDbKey] = db;
+      return db;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error('Unable to initialize SQLite storage.');
 }
 
 export interface ReadmeGenerationRecord {

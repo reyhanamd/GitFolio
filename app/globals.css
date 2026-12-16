@@ -7,20 +7,47 @@
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+html,
+body {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   font-family: var(--font-sans);
   background-color: var(--studio-bg, #fbf8f5);
   color: var(--studio-ink, #181526);
 }
 
+button,
+a,
+[role="button"],
+select,
+input,
+textarea {
+  touch-action: manipulation;
+}
+
 .anime-screentone {
-  background-image: radial-gradient(var(--studio-dot, rgba(24, 21, 38, 0.065)) 1px, transparent 1px);
-  background-size: 16px 16px;
+  background-image: radial-gradient(var(--studio-dot, rgba(24, 21, 38, 0.045)) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 .anime-cel-frame {
-  border: 1.5px solid var(--studio-border, #181526);
-  box-shadow: 4px 4px 0 var(--studio-shadow, #181526);
+  border: 1px solid var(--studio-border-soft, rgba(24, 21, 38, 0.14));
+  box-shadow: 0 4px 20px -6px var(--studio-shadow, rgba(15, 23, 42, 0.12));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 
@@ -398,6 +425,40 @@ body {
 .github-markdown.github-markdown-themed table:has(img[src*="type=about"]) td img[src*="/api/readme/avatar"],
 .github-markdown.github-markdown-themed table:has(img[src*="type=about"]) td img[src*="avatars.githubusercontent.com"] {
   border-color: var(--md-border, #30363d);
+}
+
+@media (max-width: 639px) {
+  .github-markdown {
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  .github-markdown table th,
+  .github-markdown table td {
+    padding: 8px 9px;
+  }
+
+  .github-markdown.github-markdown-dark table {
+    border-spacing: 5px;
+    margin-left: 0;
+    margin-right: 0;
+    width: 100%;
+  }
+
+  .github-markdown.github-markdown-dark table th,
+  .github-markdown.github-markdown-dark table td {
+    padding: 8px 9px;
+  }
+
+  .github-markdown p:has(> a > img[src*="type=project"]),
+  .github-markdown p:has(> a > img[src*="project-"]) {
+    gap: 6px;
+  }
+
+  .github-markdown table:has(img[src*="type=about"]) td img[src*="/api/readme/avatar"],
+  .github-markdown table:has(img[src*="type=about"]) td img[src*="avatars.githubusercontent.com"] {
+    max-width: 82px;
+  }
 }
 
 
